@@ -2300,7 +2300,7 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   };
 
-  const addClassSession = async (session: Omit<ClassSession, 'id'>) => {
+  const addClassSession: AcademyDataContextType['addClassSession'] = async session => {
     clearDbError();
     const sessionKey = `${session.activityId}::${session.teacherId}::${session.date}`;
     const normalizedTopic = session.topic?.trim() || '';
@@ -2314,12 +2314,14 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (existingLocal?.isClosed) {
       if (session.isClosed === false) {
         if (!session.reopenReason?.trim()) {
-          setDbError(t('appContext.reopenReasonRequired'));
-          return;
+          const msg = t('appContext.reopenReasonRequired');
+          setDbError(msg);
+          return { success: false, error: msg };
         }
       } else {
-        setDbError(t('appContext.classClosedReadOnlyError'));
-        return;
+        const msg = t('appContext.classClosedReadOnlyError');
+        setDbError(msg);
+        return { success: false, error: msg };
       }
     }
 
@@ -2481,7 +2483,10 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       }
       if (updateErr) {
         const msg = handleSupabaseError(t('appContext.actions.updateSession'), updateErr);
-        return { success: false, error: msg || updateErr.message };
+        return {
+          success: false,
+          error: typeof msg === 'string' && msg ? msg : String(updateErr.message || '')
+        };
       }
       await supabase.from('session_attendances').delete().eq('session_id', targetSessionId);
     } else {
@@ -2518,7 +2523,10 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
       if (sessionErr) {
         const msg = handleSupabaseError(t('appContext.actions.createSession'), sessionErr);
-        return { success: false, error: msg || sessionErr.message };
+        return {
+          success: false,
+          error: typeof msg === 'string' && msg ? msg : String(sessionErr.message || '')
+        };
       }
       targetSessionId = newSessionRow?.id || '';
     }

@@ -940,50 +940,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
           let upsertErr: { code?: string; message: string } | null = null;
           if (profileByUid) {
-            const safeMetaPayload = isMasterAdmin
-              ? {
-                  email: emailNormalized,
-                  full_name: fullName,
-                  avatar_url: avatarUrl || null,
-                  role: UserRole.Admin,
-                  access: true,
-                  active: true,
-                  access_status: 'approved',
-                  approval_status: 'approved',
-                  teacher_id: teacherId || null,
-                  student_id: studentId || null,
-                  last_login_at: loginNowIso
-                }
-              : {
-                  ...(!profileByUid.email ||
-                  profileByUid.email.trim().toLowerCase() !== emailNormalized
-                    ? { email: emailNormalized }
-                    : {}),
-                  full_name: fullName,
-                  avatar_url: avatarUrl || null,
-                  last_login_at: loginNowIso
-                };
+            const safeMetaPayload = {
+              ...(!profileByUid.email ||
+              profileByUid.email.trim().toLowerCase() !== emailNormalized
+                ? { email: emailNormalized }
+                : {}),
+              full_name: fullName,
+              avatar_url: avatarUrl || null,
+              last_login_at: loginNowIso
+            };
 
             const extPayload = { ...safeMetaPayload, language: userLanguage };
             const res = await updateProfileWithColumnFallback(userId, extPayload);
-            upsertErr = res.error;
-          } else if (isMasterAdmin) {
-            const masterUpsert = {
-              id: userId,
-              email: emailNormalized,
-              full_name: fullName,
-              avatar_url: avatarUrl || null,
-              role: UserRole.Admin,
-              teacher_id: teacherId || null,
-              student_id: studentId || null,
-              language: userLanguage,
-              access: true,
-              active: true,
-              access_status: 'approved',
-              approval_status: 'approved',
-              last_login_at: loginNowIso
-            };
-            const res = await upsertProfileWithColumnFallback(masterUpsert);
             upsertErr = res.error;
           }
           if (upsertErr) {
