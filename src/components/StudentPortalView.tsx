@@ -30,7 +30,9 @@ import {
   IdCard,
   MessageSquare,
   Send,
-  Trash2
+  Trash2,
+  CreditCard,
+  ArrowRight
 } from 'lucide-react';
 import {
   Activity,
@@ -43,12 +45,16 @@ import {
 } from '../types';
 import { NewsCarouselSection } from './NewsCarouselSection';
 import { ActivityDetailModal } from './ActivityDetailModal';
+import { ClassParticipantsTrigger } from './ClassParticipantsTrigger';
 import { formatSocioNumberPadded } from '../lib/memberNumber';
 import {
   canStudentCancelAbsence,
+  formatIsoDateLocal,
   getActivitySessionDates,
   isClassSessionClosed,
   isClassSessionClosedOrPast,
+  parseIsoDateLocal,
+  parseScheduleTimeRange,
   SessionDateOption
 } from '../lib/absences';
 
@@ -81,10 +87,11 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
   const t = createTranslator(language);
   const officialBizum = useMemo(() => parseOfficialBizumConfig(appConfigs), [appConfigs]);
 
-  // Estado de los acordeones (replegados por defecto, incluido el historial dentro de Tus Actividades)
-  const [isActivitiesOpen, setIsActivitiesOpen] = useState(false);
+  // Estado de los acordeones: Tus Actividades abierto por defecto; Mis Cuotas se autoabre si hay deuda pendiente
+  const [isActivitiesOpen, setIsActivitiesOpen] = useState(true);
   const [isCuotasOpen, setIsCuotasOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const cuotasSectionRef = useRef<HTMLDivElement | null>(null);
   const [historyActivityFilter, setHistoryActivityFilter] = useState<string>('all');
   const [historyTypeFilter, setHistoryTypeFilter] = useState<'all' | 'attendance' | 'absence' | 'pending'>('all');
   const [cancellingActivityId, setCancellingActivityId] = useState<string | null>(null);
@@ -101,6 +108,13 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
   // Modal / Detalle de "Datos actividad"
   const [selectedActivityForModal, setSelectedActivityForModal] = useState<Activity | null>(null);
   const [copiedBizum, setCopiedBizum] = useState(false);
+
+  const handleJumpToCuotas = () => {
+    setIsCuotasOpen(true);
+    requestAnimationFrame(() => {
+      cuotasSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
 
   // Mensajes al profesor sobre cuotas
   const [paymentMessageTarget, setPaymentMessageTarget] = useState<{
@@ -185,6 +199,16 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
 
   const pendingCount = globalPendingCount;
   const partialCount = globalPartialCount;
+  const autoOpenedCuotasStudentRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!currentStudent?.id) return;
+    if (autoOpenedCuotasStudentRef.current === currentStudent.id) return;
+    if (pendingCount > 0 || partialCount > 0) {
+      autoOpenedCuotasStudentRef.current = currentStudent.id;
+      setIsCuotasOpen(true);
+    }
+  }, [currentStudent?.id, pendingCount, partialCount]);
+
   const otherPeriodUnsettled = myAllPayments.filter(
     p => p.periodMonth !== selectedPeriod && isUnpaidPaymentStatus(p.status)
   );
@@ -250,6 +274,85 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
     ],
     [language]
   );
+
+  const tomorrowStr = useMemo(() => {
+    const parsed = parseIsoDateLocal(todayStr);
+    if (!parsed) return '';
+    parsed.setDate(parsed.getDate() + 1);
+    return formatIsoDateLocal(parsed);
+  }, [todayStr]);
+
+  const nextUpcomingClass = useMemo(() => {
+    if (!currentStudent || enrolledActivities.length === 0) return null;
+    const now = new Date();
+    const candidates: Array<{
+      activity: Activity;
+      option: SessionDateOption;
+      sortTime: string;
+      teacherName: string;
+      activeAbsence?: StudentAbsence;
+    }> = [];
+
+    for (const act of enrolledActivities) {
+      const actSessions = sessions.filter(s => s.activityId === act.id);
+      const opts = getActivitySessionDates({
+        activity: act,
+        startDateCandidates: [act.startDate, act.createdAt],
+        recordedSessions: actSessions,
+        dayNamesShort,
+        todayStr,
+        pastDays: 0,
+        futureDays: 21
+      });
+
+      const nextOpt = opts.find(
+        opt =>
+          opt.dateStr >= todayStr &&
+          !isClassSessionClosedOrPast({
+            activity: act,
+            sessionDate: opt.dateStr,
+            sessions: actSessions,
+            now
+          })
+      );
+      if (!nextOpt) continue;
+
+      const matchedTeacher = teachers.find(tc => tc.id === act.teacherId);
+      const activeAbsence = studentAbsences.find(
+        abs =>
+          abs.studentId === currentStudent.id &&
+          abs.activityId === act.id &&
+          abs.sessionDate?.slice(0, 10) === nextOpt.dateStr &&
+          abs.status !== 'cancelled' &&
+          abs.status !== 'rejected'
+      );
+      const range = parseScheduleTimeRange(nextOpt.timeLine || '');
+      candidates.push({
+        activity: act,
+        option: nextOpt,
+        sortTime: range?.startTime || '23:59',
+        teacherName: matchedTeacher?.name || t('studentPortal.noTeacher'),
+        activeAbsence
+      });
+    }
+
+    candidates.sort((a, b) => {
+      const byDate = a.option.dateStr.localeCompare(b.option.dateStr);
+      if (byDate !== 0) return byDate;
+      return a.sortTime.localeCompare(b.sortTime);
+    });
+
+    return candidates[0] || null;
+  }, [
+    currentStudent?.id,
+    enrolledActivities,
+    sessions,
+    dayNamesShort,
+    todayStr,
+    teachers,
+    studentAbsences,
+    language
+  ]);
 
   // Cursos/Talleres disponibles para filtrar en el Historial de Asistencias y Ausencias
   const historyFilterActivities = useMemo(() => {
@@ -468,10 +571,11 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
     return () => cancelAnimationFrame(raf);
   }, [absenceActivity?.id]);
 
-  const openReportAbsenceModal = (act: Activity) => {
+  const openReportAbsenceModal = (act: Activity, preferredDate?: string) => {
     const allSessions = buildSessionsForActivity(act);
     const nextUpcoming = allSessions.find(item => item.dateStr >= todayStr);
-    const fallbackDate = nextUpcoming?.dateStr || allSessions[allSessions.length - 1]?.dateStr || todayStr;
+    const fallbackDate =
+      preferredDate || nextUpcoming?.dateStr || allSessions[allSessions.length - 1]?.dateStr || todayStr;
     setAbsenceDate(fallbackDate);
     setAbsenceReason('');
     setAbsenceActivity(act);
@@ -864,6 +968,197 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
         </div>
       </div>
 
+      {/* Tarjeta rápida de acción inmediata: Tu próxima clase + acceso directo a cuotas pendientes */}
+      {currentStudent &&
+        (nextUpcomingClass ||
+          pendingCount > 0 ||
+          partialCount > 0 ||
+          (evaluatedPaymentMessagesCount > 0 && !isCuotasOpen)) && (
+        <div className="space-y-2.5">
+          {nextUpcomingClass && (() => {
+            const { activity: nextAct, option: nextOpt, teacherName, activeAbsence } = nextUpcomingClass;
+            const isToday = nextOpt.dateStr === todayStr;
+            const isTomorrow = Boolean(tomorrowStr && nextOpt.dateStr === tomorrowStr);
+            const dateBadgeLabel = isToday
+              ? t('studentPortal.nextClass.todayTag')
+              : isTomorrow
+              ? t('studentPortal.nextClass.tomorrowTag')
+              : nextOpt.dateLine;
+            const canCancelSpotlightAbsence =
+              activeAbsence && canStudentCancelAbsence(activeAbsence, sessions);
+            const nextActUnpaidPayment =
+              myPeriodPayments.find(p => p.activityId === nextAct.id && isUnpaidPaymentStatus(p.status)) ||
+              myAllPayments.find(p => p.activityId === nextAct.id && isUnpaidPaymentStatus(p.status));
+
+            return (
+              <div className="rounded-2xl border border-emerald-500/30 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                      {t('studentPortal.nextClass.label')}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap ${
+                        isToday
+                          ? 'bg-emerald-600 text-white'
+                          : isTomorrow
+                          ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      <Calendar className="h-3 w-3 shrink-0" />
+                      <span>{dateBadgeLabel}</span>
+                    </span>
+                    {nextOpt.timeLine && (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums">
+                        <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        <span>{nextOpt.timeLine}</span>
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-baseline gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedActivityForModal(nextAct)}
+                      className="text-left text-base font-black text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline underline-offset-2 transition truncate"
+                    >
+                      {nextAct.name}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-x-3 gap-y-1 flex-wrap text-xs text-slate-500 dark:text-slate-400">
+                    {nextAct.room && (
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        <span>{nextAct.room}</span>
+                      </span>
+                    )}
+                    <span>{t('studentPortal.nextClass.teacherPrefix', { teacher: teacherName })}</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <ClassParticipantsTrigger
+                    activity={nextAct}
+                    sessionDate={nextOpt.dateStr}
+                    currentStudentId={currentStudent.id}
+                    variant="modal"
+                    className="min-h-[44px] md:min-h-[38px]"
+                  />
+
+                  {nextActUnpaidPayment && (
+                    <button
+                      type="button"
+                      onClick={() => openPaymentMessageModal(nextActUnpaidPayment)}
+                      className="min-h-[44px] md:min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/30 px-3 py-2 text-xs font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/50 transition active:scale-[0.98]"
+                    >
+                      <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                      <span>{t('studentPortal.nextClass.pendingFeeShortcut')}</span>
+                    </button>
+                  )}
+
+                  {activeAbsence ? (
+                    <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-between sm:justify-end">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold ${
+                          activeAbsence.status === 'approved'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                        }`}
+                      >
+                        <CalendarX2 className="h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          {activeAbsence.status === 'approved'
+                            ? t('studentPortal.nextClass.absenceConfirmedTag')
+                            : t('studentPortal.nextClass.absenceReportedTag')}
+                        </span>
+                      </span>
+                      {canCancelSpotlightAbsence && (
+                        <button
+                          type="button"
+                          disabled={cancellingAbsenceId === activeAbsence.id}
+                          onClick={() => handleCancelAbsenceNotice(activeAbsence.id, nextAct.name)}
+                          className="min-h-[44px] md:min-h-[38px] inline-flex items-center justify-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 transition active:scale-95 disabled:opacity-50"
+                        >
+                          {cancellingAbsenceId === activeAbsence.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <X className="h-3.5 w-3.5" />
+                          )}
+                          <span>{t('studentPortal.cancelAbsenceButton')}</span>
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openReportAbsenceModal(nextAct, nextOpt.dateStr)}
+                      className="flex-1 sm:flex-initial min-h-[44px] md:min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-200 dark:border-sky-800/80 bg-sky-50/80 dark:bg-sky-950/30 px-3.5 py-2 text-xs font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-600 hover:text-white dark:hover:bg-sky-600 dark:hover:text-white transition active:scale-[0.98]"
+                    >
+                      <CalendarX2 className="h-4 w-4 shrink-0" />
+                      <span>{t('studentPortal.reportAbsenceButton')}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
+          {(pendingCount > 0 || partialCount > 0) && (() => {
+            const totalDebtItems = pendingCount + partialCount;
+            return (
+              <div className="rounded-2xl border border-amber-500/35 bg-amber-50/80 dark:bg-amber-950/25 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <CreditCard className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span className="text-xs font-bold text-amber-900 dark:text-amber-200 truncate">
+                    {totalDebtItems === 1
+                      ? t('studentPortal.nextClass.pendingFeesAlertOne', { count: totalDebtItems })
+                      : t('studentPortal.nextClass.pendingFeesAlertMany', { count: totalDebtItems })}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleJumpToCuotas}
+                  className="min-h-[44px] md:min-h-[34px] inline-flex items-center gap-1 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 transition shrink-0 active:scale-95"
+                >
+                  <span>{t('studentPortal.nextClass.goToFeesButton')}</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </button>
+              </div>
+            );
+          })()}
+
+          {evaluatedPaymentMessagesCount > 0 &&
+            !isCuotasOpen &&
+            pendingCount === 0 &&
+            partialCount === 0 && (
+              <button
+                type="button"
+                onClick={handleJumpToCuotas}
+                className="w-full min-h-[44px] rounded-2xl border border-indigo-500/30 bg-indigo-50/75 dark:bg-indigo-950/25 px-3.5 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-indigo-100/70 dark:hover:bg-indigo-950/40 transition active:scale-[0.99]"
+              >
+                <span className="flex items-center gap-2 min-w-0 text-xs font-bold text-indigo-900 dark:text-indigo-200">
+                  <MessageSquare className="h-4 w-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  <span className="truncate">
+                    {evaluatedPaymentMessagesCount === 1
+                      ? t('studentPortal.nextClass.evaluatedMessagesAlertOne', {
+                          count: evaluatedPaymentMessagesCount
+                        })
+                      : t('studentPortal.nextClass.evaluatedMessagesAlertMany', {
+                          count: evaluatedPaymentMessagesCount
+                        })}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 dark:text-indigo-300 shrink-0">
+                  <span>{t('studentPortal.nextClass.goToFeesButton')}</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </span>
+              </button>
+            )}
+        </div>
+      )}
+
       {/* SECCIÓN 1: Acordeón "Tus Actividades" (replegado por defecto) */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
         <button
@@ -988,29 +1283,27 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                             </button>
                           </h4>
 
-                          <div className="relative flex flex-col items-end shrink-0">
+                          <div className="flex flex-col items-end gap-1 shrink-0">
                             <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                               {act.category}
                             </span>
 
-                            <div className="absolute top-full right-0 mt-1 flex flex-col items-end gap-1 z-10 pointer-events-none">
-                              <span
-                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0 whitespace-nowrap ${paymentBadge.className}`}
-                              >
-                                {paymentBadge.icon === 'paid' && <CheckCircle2 className="h-3 w-3 shrink-0" />}
-                                {paymentBadge.icon === 'partial' && <Clock className="h-3 w-3 shrink-0" />}
-                                {paymentBadge.icon === 'alert' && <AlertCircle className="h-3 w-3 shrink-0" />}
-                                {paymentBadge.icon === 'clock' && <Clock className="h-3 w-3 shrink-0" />}
-                                <span>{paymentBadge.label}</span>
-                              </span>
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0 whitespace-nowrap ${paymentBadge.className}`}
+                            >
+                              {paymentBadge.icon === 'paid' && <CheckCircle2 className="h-3 w-3 shrink-0" />}
+                              {paymentBadge.icon === 'partial' && <Clock className="h-3 w-3 shrink-0" />}
+                              {paymentBadge.icon === 'alert' && <AlertCircle className="h-3 w-3 shrink-0" />}
+                              {paymentBadge.icon === 'clock' && <Clock className="h-3 w-3 shrink-0" />}
+                              <span>{paymentBadge.label}</span>
+                            </span>
 
-                              {isDropPending && (
-                                <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 whitespace-nowrap">
-                                  <Clock className="h-3 w-3 shrink-0" />
-                                  <span>{t('studentPortal.dropPendingBadge')}</span>
-                                </span>
-                              )}
-                            </div>
+                            {isDropPending && (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 whitespace-nowrap">
+                                <Clock className="h-3 w-3 shrink-0" />
+                                <span>{t('studentPortal.dropPendingBadge')}</span>
+                              </span>
+                            )}
                           </div>
                         </div>
 
@@ -1053,7 +1346,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                             onClick={() => openReportAbsenceModal(act)}
                             title={t('studentPortal.reportAbsenceButton')}
                             aria-label={t('studentPortal.reportAbsenceAria', { name: act.name })}
-                            className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-200 dark:border-sky-800/80 bg-sky-50/70 dark:bg-sky-950/25 px-3 py-2 text-xs font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-600 hover:text-white dark:hover:bg-sky-600 dark:hover:text-white transition whitespace-nowrap active:scale-[0.99]"
+                            className="w-full min-h-[44px] md:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-200 dark:border-sky-800/80 bg-sky-50/70 dark:bg-sky-950/25 px-3 py-2 text-xs font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-600 hover:text-white dark:hover:bg-sky-600 dark:hover:text-white transition whitespace-nowrap active:scale-[0.99]"
                           >
                             <CalendarX2 className="h-3.5 w-3.5 shrink-0" />
                             <span className="truncate">{t('studentPortal.reportAbsenceButton')}</span>
@@ -1578,7 +1871,10 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
       </div>
 
       {/* SECCIÓN 2: Acordeón Único "Cuotas" (replegado por defecto con Estado de tus cuotas + Histórico de pagos) */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
+      <div
+        ref={cuotasSectionRef}
+        className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden scroll-mt-4"
+      >
         <button
           type="button"
           onClick={() => setIsCuotasOpen(!isCuotasOpen)}
@@ -1785,10 +2081,11 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleCopyBizum(act.bizum_phone!)}
-                                  className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white shrink-0"
+                                  className="min-h-[44px] md:min-h-[32px] inline-flex items-center justify-center gap-1 rounded-lg border border-amber-300/80 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/40 px-2.5 py-1.5 font-sans text-[11px] font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition shrink-0"
                                   title={t('studentPortal.copyBizumTooltip')}
                                 >
-                                  {copiedBizum ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+                                  {copiedBizum ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                                  <span>{copiedBizum ? t('studentPortal.modal.copied') : t('studentPortal.modal.copy')}</span>
                                 </button>
                               </div>
                             ) : officialBizum.isConfigured ? (
@@ -1799,10 +2096,11 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleCopyBizum(officialBizum.phone)}
-                                  className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white shrink-0"
+                                  className="min-h-[44px] md:min-h-[32px] inline-flex items-center justify-center gap-1 rounded-lg border border-amber-300/80 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/40 px-2.5 py-1.5 font-sans text-[11px] font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition shrink-0"
                                   title={t('studentPortal.copyBizumTooltip')}
                                 >
-                                  {copiedBizum ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+                                  {copiedBizum ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                                  <span>{copiedBizum ? t('studentPortal.modal.copied') : t('studentPortal.modal.copy')}</span>
                                 </button>
                               </div>
                             ) : (
@@ -1820,20 +2118,26 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                             const targetTeacher = teachers.find(
                               tch => tch.id === (act?.teacherId || p.collectedByTeacherId)
                             );
+                            const btnLabel = !isPaid
+                              ? targetTeacher?.name
+                                ? t('studentPortal.paymentMessages.notifyPaymentNamedCta', {
+                                    teacher: targetTeacher.name
+                                  })
+                                : t('studentPortal.paymentMessages.notifyPaymentCta')
+                              : targetTeacher?.name
+                              ? t('studentPortal.paymentMessages.sendToTeacherNamed', {
+                                  teacher: targetTeacher.name
+                                })
+                              : t('studentPortal.paymentMessages.sendToTeacher');
+
                             return (
                               <button
                                 type="button"
                                 onClick={() => openPaymentMessageModal(p)}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/30 bg-indigo-50/80 dark:bg-indigo-950/30 px-3 py-1.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-950/50 transition active:scale-95"
+                                className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/30 bg-indigo-50/80 dark:bg-indigo-950/30 px-3 py-2 md:py-1.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-950/50 transition active:scale-95"
                               >
                                 <MessageSquare className="h-3.5 w-3.5 shrink-0" />
-                                <span>
-                                  {targetTeacher?.name
-                                    ? t('studentPortal.paymentMessages.sendToTeacherNamed', {
-                                        teacher: targetTeacher.name
-                                      })
-                                    : t('studentPortal.paymentMessages.sendToTeacher')}
-                                </span>
+                                <span>{btnLabel}</span>
                               </button>
                             );
                           })()}
@@ -2050,7 +2354,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
               <button
                 type="button"
                 onClick={() => setAbsenceActivity(null)}
-                className="rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 md:p-1.5 inline-flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -2158,14 +2462,14 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                   setAbsenceActivity(null);
                   setAbsenceReason('');
                 }}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
+                className="min-h-[44px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
               >
                 {t('studentPortal.absenceModal.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={isReportingAbsence || !absenceDate}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white transition disabled:opacity-60 ${
+                className={`min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white transition disabled:opacity-60 ${
                   isTargetAbsenceClosedOrPast
                     ? 'bg-amber-600 hover:bg-amber-700'
                     : 'bg-sky-600 hover:bg-sky-700'
@@ -2224,7 +2528,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                 type="button"
                 disabled={isSendingPaymentMsg}
                 onClick={() => setPaymentMessageTarget(null)}
-                className="rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 md:p-1.5 inline-flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
