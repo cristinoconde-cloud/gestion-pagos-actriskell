@@ -566,7 +566,7 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     clearDbError();
     try {
       const { data: sessionData } = await supabase.auth.getSession();
-      if (!sessionData?.session?.user) {
+      if (!sessionData?.session?.user || !sessionData.session.access_token) {
         const authErr = new Error(t('appContext.deleteTeacherSessionRequired'));
         handleSupabaseError(t('appContext.actions.deleteTeacher'), authErr);
         return { success: false, error: authErr.message };

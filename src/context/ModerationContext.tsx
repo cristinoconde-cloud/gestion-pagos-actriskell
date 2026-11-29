@@ -348,6 +348,8 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       return out;
     };
 
+    const expectedUserId = currentUserRef.current?.id || '';
+
     try {
       setIsLoadingDb(true);
 
@@ -356,17 +358,92 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         return;
       }
 
-      const { data: sessionData } = await supabase.auth.getSession();
+      const ensureLiveAuthSession = async () => {
+        if (requestSeq !== refreshSeqRef.current) return null;
+        if (!currentUserRef.current || currentUserRef.current.id !== activeUser.id) return null;
+
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (requestSeq !== refreshSeqRef.current) return null;
+        if (!currentUserRef.current || currentUserRef.current.id !== activeUser.id) return null;
+
+        let liveSession = sessionData?.session ?? null;
+        if (!liveSession?.access_token || !liveSession.user || liveSession.user.id !== activeUser.id) {
+          return null;
+        }
+
+        if (
+          typeof liveSession.expires_at === 'number' &&
+          liveSession.expires_at * 1000 <= Date.now() + 10_000
+        ) {
+          const { data: refreshed, error: refreshErr } = await supabase.auth.refreshSession();
+          if (requestSeq !== refreshSeqRef.current) return null;
+          if (!currentUserRef.current || currentUserRef.current.id !== activeUser.id) return null;
+          if (
+            refreshErr ||
+            !refreshed?.session?.access_token ||
+            !refreshed.session.user ||
+            refreshed.session.user.id !== activeUser.id
+          ) {
+            return null;
+          }
+          liveSession = refreshed.session;
+        }
+
+        return liveSession;
+      };
+
+      const isAnonOrJwtError = (err: any): boolean => {
+        if (!err) return false;
+        const msg = String(err?.message || '').toLowerCase();
+        const hint = String(err?.hint || '').toLowerCase();
+        const code = String(err?.code || '').toUpperCase();
+        return (
+          hint.includes('to anon') ||
+          hint.includes('role "anon"') ||
+          msg.includes('role "anon"') ||
+          code === 'PGRST301' ||
+          code === '401' ||
+          err?.status === 401 ||
+          msg.includes('jwt expired') ||
+          msg.includes('invalid jwt') ||
+          msg.includes('no suitable key')
+        );
+      };
+
+      const abortIfSessionEnded = async (err?: any): Promise<boolean> => {
+        if (requestSeq !== refreshSeqRef.current) return true;
+        if (!currentUserRef.current || currentUserRef.current.id !== activeUser.id) return true;
+        const live = await ensureLiveAuthSession();
+        if (!live || (err && isAnonOrJwtError(err) && !live.access_token)) {
+          if (currentUserRef.current?.id === activeUser.id) {
+            currentUserRef.current = null;
+            clearCachedAuthSession();
+            setCurrentUser(null);
+            void supabase.auth.signOut().catch(() => undefined);
+          }
+          return true;
+        }
+        return false;
+      };
+
+      const activeJwtSession = await ensureLiveAuthSession();
       if (requestSeq !== refreshSeqRef.current) return;
 
-      const activeJwtSession = sessionData?.session;
-      const hasValidJwt = Boolean(
-        activeJwtSession?.access_token &&
-          activeJwtSession.user &&
-          activeJwtSession.user.id === activeUser.id
-      );
-      const activeEmail = (activeJwtSession?.user?.email || activeUser.email || '').toLowerCase().trim();
-      const sessionUserId = activeJwtSession?.user?.id || activeUser.id;
+      if (!activeJwtSession) {
+        if (currentUserRef.current?.id === activeUser.id) {
+          if (import.meta.env.DEV) {
+            console.warn('[TRISKELL AUTH] Sesión revocada: sesión JWT ausente o expirada');
+          }
+          currentUserRef.current = null;
+          clearCachedAuthSession();
+          setCurrentUser(null);
+          void supabase.auth.signOut().catch(() => undefined);
+        }
+        return;
+      }
+
+      const activeEmail = (activeJwtSession.user?.email || activeUser.email || '').toLowerCase().trim();
+      const sessionUserId = activeJwtSession.user?.id || activeUser.id;
 
       // 0. Resolver perfil propio verificado antes de consultar colecciones
       let selfProfileRes = await supabase
@@ -382,6 +459,9 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           .maybeSingle();
       }
       if (requestSeq !== refreshSeqRef.current) return;
+      if (selfProfileRes.error && isAnonOrJwtError(selfProfileRes.error)) {
+        if (await abortIfSessionEnded(selfProfileRes.error)) return;
+      }
 
       const freshProfile = selfProfileRes.data || null;
       const verifiedRole: UserRole =
@@ -399,123 +479,111 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       let freshTeacherRow: any = null;
       let freshStudentRow: any = null;
 
-      if (hasValidJwt) {
-        const candidateTeacherId = freshProfile?.teacher_id || activeUser.teacherId;
-        const candidateStudentId = freshProfile?.student_id || activeUser.studentId;
+      const candidateTeacherId = freshProfile?.teacher_id || activeUser.teacherId;
+      const candidateStudentId = freshProfile?.student_id || activeUser.studentId;
 
-        const [selfTeacherRes, selfStudentRes] = await Promise.all([
-          isTeacherOrHybrid || candidateTeacherId
-            ? candidateTeacherId
-              ? supabase.from('teachers').select(TEACHER_COLUMNS).eq('id', candidateTeacherId).maybeSingle()
-              : activeEmail
-              ? supabase.from('teachers').select(TEACHER_COLUMNS).ilike('email', activeEmail).maybeSingle()
-              : Promise.resolve({ data: null, error: null } as any)
-            : Promise.resolve({ data: null, error: null } as any),
-          candidateStudentId
-            ? supabase.from('students').select(STUDENT_COLUMNS).eq('id', candidateStudentId).maybeSingle()
-            : supabase.from('students').select(STUDENT_COLUMNS).eq('profile_id', sessionUserId).maybeSingle()
-        ]);
+      const [selfTeacherRes, selfStudentRes] = await Promise.all([
+        isTeacherOrHybrid || candidateTeacherId
+          ? candidateTeacherId
+            ? supabase.from('teachers').select(TEACHER_COLUMNS).eq('id', candidateTeacherId).maybeSingle()
+            : activeEmail
+            ? supabase.from('teachers').select(TEACHER_COLUMNS).ilike('email', activeEmail).maybeSingle()
+            : Promise.resolve({ data: null, error: null } as any)
+          : Promise.resolve({ data: null, error: null } as any),
+        candidateStudentId
+          ? supabase.from('students').select(STUDENT_COLUMNS).eq('id', candidateStudentId).maybeSingle()
+          : supabase.from('students').select(STUDENT_COLUMNS).eq('profile_id', sessionUserId).maybeSingle()
+      ]);
+      if (requestSeq !== refreshSeqRef.current) return;
+
+      freshTeacherRow = selfTeacherRes.data || null;
+      if (!freshTeacherRow && isTeacherOrHybrid && activeEmail) {
+        const fallbackTeacherRes = await supabase
+          .from('teachers')
+          .select(TEACHER_COLUMNS)
+          .ilike('email', activeEmail)
+          .maybeSingle();
         if (requestSeq !== refreshSeqRef.current) return;
+        freshTeacherRow = fallbackTeacherRes.data || null;
+      }
 
-        freshTeacherRow = selfTeacherRes.data || null;
-        if (!freshTeacherRow && isTeacherOrHybrid && activeEmail) {
-          const fallbackTeacherRes = await supabase
-            .from('teachers')
-            .select(TEACHER_COLUMNS)
-            .ilike('email', activeEmail)
-            .maybeSingle();
-          if (requestSeq !== refreshSeqRef.current) return;
-          freshTeacherRow = fallbackTeacherRes.data || null;
-        }
+      freshStudentRow = selfStudentRes.data || null;
+      if (!freshStudentRow && activeEmail) {
+        const fallbackStudentRes = await supabase
+          .from('students')
+          .select(STUDENT_COLUMNS)
+          .ilike('email', activeEmail)
+          .maybeSingle();
+        if (requestSeq !== refreshSeqRef.current) return;
+        freshStudentRow = fallbackStudentRes.data || null;
+      }
 
-        freshStudentRow = selfStudentRes.data || null;
-        if (!freshStudentRow && activeEmail) {
-          const fallbackStudentRes = await supabase
-            .from('students')
-            .select(STUDENT_COLUMNS)
-            .ilike('email', activeEmail)
-            .maybeSingle();
-          if (requestSeq !== refreshSeqRef.current) return;
-          freshStudentRow = fallbackStudentRes.data || null;
-        }
+      const isCurrentDeactivated = isDeactivatedAccount({
+        email: activeEmail,
+        profile: freshProfile,
+        teacher: freshTeacherRow,
+        student: freshStudentRow
+      });
+      const hasMissingOrUnauthorizedProfile =
+        !selfProfileRes.error &&
+        !activeUser.id.startsWith('demo-') &&
+        !activeUser.id.startsWith('usr-') &&
+        (!freshProfile || !isProfileExplicitlyAuthorized(freshProfile, activeEmail));
 
-        const isCurrentDeactivated = isDeactivatedAccount({
-          email: activeEmail,
-          profile: freshProfile,
-          teacher: freshTeacherRow,
-          student: freshStudentRow
-        });
-        const hasMissingOrUnauthorizedProfile =
-          !selfProfileRes.error &&
-          !activeUser.id.startsWith('demo-') &&
-          !activeUser.id.startsWith('usr-') &&
-          (!freshProfile || !isProfileExplicitlyAuthorized(freshProfile, activeEmail));
-
-        if (!hasValidJwt || isCurrentDeactivated || hasMissingOrUnauthorizedProfile) {
-          if (import.meta.env.DEV) {
-            console.warn('[TRISKELL AUTH] Sesión revocada: sesión JWT ausente o usuario no autorizado');
-          }
-          clearCachedAuthSession();
-          void supabase.auth.signOut();
-          setCurrentUser(null);
-          const denial = resolveAuthDenial(freshProfile, activeUser.email);
-          setAuthDenialKind(denial.kind);
-          setDbError(denial.message);
-          return;
-        }
-
-        if (freshProfile) {
-          const resolvedRole: UserRole = isValidUserRole(freshProfile.role)
-            ? normalizeUserRole(freshProfile.role)
-            : activeUser.role;
-          const resolvedAccess = deriveAccessFromRow(freshProfile, activeEmail);
-          const resolvedStudentId =
-            freshProfile.student_id || freshStudentRow?.id || activeUser.studentId;
-          const resolvedTeacherId =
-            freshProfile.teacher_id || freshTeacherRow?.id || activeUser.teacherId;
-          const resolvedIsSocio = deriveIsSocioFromRow(freshProfile);
-          const resolvedOpRole = freshProfile.operational_role
-            ? normalizeOperationalRole(freshProfile.operational_role)
-            : normalizeOperationalRole(resolvedRole);
-
-          if (
-            resolvedRole !== activeUser.role ||
-            resolvedAccess !== activeUser.access ||
-            resolvedStudentId !== activeUser.studentId ||
-            resolvedTeacherId !== activeUser.teacherId ||
-            resolvedIsSocio !== activeUser.isSocio ||
-            resolvedOpRole !== activeUser.operationalRole
-          ) {
-            setCurrentUser(prev =>
-              prev
-                ? {
-                    ...prev,
-                    role: resolvedRole,
-                    access: resolvedAccess,
-                    active: resolvedAccess,
-                    operationalRole: resolvedOpRole,
-                    isSocio: resolvedIsSocio,
-                    studentId: resolvedStudentId,
-                    teacherId: resolvedTeacherId
-                  }
-                : prev
-            );
-            if (resolvedRole !== activeUser.role) {
-              setCurrentRoleState(resolvedRole);
-            }
-          }
-        }
-      } else if (!hasValidJwt) {
+      if (isCurrentDeactivated || hasMissingOrUnauthorizedProfile) {
         if (import.meta.env.DEV) {
-          console.warn('[TRISKELL AUTH] Sesión revocada: sesión JWT ausente');
+          console.warn('[TRISKELL AUTH] Sesión revocada: usuario no autorizado');
         }
+        currentUserRef.current = null;
         clearCachedAuthSession();
-        void supabase.auth.signOut();
         setCurrentUser(null);
+        void supabase.auth.signOut().catch(() => undefined);
         const denial = resolveAuthDenial(freshProfile, activeUser.email);
         setAuthDenialKind(denial.kind);
         setDbError(denial.message);
         return;
+      }
+
+      if (freshProfile) {
+        const resolvedRole: UserRole = isValidUserRole(freshProfile.role)
+          ? normalizeUserRole(freshProfile.role)
+          : activeUser.role;
+        const resolvedAccess = deriveAccessFromRow(freshProfile, activeEmail);
+        const resolvedStudentId =
+          freshProfile.student_id || freshStudentRow?.id || activeUser.studentId;
+        const resolvedTeacherId =
+          freshProfile.teacher_id || freshTeacherRow?.id || activeUser.teacherId;
+        const resolvedIsSocio = deriveIsSocioFromRow(freshProfile);
+        const resolvedOpRole = freshProfile.operational_role
+          ? normalizeOperationalRole(freshProfile.operational_role)
+          : normalizeOperationalRole(resolvedRole);
+
+        if (
+          resolvedRole !== activeUser.role ||
+          resolvedAccess !== activeUser.access ||
+          resolvedStudentId !== activeUser.studentId ||
+          resolvedTeacherId !== activeUser.teacherId ||
+          resolvedIsSocio !== activeUser.isSocio ||
+          resolvedOpRole !== activeUser.operationalRole
+        ) {
+          setCurrentUser(prev =>
+            prev
+              ? {
+                  ...prev,
+                  role: resolvedRole,
+                  access: resolvedAccess,
+                  active: resolvedAccess,
+                  operationalRole: resolvedOpRole,
+                  isSocio: resolvedIsSocio,
+                  studentId: resolvedStudentId,
+                  teacherId: resolvedTeacherId
+                }
+              : prev
+          );
+          if (resolvedRole !== activeUser.role) {
+            setCurrentRoleState(resolvedRole);
+          }
+        }
       }
 
       const resolvedTeacherId =
@@ -544,6 +612,7 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         const teachersRes = await supabase.from('teachers').select(TEACHER_COLUMNS).order('name').limit(500);
         if (requestSeq !== refreshSeqRef.current) return;
         if (teachersRes.error) {
+          if (isAnonOrJwtError(teachersRes.error) || (await abortIfSessionEnded(teachersRes.error))) return;
           handleSupabaseError(t('appContext.actions.loadTeachers'), teachersRes.error);
         } else {
           loadedTeacherRows = teachersRes.data || [];
@@ -574,6 +643,7 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           if (requestSeq !== refreshSeqRef.current) return;
         }
         if (publicTeachersRes.error) {
+          if (isAnonOrJwtError(publicTeachersRes.error) || (await abortIfSessionEnded(publicTeachersRes.error))) return;
           handleSupabaseError(t('appContext.actions.loadTeachers'), publicTeachersRes.error);
         } else {
           const publicRows = publicTeachersRes.data || [];
@@ -602,6 +672,7 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const activitiesRes = await supabase.from('activities').select(ACTIVITY_COLUMNS).order('name').limit(500);
       if (requestSeq !== refreshSeqRef.current) return;
       if (activitiesRes.error) {
+        if (isAnonOrJwtError(activitiesRes.error) || (await abortIfSessionEnded(activitiesRes.error))) return;
         handleSupabaseError(t('appContext.actions.loadActivities'), activitiesRes.error);
       } else {
         loadedActivities = (activitiesRes.data || []).map(mapDbActivityToActivity);
@@ -638,6 +709,7 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         if (requestSeq !== refreshSeqRef.current) return;
 
         if (studentsRes.error) {
+          if (isAnonOrJwtError(studentsRes.error) || (await abortIfSessionEnded(studentsRes.error))) return;
           handleSupabaseError(t('appContext.actions.loadStudents'), studentsRes.error);
         } else {
           const hasEnrollmentsError = Boolean(enrollmentsRes.error);
@@ -727,6 +799,7 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             .limit(2000);
           if (requestSeq !== refreshSeqRef.current) return;
           if (studentsRes.error) {
+            if (isAnonOrJwtError(studentsRes.error) || (await abortIfSessionEnded(studentsRes.error))) return;
             handleSupabaseError(t('appContext.actions.loadStudents'), studentsRes.error);
           } else {
             scopedStudentRows = studentsRes.data || [];
@@ -812,6 +885,7 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           .limit(2000);
         if (requestSeq !== refreshSeqRef.current) return;
         if (paymentsRes.error) {
+          if (isAnonOrJwtError(paymentsRes.error) || (await abortIfSessionEnded(paymentsRes.error))) return;
           handleSupabaseError(t('appContext.actions.loadPayments'), paymentsRes.error);
         } else {
           setPayments((paymentsRes.data || []).map(row => mapDbPaymentToPayment(row)));
@@ -837,9 +911,11 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         ]);
         if (requestSeq !== refreshSeqRef.current) return;
         if (teachPayRes.error || selfPayRes.error) {
+          const payErr = teachPayRes.error || selfPayRes.error;
+          if (isAnonOrJwtError(payErr) || (await abortIfSessionEnded(payErr))) return;
           handleSupabaseError(
             t('appContext.actions.loadPayments'),
-            teachPayRes.error || selfPayRes.error
+            payErr
           );
         } else {
           const mergedPayments = mergeById<any>(teachPayRes.data || [], selfPayRes.data || []);
@@ -854,6 +930,7 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           .limit(500);
         if (requestSeq !== refreshSeqRef.current) return;
         if (paymentsRes.error) {
+          if (isAnonOrJwtError(paymentsRes.error) || (await abortIfSessionEnded(paymentsRes.error))) return;
           handleSupabaseError(t('appContext.actions.loadPayments'), paymentsRes.error);
         } else {
           setPayments((paymentsRes.data || []).map(row => mapDbPaymentToPayment(row)));
@@ -871,6 +948,7 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           .limit(1000);
         if (requestSeq !== refreshSeqRef.current) return;
         if (expensesRes.error) {
+          if (isAnonOrJwtError(expensesRes.error) || (await abortIfSessionEnded(expensesRes.error))) return;
           handleSupabaseError(t('appContext.actions.loadExpenses'), expensesRes.error);
         } else {
           setExpenses((expensesRes.data || []).map(mapDbExpenseToExpense));
@@ -887,6 +965,7 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         ]);
         if (requestSeq !== refreshSeqRef.current) return;
         if (sessionsRes.error) {
+          if (isAnonOrJwtError(sessionsRes.error) || (await abortIfSessionEnded(sessionsRes.error))) return;
           handleSupabaseError(t('appContext.actions.loadSessions'), sessionsRes.error);
         } else {
           const attendances = attendancesRes.data || [];
@@ -917,9 +996,11 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         if (requestSeq !== refreshSeqRef.current) return;
 
         if (byTeacherSesRes.error || byActSesRes.error) {
+          const sesErr = byTeacherSesRes.error || byActSesRes.error;
+          if (isAnonOrJwtError(sesErr) || (await abortIfSessionEnded(sesErr))) return;
           handleSupabaseError(
             t('appContext.actions.loadSessions'),
-            byTeacherSesRes.error || byActSesRes.error
+            sesErr
           );
         } else {
           const mergedSessions = mergeById<any>(byTeacherSesRes.data || [], byActSesRes.data || []);
@@ -982,28 +1063,64 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       }
 
       // 8. Liquidaciones de Monitores
-      if (isCallerStrictlyAdmin) {
-        const payoutsRes = await supabase
-          .from('teacher_payouts')
-          .select(PAYOUT_COLUMNS)
-          .order('period_month', { ascending: false })
-          .limit(1000);
-        if (requestSeq !== refreshSeqRef.current) return;
-        if (payoutsRes.error) {
-          handleSupabaseError(t('appContext.actions.loadPayouts'), payoutsRes.error);
-        } else {
-          setPayouts((payoutsRes.data || []).map(mapDbPayoutToPayout));
+      if (!(await ensureLiveAuthSession())) return;
+
+      const executePayoutsQuery = async () => {
+        if (isCallerStrictlyAdmin) {
+          return supabase
+            .from('teacher_payouts')
+            .select(PAYOUT_COLUMNS)
+            .order('period_month', { ascending: false })
+            .limit(1000);
         }
-      } else if (isTeacherOrHybrid && resolvedTeacherId) {
-        const payoutsRes = await supabase
-          .from('teacher_payouts')
-          .select(PAYOUT_COLUMNS)
-          .eq('teacher_id', resolvedTeacherId)
-          .order('period_month', { ascending: false })
-          .limit(500);
+        if (isTeacherOrHybrid && resolvedTeacherId) {
+          return supabase
+            .from('teacher_payouts')
+            .select(PAYOUT_COLUMNS)
+            .eq('teacher_id', resolvedTeacherId)
+            .order('period_month', { ascending: false })
+            .limit(500);
+        }
+        return { data: [], error: null } as any;
+      };
+
+      if (isCallerStrictlyAdmin || (isTeacherOrHybrid && resolvedTeacherId)) {
+        let payoutsRes = await executePayoutsQuery();
         if (requestSeq !== refreshSeqRef.current) return;
+
+        if (payoutsRes.error && isAnonOrJwtError(payoutsRes.error)) {
+          const { data: refreshed, error: refreshErr } = await supabase.auth.refreshSession();
+          if (requestSeq !== refreshSeqRef.current) return;
+          if (
+            !refreshErr &&
+            refreshed?.session?.access_token &&
+            refreshed.session.user?.id === activeUser.id &&
+            currentUserRef.current?.id === activeUser.id
+          ) {
+            payoutsRes = await executePayoutsQuery();
+            if (requestSeq !== refreshSeqRef.current) return;
+          }
+        }
+
         if (payoutsRes.error) {
-          handleSupabaseError(t('appContext.actions.loadPayouts'), payoutsRes.error);
+          if (isAnonOrJwtError(payoutsRes.error) || (await abortIfSessionEnded(payoutsRes.error))) {
+            return;
+          }
+          const errMsgLower = String(payoutsRes.error.message || '').toLowerCase();
+          const isPermOrMissing =
+            payoutsRes.error.code === '42501' ||
+            payoutsRes.error.code === '42P01' ||
+            payoutsRes.error.code === 'PGRST205' ||
+            errMsgLower.includes('permission denied') ||
+            errMsgLower.includes('row-level security') ||
+            errMsgLower.includes('does not exist') ||
+            errMsgLower.includes('could not find the table');
+          if (isPermOrMissing) {
+            console.warn('teacher_payouts fetch restricted or unavailable:', payoutsRes.error);
+            setPayouts([]);
+          } else {
+            handleSupabaseError(t('appContext.actions.loadPayouts'), payoutsRes.error);
+          }
         } else {
           setPayouts((payoutsRes.data || []).map(mapDbPayoutToPayout));
         }
@@ -1197,6 +1314,7 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
       // 13. Solicitudes de Baja de la Asociación
       try {
+        if (!(await ensureLiveAuthSession())) return;
         const withdrawalCols =
           'id, profile_id, user_id, student_id, teacher_id, user_name, user_email, user_role, reason, status, debts_checked, materials_checked, resolution_notes, resolved_by, resolved_at, created_at, updated_at';
         const withdrawalQuery = isCallerStrictlyAdmin
@@ -1214,6 +1332,9 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         const withdrawalRes = await withdrawalQuery;
         if (requestSeq !== refreshSeqRef.current) return;
         if (withdrawalRes.error) {
+          if (isAnonOrJwtError(withdrawalRes.error) || (await abortIfSessionEnded(withdrawalRes.error))) {
+            return;
+          }
           console.warn('membership_withdrawal_requests fetch error:', withdrawalRes.error);
           if (isCallerStrictlyAdmin) {
             const errMsgLower = (withdrawalRes.error.message || '').toLowerCase();
@@ -1242,6 +1363,7 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           );
         }
       } catch (e: any) {
+        if (await abortIfSessionEnded(e)) return;
         console.warn('membership_withdrawal_requests fetch error:', e);
         if (isCallerStrictlyAdmin) {
           handleSupabaseError(t('appContext.actions.loadAssociationWithdrawals'), e);
@@ -1397,6 +1519,18 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         bumpDbSyncVersion();
       }
     } catch (err: any) {
+      if (
+        requestSeq !== refreshSeqRef.current ||
+        !expectedUserId ||
+        !currentUserRef.current ||
+        currentUserRef.current.id !== expectedUserId
+      ) {
+        return;
+      }
+      const { data: checkSession } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+      if (!checkSession?.session?.access_token) {
+        return;
+      }
       handleSupabaseError(t('appContext.actions.generalSync'), err);
     } finally {
       if (requestSeq === refreshSeqRef.current) {

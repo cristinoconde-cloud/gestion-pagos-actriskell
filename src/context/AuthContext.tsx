@@ -685,11 +685,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           !verifiedSession.user ||
           verifiedSession.user.id !== userId
         ) {
-          await supabase.auth.signOut();
+          currentUserRef.current = null;
           clearCachedAuthSession();
           setCurrentUser(null);
           setCurrentTeacherId('');
           setCurrentStudentId('');
+          await supabase.auth.signOut().catch(() => undefined);
           return false;
         }
 
@@ -847,12 +848,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (import.meta.env.DEV) {
             console.warn('[TRISKELL AUTH] Acceso no autorizado o pendiente de aprobación');
           }
-          await supabase.auth.signOut();
+          currentUserRef.current = null;
           clearCachedAuthSession();
           setCurrentUser(null);
           setCurrentRoleState(UserRole.Socio);
           setCurrentTeacherId('');
           setCurrentStudentId('');
+          await supabase.auth.signOut().catch(() => undefined);
           const denial = resolveAuthDenial(
             resolvedProfile,
             userEmail,
@@ -875,12 +877,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (import.meta.env.DEV) {
             console.warn('[TRISKELL AUTH] Acceso denegado (usuario de baja/pendiente)');
           }
-          await supabase.auth.signOut();
+          currentUserRef.current = null;
           clearCachedAuthSession();
           setCurrentUser(null);
           setCurrentRoleState(UserRole.Socio);
           setCurrentTeacherId('');
           setCurrentStudentId('');
+          await supabase.auth.signOut().catch(() => undefined);
           const denial = resolveAuthDenial(resolvedProfile, userEmail);
           lastAuthDenialErrorRef.current = denial.message;
           setAuthDenialKind(denial.kind);
@@ -1036,6 +1039,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           searchParams.get('error_description') || hashParams.get('error_description');
 
         if (oauthError) {
+          currentUserRef.current = null;
           clearCachedAuthSession();
           setCurrentUser(null);
           await supabase.auth.signOut().catch(() => undefined);
@@ -1078,15 +1082,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           console.warn('Error checking initial Supabase session:', error.message);
         }
 
-        if (session?.user && session.access_token) {
+        let liveSession = session;
+        if (
+          liveSession?.access_token &&
+          typeof liveSession.expires_at === 'number' &&
+          liveSession.expires_at * 1000 <= Date.now() + 10_000
+        ) {
+          const { data: refreshedData, error: refreshErr } = await supabase.auth.refreshSession();
+          if (!mounted) return;
+          liveSession = !refreshErr && refreshedData?.session ? refreshedData.session : null;
+        }
+
+        if (liveSession?.user && liveSession.access_token) {
           initialHandled = true;
           await syncUserProfile(
-            session.user.id,
-            session.user.email,
-            session.user.user_metadata,
-            session.user.app_metadata
+            liveSession.user.id,
+            liveSession.user.email,
+            liveSession.user.user_metadata,
+            liveSession.user.app_metadata
           );
         } else {
+          currentUserRef.current = null;
           clearCachedAuthSession();
           disableBiometricsUtil();
           setBiometricUserState(null);
@@ -1115,7 +1131,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         if (event === 'INITIAL_SESSION') {
-          if (session?.user && !initialHandled) {
+          if (session?.user && session.access_token && !initialHandled) {
             initialHandled = true;
             await syncUserProfile(
               session.user.id,
@@ -1127,7 +1143,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
 
-        if (session?.user) {
+        if (session?.user && session.access_token) {
           await syncUserProfile(
             session.user.id,
             session.user.email,
@@ -1135,6 +1151,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             session.user.app_metadata
           );
         } else if (event === 'SIGNED_OUT') {
+          currentUserRef.current = null;
           clearCachedAuthSession();
           setCurrentUser(null);
         }
@@ -1434,9 +1451,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch {
         // Ignorar si almacenamiento no está disponible
       }
+      currentUserRef.current = null;
       setIsPasswordRecoveryMode(false);
-      await supabase.auth.signOut();
       setCurrentUser(null);
+      await supabase.auth.signOut().catch(() => undefined);
     } catch (e) {
       console.error('Error logging out:', e);
     }
@@ -2196,9 +2214,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             if (currentUserRef.current?.id === prof.id) {
               if (!outcome.access) {
+                currentUserRef.current = null;
                 clearCachedAuthSession();
-                void supabase.auth.signOut();
                 setCurrentUser(null);
+                void supabase.auth.signOut().catch(() => undefined);
                 setDbError(t('appContext.accountDeactivated', { email: prof.email }));
               } else {
                 const nextRole = outcome.role;
@@ -3075,9 +3094,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
 
       if (!access && currentUser?.id === userId) {
+        currentUserRef.current = null;
         clearCachedAuthSession();
-        void supabase.auth.signOut();
         setCurrentUser(null);
+        await supabase.auth.signOut().catch(() => undefined);
+        return { success: true };
       }
 
       await refreshFromSupabase();
