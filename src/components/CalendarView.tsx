@@ -33,7 +33,6 @@ import {
   AlertTriangle,
   Loader2,
   Lock,
-  SlidersHorizontal,
   X
 } from 'lucide-react';
 import { ActivityDetailModal } from './ActivityDetailModal';
@@ -834,8 +833,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 matchedActivity &&
                   ((showRequestAction &&
                     (existingAbsenceForDay || showAbsenceButton || canShowEnrollmentButton)) ||
-                    canViewParticipants ||
-                    canManageSession)
+                    canViewParticipants)
               );
 
               return (
@@ -1011,28 +1009,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         </div>
                       )}
 
-                      {(showAbsenceButton || canShowEnrollmentButton || canViewParticipants || canManageSession) && (
+                      {(showAbsenceButton || canShowEnrollmentButton || canViewParticipants) && (
                         <div
                           onClick={e => e.stopPropagation()}
                           className="flex flex-wrap items-center gap-1.5"
                         >
-                          {canManageSession && matchedActivity && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setQuickSessionTarget({
-                                  activity: matchedActivity,
-                                  date: selectedDay.isoDate,
-                                  scheduleLabel: `${event.startTime} - ${event.endTime}`
-                                })
-                              }
-                              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/80 dark:bg-indigo-950/40 px-3 py-2 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 dark:hover:text-white transition shadow-xs whitespace-nowrap active:scale-[0.99] cursor-pointer"
-                            >
-                              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-                              <span>{t('calendarView.manageSessionButton')}</span>
-                            </button>
-                          )}
-
                           {status === 'approved' && currentStudent && (
                             existingAbsenceForDay && canCancelExistingAbsence ? (
                               <button

@@ -5127,7 +5127,13 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 @[720px]:contents">
-                          <span className="font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                          <span
+                            className={`font-mono text-[11px] font-bold tabular-nums whitespace-nowrap ${
+                              act
+                                ? 'text-indigo-700 dark:text-indigo-300 underline decoration-indigo-400/50 underline-offset-2'
+                                : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
                             {ses.date}
                           </span>
                           <span className="font-bold text-slate-900 dark:text-white break-words min-w-0 flex-1 @[720px]:flex-none">
@@ -5155,9 +5161,6 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                             <span className="hidden @[720px]:inline-block text-[11px] text-slate-400 dark:text-slate-500">
                               {t('studentPortal.historyPanel.sessionOpenLabel')}
                             </span>
-                          )}
-                          {act && (
-                            <SlidersHorizontal className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
                           )}
                         </div>
                       </button>

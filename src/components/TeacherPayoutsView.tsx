@@ -23,8 +23,7 @@ import {
   Check,
   Loader2,
   Trash2,
-  AlertTriangle,
-  SlidersHorizontal
+  AlertTriangle
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAcademyData } from '../context/AcademyDataContext';
@@ -2063,49 +2062,91 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
                                         key={dayGroup.dayKey}
                                         className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
                                       >
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            setExpandedDays(prev => ({
-                                              ...prev,
-                                              [dayGroup.dayKey]: !dayOpen
-                                            }))
-                                          }
-                                          className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                                        >
-                                          <div className="flex items-center gap-2">
-                                            {dayOpen ? (
-                                              <ChevronDown className="h-4 w-4 text-slate-500" />
-                                            ) : (
-                                              <ChevronRight className="h-4 w-4 text-slate-400" />
-                                            )}
-                                            <span className="font-semibold capitalize text-slate-800 dark:text-slate-200">
-                                              {dayGroup.dayLabel}
-                                            </span>
-                                            <span className="text-xs text-slate-400">
-                                              ({dayGroup.dayKey}) ·{' '}
-                                              {t('teacherPayouts.classesBadge', {
-                                                count: dayGroup.sessions.length
-                                              })}
-                                            </span>
-                                          </div>
+                                        {(() => {
+                                          const singleSession =
+                                            dayGroup.sessions.length === 1
+                                              ? dayGroup.sessions[0].session
+                                              : null;
+                                          const canManageSingleDay = Boolean(
+                                            singleSession &&
+                                              canManageQuickSession(singleSession.activityId)
+                                          );
+                                          return (
+                                            <div
+                                              onClick={() =>
+                                                setExpandedDays(prev => ({
+                                                  ...prev,
+                                                  [dayGroup.dayKey]: !dayOpen
+                                                }))
+                                              }
+                                              className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left text-sm transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                                            >
+                                              <div className="flex flex-wrap items-center gap-2">
+                                                <button
+                                                  type="button"
+                                                  onClick={e => {
+                                                    e.stopPropagation();
+                                                    setExpandedDays(prev => ({
+                                                      ...prev,
+                                                      [dayGroup.dayKey]: !dayOpen
+                                                    }));
+                                                  }}
+                                                  aria-expanded={dayOpen}
+                                                  aria-label={dayGroup.dayLabel}
+                                                  className="inline-flex items-center justify-center p-0.5 -ml-0.5 cursor-pointer"
+                                                >
+                                                  {dayOpen ? (
+                                                    <ChevronDown className="h-4 w-4 text-slate-500" />
+                                                  ) : (
+                                                    <ChevronRight className="h-4 w-4 text-slate-400" />
+                                                  )}
+                                                </button>
+                                                {canManageSingleDay && singleSession ? (
+                                                  <button
+                                                    type="button"
+                                                    onClick={e => {
+                                                      e.stopPropagation();
+                                                      openQuickSessionFor(
+                                                        singleSession.activityId,
+                                                        singleSession.date
+                                                      );
+                                                    }}
+                                                    title={t('teacherPayouts.manageSessionTooltip')}
+                                                    className="font-semibold capitalize text-indigo-700 dark:text-indigo-300 hover:text-indigo-500 dark:hover:text-indigo-200 underline decoration-indigo-400/50 hover:decoration-indigo-500 underline-offset-2 transition cursor-pointer"
+                                                  >
+                                                    {dayGroup.dayLabel}
+                                                  </button>
+                                                ) : (
+                                                  <span className="font-semibold capitalize text-slate-800 dark:text-slate-200">
+                                                    {dayGroup.dayLabel}
+                                                  </span>
+                                                )}
+                                                <span className="text-xs text-slate-400">
+                                                  ({dayGroup.dayKey}) ·{' '}
+                                                  {t('teacherPayouts.classesBadge', {
+                                                    count: dayGroup.sessions.length
+                                                  })}
+                                                </span>
+                                              </div>
 
-                                          <div className="flex items-center gap-3 text-xs">
-                                            {dayGroup.pendingAmount > 0 && (
-                                              <span className="rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
-                                                {t('teacherPayouts.debtBadge', {
-                                                  amount: formatCurrency(
-                                                    dayGroup.pendingAmount,
-                                                    currentLocale
-                                                  )
-                                                })}
-                                              </span>
-                                            )}
-                                            <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                              +{formatCurrency(dayGroup.collectedAmount, currentLocale)}
-                                            </span>
-                                          </div>
-                                        </button>
+                                              <div className="flex items-center gap-3 text-xs">
+                                                {dayGroup.pendingAmount > 0 && (
+                                                  <span className="rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                                                    {t('teacherPayouts.debtBadge', {
+                                                      amount: formatCurrency(
+                                                        dayGroup.pendingAmount,
+                                                        currentLocale
+                                                      )
+                                                    })}
+                                                  </span>
+                                                )}
+                                                <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                                  +{formatCurrency(dayGroup.collectedAmount, currentLocale)}
+                                                </span>
+                                              </div>
+                                            </div>
+                                          );
+                                        })()}
 
                                         {dayOpen && (
                                           <div className="divide-y divide-slate-100 border-t border-slate-100 dark:divide-slate-800 dark:border-slate-800">
@@ -2157,7 +2198,30 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
                                                       </div>
 
                                                       <div className="flex flex-wrap items-center gap-3 pl-6 text-xs text-slate-500 dark:text-slate-400">
+                                                        {canManageQuickSession(item.session.activityId) ? (
+                                                          <button
+                                                            type="button"
+                                                            onClick={e => {
+                                                              e.stopPropagation();
+                                                              openQuickSessionFor(
+                                                                item.session.activityId,
+                                                                item.session.date
+                                                              );
+                                                            }}
+                                                            title={t('teacherPayouts.manageSessionTooltip')}
+                                                            className="inline-flex items-center gap-1 font-semibold capitalize text-indigo-700 dark:text-indigo-300 hover:text-indigo-500 dark:hover:text-indigo-200 underline decoration-indigo-400/50 hover:decoration-indigo-500 underline-offset-2 transition cursor-pointer"
+                                                          >
+                                                            <Calendar className="h-3 w-3 shrink-0" />
+                                                            <span>{dayGroup.dayLabel}</span>
+                                                          </button>
+                                                        ) : (
+                                                          <span className="inline-flex items-center gap-1 capitalize">
+                                                            <Calendar className="h-3 w-3 shrink-0" />
+                                                            <span>{dayGroup.dayLabel}</span>
+                                                          </span>
+                                                        )}
                                                         <span className="inline-flex items-center gap-1">
+                                                          ·{' '}
                                                           <Users className="h-3.5 w-3.5" />
                                                           {item.attendees.length > 0
                                                             ? t('teacherPayouts.studentsCount', {
@@ -2185,23 +2249,6 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
                                                     </div>
 
                                                     <div className="flex flex-wrap items-center gap-3 sm:gap-4 pl-6 text-xs sm:pl-0 sm:text-sm">
-                                                      {canManageQuickSession(item.session.activityId) && (
-                                                        <button
-                                                          type="button"
-                                                          onClick={e => {
-                                                            e.stopPropagation();
-                                                            openQuickSessionFor(
-                                                              item.session.activityId,
-                                                              item.session.date
-                                                            );
-                                                          }}
-                                                          title={t('teacherPayouts.manageSessionTooltip')}
-                                                          className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 px-2.5 py-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 dark:hover:text-white transition whitespace-nowrap"
-                                                        >
-                                                          <SlidersHorizontal className="h-3 w-3 shrink-0" />
-                                                          <span>{t('teacherPayouts.manageSessionButton')}</span>
-                                                        </button>
-                                                      )}
                                                       <div className="text-right">
                                                         <span className="block text-[11px] text-slate-400">
                                                           {t('teacherPayouts.debtShort')}
@@ -2565,35 +2612,51 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
                                                     const canManageDaySession = canManageQuickSession(dayActivityId);
                                                     return (
                                                       <div
-                                                        role="button"
-                                                        tabIndex={0}
-                                                        aria-expanded={dOpen}
                                                         onClick={() =>
                                                           setExpandedClassDays(prev => ({
                                                             ...prev,
                                                             [dKey]: !dOpen
                                                           }))
                                                         }
-                                                        onKeyDown={e => {
-                                                          if (e.key === 'Enter' || e.key === ' ') {
-                                                            e.preventDefault();
-                                                            setExpandedClassDays(prev => ({
-                                                              ...prev,
-                                                              [dKey]: !dOpen
-                                                            }));
-                                                          }
-                                                        }}
                                                         className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 text-left text-xs transition hover:bg-slate-50 dark:hover:bg-slate-800/50 sm:text-sm"
                                                       >
                                                         <div className="flex flex-wrap items-center gap-2">
-                                                          {dOpen ? (
-                                                            <ChevronDown className="h-4 w-4 text-slate-500" />
+                                                          <button
+                                                            type="button"
+                                                            onClick={e => {
+                                                              e.stopPropagation();
+                                                              setExpandedClassDays(prev => ({
+                                                                ...prev,
+                                                                [dKey]: !dOpen
+                                                              }));
+                                                            }}
+                                                            aria-expanded={dOpen}
+                                                            aria-label={dGroup.dayLabel}
+                                                            className="inline-flex items-center justify-center p-0.5 -ml-0.5 cursor-pointer"
+                                                          >
+                                                            {dOpen ? (
+                                                              <ChevronDown className="h-4 w-4 text-slate-500" />
+                                                            ) : (
+                                                              <ChevronRight className="h-4 w-4 text-slate-400" />
+                                                            )}
+                                                          </button>
+                                                          {canManageDaySession ? (
+                                                            <button
+                                                              type="button"
+                                                              onClick={e => {
+                                                                e.stopPropagation();
+                                                                openQuickSessionFor(dayActivityId, dGroup.dayKey);
+                                                              }}
+                                                              title={t('teacherPayouts.manageSessionTooltip')}
+                                                              className="font-semibold capitalize text-indigo-700 dark:text-indigo-300 hover:text-indigo-500 dark:hover:text-indigo-200 underline decoration-indigo-400/50 hover:decoration-indigo-500 underline-offset-2 transition cursor-pointer"
+                                                            >
+                                                              {dGroup.dayLabel}
+                                                            </button>
                                                           ) : (
-                                                            <ChevronRight className="h-4 w-4 text-slate-400" />
+                                                            <span className="font-semibold capitalize text-slate-800 dark:text-slate-200">
+                                                              {dGroup.dayLabel}
+                                                            </span>
                                                           )}
-                                                          <span className="font-semibold capitalize text-slate-800 dark:text-slate-200">
-                                                            {dGroup.dayLabel}
-                                                          </span>
                                                           <span className="text-xs text-slate-400">
                                                             ({dGroup.dayKey} ·{' '}
                                                             {t('teacherPayouts.attendeesBadge', {
@@ -2610,20 +2673,6 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
                                                         </div>
 
                                                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                                                          {canManageDaySession && (
-                                                            <button
-                                                              type="button"
-                                                              onClick={e => {
-                                                                e.stopPropagation();
-                                                                openQuickSessionFor(dayActivityId, dGroup.dayKey);
-                                                              }}
-                                                              title={t('teacherPayouts.manageSessionTooltip')}
-                                                              className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 dark:hover:text-white transition whitespace-nowrap"
-                                                            >
-                                                              <SlidersHorizontal className="h-3 w-3 shrink-0" />
-                                                              <span>{t('teacherPayouts.manageSessionButton')}</span>
-                                                            </button>
-                                                          )}
                                                           {dGroup.pendingAmount > 0 && (
                                                             <span className="rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                                                               {t('teacherPayouts.debtBadge', {
@@ -3085,15 +3134,14 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
                                                                       )
                                                                     }
                                                                     title={t('teacherPayouts.manageSessionTooltip')}
-                                                                    className="inline-flex flex-wrap items-center gap-1.5 text-left rounded-md px-1.5 py-0.5 -ml-1.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-700 dark:hover:text-indigo-300 transition cursor-pointer"
+                                                                    className="inline-flex flex-wrap items-center gap-1.5 text-left transition cursor-pointer group"
                                                                   >
-                                                                    <span className="font-semibold capitalize text-slate-800 dark:text-slate-100">
+                                                                    <span className="font-semibold capitalize text-indigo-700 dark:text-indigo-300 group-hover:text-indigo-500 dark:group-hover:text-indigo-200 underline decoration-indigo-400/50 group-hover:decoration-indigo-500 underline-offset-2">
                                                                       {dayRec.dayLabel}
                                                                     </span>
                                                                     <span className="text-xs text-slate-400">
                                                                       ({dayRec.dayKey})
                                                                     </span>
-                                                                    <SlidersHorizontal className="h-3 w-3 text-indigo-500 shrink-0" />
                                                                   </button>
                                                                 ) : (
                                                                   <>
@@ -3584,15 +3632,14 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
                                                                                 )
                                                                               }
                                                                               title={t('teacherPayouts.manageSessionTooltip')}
-                                                                              className="inline-flex flex-wrap items-center gap-1.5 text-left rounded-md px-1.5 py-0.5 -ml-1.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-700 dark:hover:text-indigo-300 transition cursor-pointer"
+                                                                              className="inline-flex flex-wrap items-center gap-1.5 text-left transition cursor-pointer group"
                                                                             >
-                                                                              <span className="font-semibold capitalize text-slate-800 dark:text-slate-100">
+                                                                              <span className="font-semibold capitalize text-indigo-700 dark:text-indigo-300 group-hover:text-indigo-500 dark:group-hover:text-indigo-200 underline decoration-indigo-400/50 group-hover:decoration-indigo-500 underline-offset-2">
                                                                                 {dayRec.dayLabel}
                                                                               </span>
                                                                               <span className="text-xs text-slate-400">
                                                                                 ({dayRec.dayKey})
                                                                               </span>
-                                                                              <SlidersHorizontal className="h-3 w-3 text-indigo-500 shrink-0" />
                                                                             </button>
                                                                           ) : (
                                                                             <>

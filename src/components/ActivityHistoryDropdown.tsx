@@ -28,8 +28,7 @@ import {
   CalendarX2,
   Check,
   RotateCcw,
-  Loader2,
-  SlidersHorizontal
+  Loader2
 } from 'lucide-react';
 
 interface ActivityHistoryDropdownProps {
@@ -553,22 +552,46 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                     className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 overflow-hidden"
                   >
                     {/* Cabecera colapsable de la fecha (colapsada por defecto) */}
-                    <div className="w-full px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition">
-                      <button
-                        type="button"
-                        onClick={() => toggleDate(group.date)}
-                        aria-expanded={isDateExpanded}
-                        className="min-w-0 flex-1 flex items-center gap-2 flex-wrap text-left touch-manipulation"
-                      >
-                        {isDateExpanded ? (
-                          <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    <div
+                      onClick={() => toggleDate(group.date)}
+                      className="w-full px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition cursor-pointer"
+                    >
+                      <div className="min-w-0 flex-1 flex items-center gap-2 flex-wrap text-left">
+                        <button
+                          type="button"
+                          onClick={e => {
+                            e.stopPropagation();
+                            toggleDate(group.date);
+                          }}
+                          aria-expanded={isDateExpanded}
+                          aria-label={formatDisplayDate(group.date)}
+                          className="inline-flex items-center justify-center p-0.5 -ml-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0 touch-manipulation cursor-pointer"
+                        >
+                          {isDateExpanded ? (
+                            <ChevronDown className="h-3.5 w-3.5" />
+                          ) : (
+                            <ChevronRight className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                        {!isReadOnly ? (
+                          <button
+                            type="button"
+                            onClick={e => {
+                              e.stopPropagation();
+                              setQuickSessionDate(group.date);
+                            }}
+                            title={t('quickSessionModal.scheduleChipTooltip')}
+                            className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:text-indigo-500 dark:hover:text-indigo-200 underline decoration-indigo-400/50 hover:decoration-indigo-500 underline-offset-2 transition cursor-pointer touch-manipulation"
+                          >
+                            <Calendar className="h-3 w-3 shrink-0" />
+                            <span className="capitalize">{formatDisplayDate(group.date)}</span>
+                          </button>
                         ) : (
-                          <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-800 dark:text-slate-100">
+                            <Calendar className="h-3 w-3 text-indigo-500 shrink-0" />
+                            <span className="capitalize">{formatDisplayDate(group.date)}</span>
+                          </span>
                         )}
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-800 dark:text-slate-100">
-                          <Calendar className="h-3 w-3 text-indigo-500 shrink-0" />
-                          <span className="capitalize">{formatDisplayDate(group.date)}</span>
-                        </span>
                         {group.isClosed && (
                           <span
                             title={t('activityHistory.sessionClosedTooltip')}
@@ -585,7 +608,7 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                             })}
                           </span>
                         )}
-                      </button>
+                      </div>
 
                       <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-bold tabular-nums">
                         <span
@@ -606,17 +629,6 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                         >
                           {group.paidCount}/{group.studentItems.length}€
                         </span>
-                        {!isReadOnly && (
-                          <button
-                            type="button"
-                            onClick={() => setQuickSessionDate(group.date)}
-                            title={t('quickSessionModal.scheduleChipTooltip')}
-                            aria-label={t('quickSessionModal.scheduleChipTooltip')}
-                            className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 dark:hover:text-white transition"
-                          >
-                            <SlidersHorizontal className="h-3 w-3" />
-                          </button>
-                        )}
                       </div>
                     </div>
 
