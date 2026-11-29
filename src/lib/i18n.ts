@@ -20,6 +20,15 @@ export const normalizeAppLanguage = (raw?: string | null): AppLanguage => {
   return 'es';
 };
 
+export const getStoredAppLanguage = (): AppLanguage => {
+  if (typeof window === 'undefined' || !window.localStorage) return 'es';
+  try {
+    return normalizeAppLanguage(window.localStorage.getItem('triskell_language'));
+  } catch {
+    return 'es';
+  }
+};
+
 export type LocaleDictionary = typeof esLocale;
 
 type NestedKeyOf<ObjectType extends Record<string, unknown>> = {

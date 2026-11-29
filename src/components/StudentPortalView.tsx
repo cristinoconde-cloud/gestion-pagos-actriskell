@@ -1156,10 +1156,13 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                                 {t('activitiesView.ratesLabel')}
                               </span>
                               <div className="text-xs font-bold tabular-nums text-slate-900 dark:text-white mt-0.5">
-                                {t('activitiesView.rateSummary', {
-                                  monthly: activity.defaultPriceMonthly,
-                                  perClass: activity.defaultPricePerClass
-                                })}
+                                {activity.billingMode === 'per_class'
+                                  ? t('activitiesView.ratePerClassOnly', {
+                                      perClass: activity.defaultPricePerClass
+                                    })
+                                  : t('activitiesView.rateMonthlyOnly', {
+                                      monthly: activity.defaultPriceMonthly
+                                    })}
                               </div>
                             </div>
 

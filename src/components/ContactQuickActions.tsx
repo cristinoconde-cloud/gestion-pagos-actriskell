@@ -210,7 +210,7 @@ export const StudentNameButton: React.FC<StudentNameButtonProps> = ({
                   <a
                     href={whatsappHref}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="inline-flex flex-col items-center justify-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-50/80 dark:bg-emerald-950/35 px-2 py-2.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 transition active:scale-95"
                   >
                     <MessageCircle className="h-4 w-4" />
@@ -314,7 +314,7 @@ export const CompactCommunicationButton: React.FC<CompactCommunicationButtonProp
             <a
               href={whatsappHref}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               onClick={() => setOpen(false)}
               title={resolvedWhatsappLabel}
               aria-label={resolvedWhatsappLabel}
@@ -399,7 +399,7 @@ export const ContactQuickActions: React.FC<ContactQuickActionsProps> = ({
         <a
           href={whatsappHref}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           title={whatsappLabel}
           aria-label={whatsappLabel}
           className={`inline-flex ${boxClass} items-center justify-center border border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 transition active:scale-95`}

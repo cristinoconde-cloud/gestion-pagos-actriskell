@@ -349,66 +349,109 @@ export const NewsCarouselSection: React.FC<NewsCarouselSectionProps> = ({ compac
         </div>
       </div>
 
-      {/* Filtro por estado de lectura (todos) + Eliminadas (solo Administrador) */}
-      <div
-        className={`grid gap-1.5 w-full ${
-          isStrictAdmin ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
-        }`}
-      >
-        <button
-          type="button"
-          onClick={() => setReadStatusFilter('all')}
-          className={`rounded-xl px-2.5 py-2 text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 ${
-            readStatusFilter === 'all'
-              ? 'bg-indigo-600 text-white shadow-xs'
-              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-          }`}
-        >
-          <span>{t('news.statusFilters.all')}</span>
-          <span className="opacity-80 tabular-nums">({statusCounts.all})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setReadStatusFilter('unread')}
-          className={`rounded-xl px-2.5 py-2 text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 ${
-            readStatusFilter === 'unread'
-              ? 'bg-indigo-600 text-white shadow-xs'
-              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-          }`}
-        >
-          <span>{t('news.statusFilters.unread')}</span>
-          <span className="opacity-80 tabular-nums">({statusCounts.unread})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setReadStatusFilter('read')}
-          className={`rounded-xl px-2.5 py-2 text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 ${
-            readStatusFilter === 'read'
-              ? 'bg-emerald-600 text-white shadow-xs'
-              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-          }`}
-        >
-          <span>{t('news.statusFilters.read')}</span>
-          <span className="opacity-80 tabular-nums">({statusCounts.read})</span>
-        </button>
-
-        {isStrictAdmin && (
-          <button
-            type="button"
-            onClick={() => setReadStatusFilter('deleted')}
-            className={`rounded-xl px-2.5 py-2 text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 ${
-              readStatusFilter === 'deleted'
-                ? 'bg-rose-600 text-white shadow-xs'
-                : 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-900/50 hover:bg-rose-100 dark:hover:bg-rose-950/50'
+      {/* Filtros encima del carrusel: primera línea Estado, segunda línea Tipo */}
+      <div className="pb-3 border-b border-slate-100 dark:border-slate-800 space-y-2 w-full">
+        {/* Primera línea: Estado */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0 sm:w-12">
+            {t('news.filterGroups.status')}
+          </span>
+          <div
+            className={`grid gap-1.5 flex-1 ${
+              isStrictAdmin ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
             }`}
           >
-            <Trash2 className="h-3 w-3 shrink-0" />
-            <span>{t('news.statusFilters.deleted')}</span>
-            <span className="opacity-80 tabular-nums">({statusCounts.deleted})</span>
-          </button>
-        )}
+            <button
+              type="button"
+              onClick={() => setReadStatusFilter('all')}
+              className={`rounded-xl px-2.5 py-1.5 text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                readStatusFilter === 'all'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+              }`}
+            >
+              <span>{t('news.statusFilters.all')}</span>
+              <span className="opacity-80 tabular-nums">({statusCounts.all})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setReadStatusFilter('unread')}
+              className={`rounded-xl px-2.5 py-1.5 text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                readStatusFilter === 'unread'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+              }`}
+            >
+              <span>{t('news.statusFilters.unread')}</span>
+              <span className="opacity-80 tabular-nums">({statusCounts.unread})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setReadStatusFilter('read')}
+              className={`rounded-xl px-2.5 py-1.5 text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                readStatusFilter === 'read'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+              }`}
+            >
+              <span>{t('news.statusFilters.read')}</span>
+              <span className="opacity-80 tabular-nums">({statusCounts.read})</span>
+            </button>
+
+            {isStrictAdmin && (
+              <button
+                type="button"
+                onClick={() => setReadStatusFilter('deleted')}
+                className={`rounded-xl px-2.5 py-1.5 text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                  readStatusFilter === 'deleted'
+                    ? 'bg-rose-600 text-white shadow-xs'
+                    : 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-900/50 hover:bg-rose-100 dark:hover:bg-rose-950/50'
+                }`}
+              >
+                <Trash2 className="h-3 w-3 shrink-0" />
+                <span>{t('news.statusFilters.deleted')}</span>
+                <span className="opacity-80 tabular-nums">({statusCounts.deleted})</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Segunda línea: Tipo */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0 sm:w-12">
+            {t('news.filterGroups.type')}
+          </span>
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 flex-1">
+            <button
+              type="button"
+              onClick={() => setSelectedCategoryFilter('todos')}
+              className={`rounded-xl border px-2 py-1.5 text-[11px] sm:text-xs font-bold transition capitalize text-center truncate ${
+                selectedCategoryFilter === 'todos'
+                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-xs'
+                  : 'bg-white dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+              }`}
+            >
+              {t('news.categories.all')}
+            </button>
+
+            {['aviso', 'taller', 'noticia', 'general'].map(cat => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategoryFilter(cat)}
+                className={`rounded-xl border px-2 py-1.5 text-[11px] sm:text-xs font-bold transition capitalize text-center truncate ${
+                  selectedCategoryFilter === cat
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-xs'
+                    : 'bg-white dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+                }`}
+              >
+                {t(`news.categories.${cat as 'aviso' | 'taller' | 'noticia' | 'general'}`)}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Carrusel horizontal deslizable */}
@@ -644,38 +687,6 @@ export const NewsCarouselSection: React.FC<NewsCarouselSectionProps> = ({ compac
           })}
         </div>
       )}
-
-      {/* Filtro por categorías ubicado debajo del carrusel */}
-      <div className="flex flex-col gap-1.5 pt-1 w-full">
-        <button
-          type="button"
-          onClick={() => setSelectedCategoryFilter('todos')}
-          className={`w-full rounded-xl px-3 py-2 text-xs font-bold transition capitalize text-center ${
-            selectedCategoryFilter === 'todos'
-              ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
-              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
-          }`}
-        >
-          {t('news.categories.all')}
-        </button>
-
-        <div className="grid grid-cols-4 gap-1.5 w-full">
-          {['aviso', 'taller', 'noticia', 'general'].map(cat => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setSelectedCategoryFilter(cat)}
-              className={`rounded-xl px-1.5 py-2 text-[11px] sm:text-xs font-bold transition capitalize text-center truncate ${
-                selectedCategoryFilter === cat
-                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
-              }`}
-            >
-              {t(`news.categories.${cat as 'aviso' | 'taller' | 'noticia' | 'general'}`)}
-            </button>
-          ))}
-        </div>
-      </div>
 
       {/* Modal para Publicar / Editar Nota (solo Admin) */}
       {isAddNoteOpen && isStrictAdmin && (

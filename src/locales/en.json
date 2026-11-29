@@ -372,6 +372,10 @@
     "editAria": "Edit note {{title}}",
     "expiresBadge": "Expires: {{date}}",
     "expiredBadge": "Expired: {{date}}",
+    "filterGroups": {
+      "status": "Status",
+      "type": "Type"
+    },
     "statusFilters": {
       "all": "All",
       "unread": "Unread",
@@ -867,7 +871,9 @@
     "savePaymentError": "Could not save payment. Please try again.",
     "deletePaymentModalTitle": "Remove payment record",
     "deletePaymentModalMessage": "Are you sure you want to remove or unmark the payment for {{student}} ({{amount}}) in {{activity}}?",
-    "confirmDeletePayment": "Yes, remove payment"
+    "confirmDeletePayment": "Yes, remove payment",
+    "manageSessionButton": "Manage class",
+    "manageSessionTooltip": "Open, close, reopen, or edit this class session"
   },
   "addExpenseModal": {
     "title": "Record Center Expense",
@@ -930,7 +936,8 @@
     "statusError": "Connection Error",
     "close": "Close",
     "saveButton": "Save Cloud Settings",
-    "prodLockedNote": "In production, connection parameters are loaded exclusively from server environment variables for security."
+    "prodLockedNote": "In production, connection parameters are loaded exclusively from server environment variables for security.",
+    "seedError": "Could not seed initial data in Supabase."
   },
   "adminConfig": {
     "title": "Global System Configuration (app_config)",
@@ -1253,16 +1260,18 @@
     "emptySubtitle": "Select another day from the top strip to check the center's schedules.",
     "viewAllActivities": "View All Activities",
     "perClassSuffix": "/ class",
-    "perMonthSuffix": "/ month"
+    "perMonthSuffix": "/ month",
+    "manageSessionButton": "Manage class",
+    "manageSessionCardHint": "Click to open, close, or edit this class"
   },
   "classParticipants": {
-    "buttonLabel": "Classmates",
-    "buttonLabelWithCount": "Classmates ({{count}})",
-    "buttonAria": "View classmates attending and absent for {{name}}",
-    "expandLabel": "View classmates",
-    "expandLabelWithCount": "View classmates ({{count}})",
-    "collapseLabel": "Hide classmates",
-    "collapseLabelWithCount": "Hide classmates ({{count}})",
+    "buttonLabel": "Attendance",
+    "buttonLabelWithCount": "Attendance ({{count}})",
+    "buttonAria": "View class attendance and absences for {{name}}",
+    "expandLabel": "Attendance",
+    "expandLabelWithCount": "Attendance ({{count}})",
+    "collapseLabel": "Hide attendance",
+    "collapseLabelWithCount": "Hide attendance ({{count}})",
     "modalTitle": "Class attendance",
     "closeButton": "Close",
     "summaryTotal": "Total ({{count}})",
@@ -1496,6 +1505,7 @@
     },
     "activitiesLabel": "Activities enrolled in",
     "pricePerMonth": "({{price}}€/month)",
+    "pricePerClass": "({{price}}€/class)",
     "rateLabel": "Rate:",
     "notesLabel": "Notes or remarks",
     "notesPlaceholder": "e.g. Minor shoulder injury, mentioned arriving 10 min late on Thursdays...",
@@ -2049,6 +2059,9 @@
     "scheduleLabel": "Class schedules",
     "ratesLabel": "Rates:",
     "rateSummary": "{{monthly}}€ / month · {{perClass}}€ / class",
+    "rateMonthlyOnly": "{{monthly}}€ / month",
+    "ratePerClassOnly": "{{perClass}}€ / class",
+    "scheduleChipTooltip": "Open, close, or edit this day's class",
     "collectedThisMonth": "Collected this month:",
     "pendingRequestsTitle": "Requests pending confirmation ({{count}})",
     "confirmTooltip": "Confirm enrollment",
@@ -2552,8 +2565,13 @@
       "noEnrolledHint": "Enroll the first students using the \"+ Enroll Student in this Class\" button.",
       "mobileStudentHeader": "Student ({{count}})",
       "markAllPresentTitle": "Mark all present",
+      "markAllPresentButton": "Mark all present",
       "markAllPresentShort": "Attend.",
       "collectAllPresentTitle": "Collect fee from all present",
+      "collectAllPresentButton": "Collect all present",
+      "collectingAllPresent": "Collecting...",
+      "collectedAllSuccess": "Recorded payment for {{count}} present attendee(s).",
+      "noPendingToCollect": "All present students already have their fee settled or exempt.",
       "collectAllPresentShort": "PAY",
       "attendanceAria": "Attendance for {{student}}: {{status}}",
       "attendancePresentFull": "Present (P)",
@@ -3538,6 +3556,7 @@
     "thankYouTitle": "Thank you so much for your help!",
     "thankYouMessage": "We received your feedback. Our team will review it shortly to keep improving Triskell.",
     "thankYouClassifiedLabel": "Logged category:",
+    "savedWithoutAiNotice": "Your message was saved successfully, even though automatic Gemini classification was unavailable at this moment.",
     "sendAnother": "Send another comment",
     "done": "All done"
   },
@@ -3549,6 +3568,9 @@
     "refresh": "Refresh",
     "loading": "Loading reports...",
     "tableMissingNotice": "The 'feedback_reports' table does not exist in Supabase yet. Run the provided SQL script to enable storage.",
+    "loadError": "Error loading reports.",
+    "updateStatusError": "Error updating status.",
+    "updatePriorityError": "Error updating priority.",
     "stats": {
       "total": "Total reports",
       "highPriority": "Critical / High",
@@ -3610,6 +3632,13 @@
       "deleteAction": "Delete",
       "emptyTitle": "No matching reports",
       "emptyDescription": "When users submit suggestions or bug reports via the floating widget, they will appear here sorted by priority."
+    },
+    "deleteConfirmModal": {
+      "title": "Delete feedback report",
+      "description": "Are you sure you want to move the report sent by {{user}} to deleted?",
+      "cancel": "Cancel",
+      "confirm": "Delete report",
+      "deleting": "Deleting..."
     }
   },
   "contactModal": {
@@ -3628,5 +3657,48 @@
     "callAction": "Call {{name}}",
     "emailAction": "Send email to {{name}}",
     "whatsappAction": "WhatsApp {{name}}"
+  },
+  "feedbackFallback": {
+    "sessionRequired": "You must have an active session to submit feedback.",
+    "saveError": "Error saving feedback ({{code}}): {{message}}",
+    "timeoutError": "Timed out while connecting to the server.",
+    "connectionError": "Could not connect to Supabase to save feedback."
+  },
+  "quickSessionModal": {
+    "scheduleChipTooltip": "Open, close, or edit this day's class",
+    "missingTeacherError": "No assigned instructor was found to record this class.",
+    "saveError": "Could not save the class session. Please try again.",
+    "updatedSuccess": "Class updated successfully.",
+    "openedSuccess": "Class opened and recorded successfully.",
+    "closeError": "Could not close the class. Please try again.",
+    "closedSuccess": "Class closed successfully.",
+    "reopenReasonRequired": "Please provide a reason to reopen the class.",
+    "reopenError": "Could not reopen the class. Please try again.",
+    "reopenedSuccess": "Class reopened successfully. You can now modify it.",
+    "statusClosed": "Closed",
+    "statusOpen": "Open",
+    "statusUnregistered": "Not recorded",
+    "close": "Close",
+    "dateLabel": "Session date",
+    "closedBannerTitle": "This class is closed",
+    "closedBannerBody": "Closed sessions are protected against edits. Reopen it with a reason if you need to modify it.",
+    "reopenButton": "Reopen class",
+    "reopenReasonLabel": "Reason for reopening *",
+    "reopenReasonPlaceholder": "e.g. Fix attendance or add a missed payment",
+    "cancel": "Cancel",
+    "confirmReopen": "Confirm reopening",
+    "durationLabel": "Duration (min)",
+    "topicLabel": "Session topic or notes",
+    "topicPlaceholder": "e.g. Sequence review and breathing exercises",
+    "attendanceHeader": "Attendance ({{present}} / {{total}})",
+    "markAllPresent": "Mark all present",
+    "noStudents": "No active students enrolled in this activity.",
+    "absenceNoticedTag": "Absence reported",
+    "present": "Present",
+    "absent": "Absent",
+    "goToClassControl": "Open in Class Control",
+    "saveChanges": "Save changes",
+    "openClassButton": "Open class",
+    "closeClassButton": "Close class"
   }
 }

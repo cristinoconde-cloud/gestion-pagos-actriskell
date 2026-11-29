@@ -116,7 +116,7 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isPendingRequestsOpen, setIsPendingRequestsOpen] = useState<boolean>(false);
-  const [isPendingAbsencesOpen, setIsPendingAbsencesOpen] = useState<boolean>(true);
+  const [isPendingAbsencesOpen, setIsPendingAbsencesOpen] = useState<boolean>(false);
 
   const [pendingRemoval, setPendingRemoval] = useState<{
     studentId: string;
@@ -2408,7 +2408,7 @@ const ScopedStudentPaymentModal: React.FC<ScopedStudentPaymentModalProps> = ({
                             <a
                               href={wa.url}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-slate-800 min-h-[38px]"
                             >
                               <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />

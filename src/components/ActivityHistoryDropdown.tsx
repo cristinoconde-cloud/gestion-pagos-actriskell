@@ -14,6 +14,7 @@ import {
 } from '../types';
 import { StudentNameButton } from './ContactQuickActions';
 import { ConfirmModal } from './ConfirmModal';
+import { QuickSessionModal } from './QuickSessionModal';
 import {
   History,
   ChevronDown,
@@ -27,12 +28,14 @@ import {
   CalendarX2,
   Check,
   RotateCcw,
-  Loader2
+  Loader2,
+  SlidersHorizontal
 } from 'lucide-react';
 
 interface ActivityHistoryDropdownProps {
   activity: Activity;
   isReadOnly?: boolean;
+  onOpenClassControl?: (activityId: string, date: string) => void;
 }
 
 const PAYMENT_STATUS_ORDER: PaymentStatus[] = [
@@ -46,7 +49,8 @@ const PAYMENT_STATUS_ORDER: PaymentStatus[] = [
 
 export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = ({
   activity,
-  isReadOnly = false
+  isReadOnly = false,
+  onOpenClassControl
 }) => {
   const { language } = useAuth();
   const { students, sessions, studentAbsences, upsertSessionAttendance } = useAcademyData();
@@ -61,6 +65,7 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
   // Desplegable principal colapsado por defecto y cada fecha colapsada por defecto
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [expandedDates, setExpandedDates] = useState<Record<string, boolean>>({});
+  const [quickSessionDate, setQuickSessionDate] = useState<string | null>(null);
   const [activePaymentEditorKey, setActivePaymentEditorKey] = useState<string | null>(null);
   const [partialAmountInput, setPartialAmountInput] = useState<string>('');
   const [showPartialInputKey, setShowPartialInputKey] = useState<string | null>(null);
@@ -548,13 +553,13 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                     className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 overflow-hidden"
                   >
                     {/* Cabecera colapsable de la fecha (colapsada por defecto) */}
-                    <button
-                      type="button"
-                      onClick={() => toggleDate(group.date)}
-                      aria-expanded={isDateExpanded}
-                      className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition touch-manipulation"
-                    >
-                      <div className="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
+                    <div className="w-full px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition">
+                      <button
+                        type="button"
+                        onClick={() => toggleDate(group.date)}
+                        aria-expanded={isDateExpanded}
+                        className="min-w-0 flex-1 flex items-center gap-2 flex-wrap text-left touch-manipulation"
+                      >
                         {isDateExpanded ? (
                           <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                         ) : (
@@ -580,7 +585,7 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                             })}
                           </span>
                         )}
-                      </div>
+                      </button>
 
                       <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-bold tabular-nums">
                         <span
@@ -601,8 +606,19 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                         >
                           {group.paidCount}/{group.studentItems.length}€
                         </span>
+                        {!isReadOnly && (
+                          <button
+                            type="button"
+                            onClick={() => setQuickSessionDate(group.date)}
+                            title={t('quickSessionModal.scheduleChipTooltip')}
+                            aria-label={t('quickSessionModal.scheduleChipTooltip')}
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 dark:hover:text-white transition"
+                          >
+                            <SlidersHorizontal className="h-3 w-3" />
+                          </button>
+                        )}
                       </div>
-                    </button>
+                    </div>
 
                     {/* Lista de alumnos dentro de la fecha */}
                     {isDateExpanded && (
@@ -619,12 +635,12 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                           </p>
                         ) : (
                           <div className="@container rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-                            <div className="hidden @[390px]:grid @[390px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_52px_40px_40px] items-center gap-2 px-3 py-1.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                              <span>{t('common.columns.student')}</span>
-                              <span>{t('common.columns.reason')}</span>
-                              <span className="text-center">{t('common.columns.payment')}</span>
-                              <span className="text-center" title={t('common.columns.attendance')}>{t('common.columns.attendance')}</span>
-                              <span className="text-center" title={t('common.columns.absence')}>{t('common.columns.absence')}</span>
+                            <div className="hidden @[440px]:grid @[440px]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_68px_68px_60px] items-center gap-1.5 px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[9.5px] font-bold uppercase tracking-normal text-slate-400 dark:text-slate-500">
+                              <span className="truncate">{t('common.columns.student')}</span>
+                              <span className="truncate">{t('common.columns.reason')}</span>
+                              <span className="text-center truncate" title={t('common.columns.payment')}>{t('common.columns.payment')}</span>
+                              <span className="text-center truncate" title={t('common.columns.attendance')}>{t('common.columns.attendance')}</span>
+                              <span className="text-center truncate" title={t('common.columns.absence')}>{t('common.columns.absence')}</span>
                             </div>
                             <div className="divide-y divide-slate-100 dark:divide-slate-800">
                               {group.studentItems.map(item => {
@@ -671,7 +687,7 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                                     key={rowKey}
                                     className="px-2.5 @[390px]:px-3 py-2 space-y-2 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition"
                                   >
-                                    <div className="grid grid-cols-[minmax(0,1fr)_auto] @[390px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_52px_40px_40px] items-center gap-2">
+                                    <div className="grid grid-cols-[minmax(0,1fr)_auto] @[440px]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_68px_68px_60px] items-center gap-1.5">
                                       {/* Nombre interactivo del alumno (y en móvil detalle debajo) */}
                                       <div className="min-w-0">
                                         <StudentNameButton
@@ -689,15 +705,15 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                                         {abs?.reason && (
                                           <span
                                             title={abs.reason}
-                                            className="@[390px]:hidden text-[10px] text-slate-500 dark:text-slate-400 italic block break-words"
+                                            className="@[440px]:hidden text-[10px] text-slate-500 dark:text-slate-400 italic block break-words"
                                           >
                                             "{abs.reason}"
                                           </span>
                                         )}
                                       </div>
 
-                                      {/* Columna 2 (@[390px]+): Motivo / Estado pago */}
-                                      <div className="hidden @[390px]:block min-w-0 text-[10px] text-slate-500 dark:text-slate-400 break-words">
+                                      {/* Columna 2 (@[440px]+): Motivo / Estado pago */}
+                                      <div className="hidden @[440px]:block min-w-0 text-[10px] text-slate-500 dark:text-slate-400 break-words">
                                         {abs?.reason ? (
                                           <span title={abs.reason} className="italic block break-words">
                                             "{abs.reason}"
@@ -711,8 +727,8 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                                         )}
                                       </div>
 
-                                      {/* Botones de icono en 3 columnas alineadas en @[390px]+, grupo flex si es más estrecho */}
-                                      <div className="flex items-center gap-1 @[390px]:contents shrink-0">
+                                      {/* Botones de icono en 3 columnas alineadas en @[440px]+, grupo flex si es más estrecho */}
+                                      <div className="flex items-center gap-1 @[440px]:contents shrink-0">
                                         {/* 1. Estado de Pago */}
                                         <div className="flex justify-center">
                                           <button
@@ -991,6 +1007,16 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
           }
         }}
       />
+
+      {!isReadOnly && (
+        <QuickSessionModal
+          isOpen={Boolean(quickSessionDate)}
+          onClose={() => setQuickSessionDate(null)}
+          activity={activity}
+          initialDate={quickSessionDate || undefined}
+          onOpenClassControl={onOpenClassControl}
+        />
+      )}
     </div>
   );
 };

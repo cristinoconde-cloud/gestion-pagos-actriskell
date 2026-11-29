@@ -244,10 +244,7 @@ export const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
 
             {/* Guía circular + rejilla de tercios sutil para centrar */}
             <div className="pointer-events-none absolute inset-0">
-              <div
-                className="absolute inset-0 rounded-full ring-1 ring-white/80"
-                style={{ boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.38)' }}
-              />
+              <div className="absolute inset-0 rounded-full ring-1 ring-white/80 shadow-[0_0_0_9999px_rgba(15,23,42,0.38)]" />
               <div className="absolute inset-x-0 top-1/3 border-t border-white/20" />
               <div className="absolute inset-x-0 top-2/3 border-t border-white/20" />
               <div className="absolute inset-y-0 left-1/3 border-l border-white/20" />

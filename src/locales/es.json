@@ -372,6 +372,10 @@
     "editAria": "Editar nota {{title}}",
     "expiresBadge": "Caduca: {{date}}",
     "expiredBadge": "Caducada: {{date}}",
+    "filterGroups": {
+      "status": "Estado",
+      "type": "Tipo"
+    },
     "statusFilters": {
       "all": "Todas",
       "unread": "No leídos",
@@ -379,7 +383,7 @@
       "deleted": "Eliminadas"
     },
     "categories": {
-      "all": "Todas",
+      "all": "Todos",
       "aviso": "Aviso",
       "taller": "Taller",
       "noticia": "Noticia",
@@ -867,7 +871,9 @@
     "savePaymentError": "No se pudo guardar el pago. Inténtalo de nuevo.",
     "deletePaymentModalTitle": "Eliminar registro de pago",
     "deletePaymentModalMessage": "¿Seguro que deseas eliminar o desmarcar el pago de {{student}} ({{amount}}) en {{activity}}?",
-    "confirmDeletePayment": "Sí, quitar pago"
+    "confirmDeletePayment": "Sí, quitar pago",
+    "manageSessionButton": "Gestionar clase",
+    "manageSessionTooltip": "Abrir, cerrar, reabrir o editar la sesión de clase"
   },
   "addExpenseModal": {
     "title": "Registrar Gasto del Centro",
@@ -930,7 +936,8 @@
     "statusError": "Error de Conexión",
     "close": "Cerrar",
     "saveButton": "Guardar Configuración Cloud",
-    "prodLockedNote": "En producción, los parámetros de conexión se cargan exclusivamente desde las variables de entorno del servidor por seguridad."
+    "prodLockedNote": "En producción, los parámetros de conexión se cargan exclusivamente desde las variables de entorno del servidor por seguridad.",
+    "seedError": "No se pudieron poblar los datos iniciales en Supabase."
   },
   "adminConfig": {
     "title": "Configuración Global del Sistema (app_config)",
@@ -1253,16 +1260,18 @@
     "emptySubtitle": "Selecciona otro día de la tira superior para consultar los horarios del centro.",
     "viewAllActivities": "Ver Todas las Actividades",
     "perClassSuffix": "/ clase",
-    "perMonthSuffix": "/ mes"
+    "perMonthSuffix": "/ mes",
+    "manageSessionButton": "Gestionar clase",
+    "manageSessionCardHint": "Pulsa para abrir, cerrar o editar esta clase"
   },
   "classParticipants": {
-    "buttonLabel": "Ver compañeros",
-    "buttonLabelWithCount": "Ver compañeros ({{count}})",
-    "buttonAria": "Ver asistencia y ausencias de compañeros en {{name}}",
-    "expandLabel": "Ver compañeros de clase",
-    "expandLabelWithCount": "Ver compañeros de clase ({{count}})",
-    "collapseLabel": "Ocultar compañeros",
-    "collapseLabelWithCount": "Ocultar compañeros ({{count}})",
+    "buttonLabel": "Asistencia",
+    "buttonLabelWithCount": "Asistencia ({{count}})",
+    "buttonAria": "Ver asistencia y ausencias de la clase {{name}}",
+    "expandLabel": "Asistencia",
+    "expandLabelWithCount": "Asistencia ({{count}})",
+    "collapseLabel": "Ocultar asistencia",
+    "collapseLabelWithCount": "Ocultar asistencia ({{count}})",
     "modalTitle": "Asistencia de la clase",
     "closeButton": "Cerrar",
     "summaryTotal": "Total ({{count}})",
@@ -1496,6 +1505,7 @@
     },
     "activitiesLabel": "Actividades en las que se inscribe",
     "pricePerMonth": "({{price}}€/mes)",
+    "pricePerClass": "({{price}}€/clase)",
     "rateLabel": "Tarifa:",
     "notesLabel": "Observaciones o notas",
     "notesPlaceholder": "Ej. Lesión leve en hombro, avisó que los jueves se incorpora 10 min tarde...",
@@ -2049,6 +2059,9 @@
     "scheduleLabel": "Horarios de clase",
     "ratesLabel": "Tarifas:",
     "rateSummary": "{{monthly}}€ / mes · {{perClass}}€ / clase",
+    "rateMonthlyOnly": "{{monthly}}€ / mes",
+    "ratePerClassOnly": "{{perClass}}€ / clase",
+    "scheduleChipTooltip": "Abrir, cerrar o editar la clase de este día",
     "collectedThisMonth": "Recaudado este mes:",
     "pendingRequestsTitle": "Solicitudes pendientes de confirmar ({{count}})",
     "confirmTooltip": "Confirmar inscripción",
@@ -2552,8 +2565,13 @@
       "noEnrolledHint": "Inscribe a los primeros alumnos utilizando el botón \"+ Inscribir Alumno a esta Clase\".",
       "mobileStudentHeader": "Alumno ({{count}})",
       "markAllPresentTitle": "Marcar todos presentes",
+      "markAllPresentButton": "Todos presentes",
       "markAllPresentShort": "Asist.",
       "collectAllPresentTitle": "Cobrar cuota a todos los presentes",
+      "collectAllPresentButton": "Cobrar presentes",
+      "collectingAllPresent": "Cobrando...",
+      "collectedAllSuccess": "Se registró el cobro de {{count}} asistente(s) presente(s).",
+      "noPendingToCollect": "Todos los alumnos presentes ya tienen su cuota liquidada o exenta.",
       "collectAllPresentShort": "PAGO",
       "attendanceAria": "Asistencia de {{student}}: {{status}}",
       "attendancePresentFull": "Presente (P)",
@@ -3538,6 +3556,7 @@
     "thankYouTitle": "¡Muchísimas gracias por tu ayuda!",
     "thankYouMessage": "Hemos recibido tu mensaje correctamente. Nuestro equipo lo revisará muy pronto para seguir mejorando Triskell.",
     "thankYouClassifiedLabel": "Clasificación registrada:",
+    "savedWithoutAiNotice": "Tu mensaje se guardó correctamente, aunque no se pudo clasificar automáticamente con Gemini en este momento.",
     "sendAnother": "Enviar otro comentario",
     "done": "Listo, volver"
   },
@@ -3549,6 +3568,9 @@
     "refresh": "Actualizar",
     "loading": "Cargando reportes...",
     "tableMissingNotice": "La tabla 'feedback_reports' aún no existe en Supabase. Ejecuta el script SQL proporcionado para activar el almacenamiento.",
+    "loadError": "Error al cargar los reportes.",
+    "updateStatusError": "Error al actualizar el estado.",
+    "updatePriorityError": "Error al actualizar la prioridad.",
     "stats": {
       "total": "Total reportes",
       "highPriority": "Crítica / Alta",
@@ -3610,6 +3632,13 @@
       "deleteAction": "Eliminar",
       "emptyTitle": "No hay reportes que coincidan",
       "emptyDescription": "Cuando los usuarios envíen sugerencias o avisos de errores desde el widget flotante aparecerán aquí ordenados por prioridad."
+    },
+    "deleteConfirmModal": {
+      "title": "Eliminar reporte de feedback",
+      "description": "¿Seguro que deseas mover a eliminados el reporte enviado por {{user}}?",
+      "cancel": "Cancelar",
+      "confirm": "Eliminar reporte",
+      "deleting": "Eliminando..."
     }
   },
   "contactModal": {
@@ -3628,6 +3657,49 @@
     "callAction": "Llamar a {{name}}",
     "emailAction": "Enviar correo a {{name}}",
     "whatsappAction": "WhatsApp a {{name}}"
+  },
+  "feedbackFallback": {
+    "sessionRequired": "Debes tener una sesión activa para enviar feedback.",
+    "saveError": "Error al guardar feedback ({{code}}): {{message}}",
+    "timeoutError": "Tiempo de espera agotado al conectar con el servidor.",
+    "connectionError": "No se pudo conectar con Supabase para guardar el feedback."
+  },
+  "quickSessionModal": {
+    "scheduleChipTooltip": "Abrir, cerrar o editar la clase de este día",
+    "missingTeacherError": "No se encontró un monitor asignado para registrar esta clase.",
+    "saveError": "No se pudo guardar la clase impartida. Inténtalo de nuevo.",
+    "updatedSuccess": "Clase actualizada correctamente.",
+    "openedSuccess": "Clase abierta y registrada correctamente.",
+    "closeError": "No se pudo cerrar la clase. Inténtalo de nuevo.",
+    "closedSuccess": "Clase cerrada correctamente.",
+    "reopenReasonRequired": "Indica un motivo para reabrir la clase.",
+    "reopenError": "No se pudo reabrir la clase. Inténtalo de nuevo.",
+    "reopenedSuccess": "Clase reabierta correctamente. Ya puedes modificarla.",
+    "statusClosed": "Cerrada",
+    "statusOpen": "Abierta",
+    "statusUnregistered": "Sin registrar",
+    "close": "Cerrar",
+    "dateLabel": "Fecha de la sesión",
+    "closedBannerTitle": "Esta clase está cerrada",
+    "closedBannerBody": "Las sesiones cerradas están protegidas frente a cambios. Reábrela indicando un motivo si necesitas editarla.",
+    "reopenButton": "Reabrir clase",
+    "reopenReasonLabel": "Motivo de reapertura *",
+    "reopenReasonPlaceholder": "Ej. Corregir asistencia o añadir un cobro olvidado",
+    "cancel": "Cancelar",
+    "confirmReopen": "Confirmar reapertura",
+    "durationLabel": "Duración (min)",
+    "topicLabel": "Temario o notas de la sesión",
+    "topicPlaceholder": "Ej. Repaso de secuencia y respiraciones",
+    "attendanceHeader": "Asistencia ({{present}} / {{total}})",
+    "markAllPresent": "Marcar todos presentes",
+    "noStudents": "No hay alumnos activos inscritos en esta actividad.",
+    "absenceNoticedTag": "Ausencia avisada",
+    "present": "Presente",
+    "absent": "Ausente",
+    "goToClassControl": "Abrir en Control de Clase",
+    "saveChanges": "Guardar cambios",
+    "openClassButton": "Abrir clase",
+    "closeClassButton": "Cerrar clase"
   }
 }
 

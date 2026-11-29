@@ -40,6 +40,7 @@ export const SupabaseConfigModal: React.FC<SupabaseConfigModalProps> = ({ isOpen
   const [seeding, setSeeding] = useState(false);
   const [isSeedConfirmOpen, setIsSeedConfirmOpen] = useState(false);
   const [seedSuccess, setSeedSuccess] = useState(false);
+  const [seedError, setSeedError] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<{
     success: boolean;
     status: 'connected' | 'auth_required' | 'error';
@@ -53,6 +54,7 @@ export const SupabaseConfigModal: React.FC<SupabaseConfigModalProps> = ({ isOpen
       setConfig({ ...stored, isEnabled: true });
       setTestResult(null);
       setSeedSuccess(false);
+      setSeedError(null);
     }
   }, [isOpen]);
 
@@ -94,12 +96,14 @@ export const SupabaseConfigModal: React.FC<SupabaseConfigModalProps> = ({ isOpen
   const handleConfirmSeedData = async () => {
     if (import.meta.env.PROD) return;
     setSeeding(true);
+    setSeedError(null);
     try {
       await seedInitialDataToSupabase();
       setSeedSuccess(true);
       setIsSeedConfirmOpen(false);
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      setSeedError(err?.message || t('supabaseConfig.seedError'));
+      setIsSeedConfirmOpen(false);
     } finally {
       setSeeding(false);
     }
@@ -131,7 +135,9 @@ export const SupabaseConfigModal: React.FC<SupabaseConfigModalProps> = ({ isOpen
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label={t('supabaseConfig.close')}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 transition"
           >
             <X className="h-5 w-5" />
@@ -192,6 +198,11 @@ export const SupabaseConfigModal: React.FC<SupabaseConfigModalProps> = ({ isOpen
               {seedSuccess && (
                 <p className="text-emerald-700 dark:text-emerald-300 font-bold text-xs mt-2">
                   {t('supabaseConfig.seedSuccess')}
+                </p>
+              )}
+              {seedError && (
+                <p className="text-rose-700 dark:text-rose-300 font-bold text-xs mt-2">
+                  {seedError}
                 </p>
               )}
             </div>

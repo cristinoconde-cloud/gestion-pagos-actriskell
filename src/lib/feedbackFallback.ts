@@ -1,4 +1,5 @@
 import { getStoredSupabaseConfig } from './supabase';
+import { normalizeAppLanguage, translate } from './i18n';
 import {
   FeedbackReport,
   FeedbackReportPriority,
@@ -151,10 +152,12 @@ export async function submitFeedbackDirectToSupabase(params: {
     (params.fallbackUserId && uuidRegex.test(params.fallbackUserId) && params.fallbackUserId) ||
     null;
 
+  const lang = normalizeAppLanguage(params.language);
+
   if (!userId) {
     return {
       status: 401,
-      error: 'No se pudo verificar tu sesión de Supabase Auth para registrar el reporte.'
+      error: translate(lang, 'feedbackFallback.sessionRequired')
     };
   }
 
@@ -163,7 +166,7 @@ export async function submitFeedbackDirectToSupabase(params: {
 
   const buildPayload = (roleValue: string) => ({
     user_id: userId,
-    user_name: (params.userName || '').trim() || 'Usuario',
+    user_name: (params.userName || '').trim() || translate(lang, 'appContext.fallbackUser'),
     user_email: (params.userEmail || '').trim(),
     user_role: roleValue,
     type: classified.type,
@@ -173,7 +176,7 @@ export async function submitFeedbackDirectToSupabase(params: {
     affected_module: classified.affected_module,
     raw_text: params.rawText,
     current_tab: params.currentTab || 'general',
-    language: params.language || 'es'
+    language: lang
   });
 
   const postToRest = async (payload: Record<string, unknown>, returnRow: boolean) => {
@@ -233,7 +236,7 @@ export async function submitFeedbackDirectToSupabase(params: {
         `HTTP ${result.status}`;
       return {
         status: result.status,
-        error: `No se pudo guardar el reporte en Supabase (${code}): ${msg}`
+        error: translate(lang, 'feedbackFallback.saveError', { code, message: msg })
       };
     }
 
@@ -248,12 +251,12 @@ export async function submitFeedbackDirectToSupabase(params: {
     if (err?.name === 'AbortError') {
       return {
         status: 504,
-        error: 'Tiempo de espera agotado al guardar el feedback en Supabase.'
+        error: translate(lang, 'feedbackFallback.timeoutError')
       };
     }
     return {
       status: 500,
-      error: err?.message || 'Error de conexión al guardar el feedback.'
+      error: err?.message || translate(lang, 'feedbackFallback.connectionError')
     };
   }
 }

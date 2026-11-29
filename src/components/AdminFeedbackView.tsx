@@ -21,6 +21,7 @@ import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { normalizeUserRole, ROLE_I18N_KEY_MAP } from '../lib/authRole';
 import { createTranslator, translate, TranslationKey } from '../lib/i18n';
+import { ConfirmModal } from './ConfirmModal';
 import {
   FeedbackReport,
   FeedbackReportPriority,
@@ -74,6 +75,42 @@ const PRIORITY_OPTIONS: Array<{
   }
 ];
 
+const STATUS_OPTIONS: Array<{
+  value: FeedbackReportStatus;
+  icon: React.ComponentType<{ className?: string }>;
+  activeClass: string;
+  inactiveClass: string;
+}> = [
+  {
+    value: 'pending',
+    icon: Clock,
+    activeClass: 'bg-amber-500 text-white border-amber-600 shadow-xs',
+    inactiveClass:
+      'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-transparent hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-700 dark:hover:text-amber-300'
+  },
+  {
+    value: 'in_review',
+    icon: Eye,
+    activeClass: 'bg-indigo-600 text-white border-indigo-700 shadow-xs',
+    inactiveClass:
+      'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-transparent hover:bg-indigo-50 dark:hover:bg-indigo-950/30 hover:text-indigo-700 dark:hover:text-indigo-300'
+  },
+  {
+    value: 'resolved',
+    icon: CheckCircle2,
+    activeClass: 'bg-emerald-600 text-white border-emerald-700 shadow-xs',
+    inactiveClass:
+      'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-transparent hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-700 dark:hover:text-emerald-300'
+  },
+  {
+    value: 'deleted',
+    icon: Trash2,
+    activeClass: 'bg-rose-600 text-white border-rose-700 shadow-xs',
+    inactiveClass:
+      'bg-slate-100 dark:bg-slate-800 text-rose-600 dark:text-rose-400 border-transparent hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-rose-700 dark:hover:text-rose-300'
+  }
+];
+
 export const AdminFeedbackView: React.FC = () => {
   const { currentRole, currentUser, language } = useAuth();
   const t = useMemo(() => createTranslator(language), [language]);
@@ -88,6 +125,7 @@ export const AdminFeedbackView: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'all' | FeedbackReportStatus>('pending');
   const [priorityFilter, setPriorityFilter] = useState<'all' | FeedbackReportPriority>('all');
   const [typeFilter, setTypeFilter] = useState<'all' | FeedbackReportType>('all');
+  const [reportPendingDelete, setReportPendingDelete] = useState<FeedbackReport | null>(null);
 
   const isAdmin = currentRole === UserRole.Admin && currentUser?.role === UserRole.Admin;
 
@@ -124,7 +162,7 @@ export const AdminFeedbackView: React.FC = () => {
       }
     } catch (err: any) {
       if (seq !== fetchSeqRef.current) return;
-      setErrorMsg(err?.message || 'Error al cargar reportes.');
+      setErrorMsg(err?.message || translate(language, 'adminFeedback.loadError'));
     } finally {
       if (seq === fetchSeqRef.current) {
         setIsLoading(false);
@@ -164,7 +202,7 @@ export const AdminFeedbackView: React.FC = () => {
       }
     } catch (err: any) {
       setReports(previous);
-      setErrorMsg(err?.message || 'Error al actualizar el estado.');
+      setErrorMsg(err?.message || t('adminFeedback.updateStatusError'));
     } finally {
       setUpdatingId(null);
     }
@@ -203,7 +241,7 @@ export const AdminFeedbackView: React.FC = () => {
       }
     } catch (err: any) {
       setReports(previous);
-      setErrorMsg(err?.message || 'Error al actualizar la prioridad.');
+      setErrorMsg(err?.message || t('adminFeedback.updatePriorityError'));
     } finally {
       setUpdatingId(null);
     }
@@ -303,7 +341,9 @@ export const AdminFeedbackView: React.FC = () => {
 
   const formatTimestamp = (iso: string) => {
     try {
-      return new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'es-ES', {
+      const intlLocale =
+        language === 'en' ? 'en-GB' : language === 'gl' ? 'gl-ES' : 'es-ES';
+      return new Intl.DateTimeFormat(intlLocale, {
         dateStyle: 'medium',
         timeStyle: 'short'
       }).format(new Date(iso));
@@ -548,7 +588,7 @@ export const AdminFeedbackView: React.FC = () => {
                   </div>
 
                   {/* Selectores de prioridad y estado */}
-                  <div className="lg:w-52 shrink-0 flex flex-col gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-slate-100 dark:border-slate-800 lg:pl-4">
+                  <div className="lg:w-56 shrink-0 flex flex-col gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-slate-100 dark:border-slate-800 lg:pl-4">
                     <div className="space-y-1.5">
                       <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                         {isUpdating
@@ -575,72 +615,44 @@ export const AdminFeedbackView: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex flex-col gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">
+                    <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                         {isUpdating
                           ? t('adminFeedback.labels.updating')
                           : t('adminFeedback.labels.updateStatus')}
                       </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-1.5">
+                        {STATUS_OPTIONS.map(opt => {
+                          const Icon = opt.icon;
+                          const isSelected = report.status === opt.value;
+                          const label =
+                            opt.value === 'deleted' && !isSelected
+                              ? t('adminFeedback.labels.deleteAction')
+                              : t(`adminFeedback.statuses.${opt.value}` as TranslationKey);
 
-                    <button
-                      type="button"
-                      disabled={isUpdating || report.status === 'pending'}
-                      onClick={() => void handleStatusChange(report.id, 'pending')}
-                      className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition ${
-                        report.status === 'pending'
-                          ? 'bg-amber-500 text-white shadow-xs'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-50 dark:hover:bg-amber-950/30'
-                      }`}
-                    >
-                      <Clock className="h-3.5 w-3.5 shrink-0" />
-                      <span>{t('adminFeedback.statuses.pending')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isUpdating || report.status === 'in_review'}
-                      onClick={() => void handleStatusChange(report.id, 'in_review')}
-                      className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition ${
-                        report.status === 'in_review'
-                          ? 'bg-indigo-600 text-white shadow-xs'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/30'
-                      }`}
-                    >
-                      <Eye className="h-3.5 w-3.5 shrink-0" />
-                      <span>{t('adminFeedback.statuses.in_review')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isUpdating || report.status === 'resolved'}
-                      onClick={() => void handleStatusChange(report.id, 'resolved')}
-                      className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition ${
-                        report.status === 'resolved'
-                          ? 'bg-emerald-600 text-white shadow-xs'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
-                      }`}
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                      <span>{t('adminFeedback.statuses.resolved')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isUpdating || report.status === 'deleted'}
-                      onClick={() => void handleStatusChange(report.id, 'deleted')}
-                      className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition ${
-                        report.status === 'deleted'
-                          ? 'bg-rose-600 text-white shadow-xs'
-                          : 'bg-slate-100 dark:bg-slate-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30'
-                      }`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                      <span>
-                        {report.status === 'deleted'
-                          ? t('adminFeedback.statuses.deleted')
-                          : t('adminFeedback.labels.deleteAction')}
-                      </span>
-                    </button>
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              disabled={isUpdating || isSelected}
+                              onClick={() => {
+                                if (opt.value === 'deleted') {
+                                  setReportPendingDelete(report);
+                                } else {
+                                  void handleStatusChange(report.id, opt.value);
+                                }
+                              }}
+                              className={`inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition disabled:cursor-default min-w-0 ${
+                                isSelected ? opt.activeClass : opt.inactiveClass
+                              }`}
+                              title={label}
+                            >
+                              <Icon className="h-3 w-3 shrink-0" />
+                              <span className="truncate">{label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -649,6 +661,31 @@ export const AdminFeedbackView: React.FC = () => {
           })}
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(reportPendingDelete)}
+        title={t('adminFeedback.deleteConfirmModal.title')}
+        description={
+          reportPendingDelete
+            ? t('adminFeedback.deleteConfirmModal.description', {
+                user: reportPendingDelete.user_name || reportPendingDelete.user_email || ''
+              })
+            : ''
+        }
+        confirmLabel={t('adminFeedback.deleteConfirmModal.confirm')}
+        cancelLabel={t('adminFeedback.deleteConfirmModal.cancel')}
+        processingLabel={t('adminFeedback.deleteConfirmModal.deleting')}
+        isProcessing={Boolean(reportPendingDelete && updatingId === reportPendingDelete.id)}
+        onCancel={() => {
+          if (!updatingId) setReportPendingDelete(null);
+        }}
+        onConfirm={async () => {
+          if (!reportPendingDelete || updatingId) return;
+          const targetId = reportPendingDelete.id;
+          await handleStatusChange(targetId, 'deleted');
+          setReportPendingDelete(null);
+        }}
+      />
     </div>
   );
 };

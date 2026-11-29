@@ -2,6 +2,7 @@ import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { createClient } from '@supabase/supabase-js';
@@ -203,6 +204,41 @@ function normalizeClassification(raw: Partial<GeminiFeedbackClassification>): Ge
     priority,
     technical_summary: technicalSummary,
     affected_module: affectedModule
+  };
+}
+
+const TAB_TO_ALLOWED_MODULE: Record<string, (typeof ALLOWED_MODULES)[number]> = {
+  dashboard: 'dashboard',
+  calendar: 'calendar',
+  payments: 'payments',
+  activities: 'activities',
+  teachers: 'teachers',
+  expenses: 'expenses',
+  'admin-users': 'admin_users',
+  'admin-config': 'admin_config',
+  'admin-feedback': 'admin_config',
+  'teacher-portal': 'teacher_portal',
+  'teacher-students': 'teacher_portal',
+  'student-portal': 'student_portal',
+  'socio-portal': 'socio_portal',
+  profile: 'profile_avatar'
+};
+
+function buildUnclassifiedFeedbackFallback(
+  rawText: string,
+  currentTab: string
+): GeminiFeedbackClassification {
+  const mappedModule =
+    TAB_TO_ALLOWED_MODULE[currentTab] ||
+    (ALLOWED_MODULES.includes(currentTab as (typeof ALLOWED_MODULES)[number])
+      ? (currentTab as (typeof ALLOWED_MODULES)[number])
+      : 'general');
+  const cleanSnippet = rawText.replace(/\s+/g, ' ').trim().slice(0, 260);
+  return {
+    type: 'other',
+    priority: 'medium',
+    technical_summary: `[Sin análisis IA] ${cleanSnippet}`,
+    affected_module: mappedModule
   };
 }
 
@@ -448,8 +484,22 @@ async function startServer() {
     message: 'Has alcanzado el límite temporal de envíos de feedback. Inténtalo de nuevo más tarde.'
   });
 
+  const paymentUpdateIpLimiter = createRateLimiter({
+    windowMs: 60_000,
+    max: 60,
+    keyPrefix: 'payment-status-ip',
+    message: 'Demasiadas actualizaciones de pago seguidas. Espera unos segundos e inténtalo de nuevo.'
+  });
+
+  const paymentUpdateUserLimiter = createRateLimiter({
+    windowMs: 60_000,
+    max: 45,
+    keyPrefix: 'payment-status-user',
+    message: 'Has alcanzado el límite temporal de actualizaciones de pago. Espera un minuto.'
+  });
+
   app.use('/api', (req: Request, res: Response, next: NextFunction) => {
-    const corsOk = applyApiCorsHeaders(req, res, 'GET, POST, OPTIONS');
+    const corsOk = applyApiCorsHeaders(req, res, 'GET, POST, PATCH, OPTIONS');
     if (!corsOk) {
       return res.status(403).json({ error: 'Origen no autorizado.' });
     }
@@ -693,188 +743,177 @@ async function startServer() {
         }
       }
 
-      // Initialize Gemini API on server side
-      let ai: GoogleGenAI;
+      // Intentar clasificación con Gemini; si falla o no está disponible, guardar el reporte igualmente
+      let structured: GeminiFeedbackClassification | null = null;
+      let aiClassified = false;
+      let aiWarning: string | null = null;
+
+      let ai: GoogleGenAI | null = null;
       try {
         ai = getAiClient();
       } catch (cfgErr) {
-        console.error('Gemini API key configuration error:', cfgErr);
-        return res.status(503).json({
-          error: 'El servicio de clasificación automática no está disponible temporalmente.'
-        });
+        console.warn('Gemini API key not configured; saving feedback without AI classification:', cfgErr);
+        aiWarning =
+          'Tu mensaje se ha guardado correctamente, aunque la clasificación automática con IA no está disponible en este momento.';
       }
 
-      const promptContext = [
-        `Mensaje del usuario (idioma UI: ${language}, pestaña actual: ${currentTab}, rol: ${userRole}):`,
-        `"""`,
-        rawText,
-        `"""`
-      ].join('\n');
+      if (ai) {
+        const promptContext = [
+          `Mensaje del usuario (idioma UI: ${language}, pestaña actual: ${currentTab}, rol: ${userRole}):`,
+          `"""`,
+          rawText,
+          `"""`
+        ].join('\n');
 
-      const sharedSchemaConfig = {
-        systemInstruction:
-          'Eres un ingeniero de producto analizando reportes informales y sugerencias de usuarios de una aplicación de gestión de asociación cultural (Triskell: pagos, talleres, inscripciones, calendario, portales de socio/alumno/monitor y administración). Clasifica el reporte de forma precisa y redacta un resumen técnico claro en español (1-2 frases accionables) identificando el módulo afectado y su prioridad real.',
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            type: {
-              type: Type.STRING,
-              enum: [...ALLOWED_TYPES],
-              description:
-                'Categoría técnica del feedback: bug (fallo/error), feature_request (nueva funcionalidad), ux_improvement (mejora visual o de uso), question (duda), other (otro).'
-            },
-            priority: {
-              type: Type.STRING,
-              enum: [...ALLOWED_PRIORITIES],
-              description:
-                'Urgencia: critical (bloquea acceso, pagos o datos), high (fallo importante sin bloqueo total), medium (error menor o mejora valiosa), low (sugerencia estética o consulta).'
-            },
-            technical_summary: {
-              type: Type.STRING,
-              description:
-                'Resumen técnico conciso en español (1-2 frases) para el equipo de administración y desarrollo.'
-            },
-            affected_module: {
-              type: Type.STRING,
-              enum: [...ALLOWED_MODULES],
-              description: 'Módulo de la aplicación más relacionado con el reporte.'
-            }
-          },
-          required: ['type', 'priority', 'technical_summary', 'affected_module']
-        }
-      };
-
-      const callGemini = async (
-        modelName: string,
-        thinkingLevel: ThinkingLevel,
-        timeoutMs: number
-      ) => {
-        const controller = new AbortController();
-        const timer = setTimeout(() => {
-          controller.abort();
-        }, timeoutMs);
-        try {
-          return await withTimeout(
-            ai.models.generateContent({
-              model: modelName,
-              contents: promptContext,
-              config: {
-                ...sharedSchemaConfig,
-                abortSignal: controller.signal,
-                thinkingConfig: { thinkingLevel }
+        const sharedSchemaConfig = {
+          systemInstruction:
+            'Eres un ingeniero de producto analizando reportes informales y sugerencias de usuarios de una aplicación de gestión de asociación cultural (Triskell: pagos, talleres, inscripciones, calendario, portales de socio/alumno/monitor y administración). Clasifica el reporte de forma precisa y redacta un resumen técnico claro en español (1-2 frases accionables) identificando el módulo afectado y su prioridad real.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              type: {
+                type: Type.STRING,
+                enum: [...ALLOWED_TYPES],
+                description:
+                  'Categoría técnica del feedback: bug (fallo/error), feature_request (nueva funcionalidad), ux_improvement (mejora visual o de uso), question (duda), other (otro).'
+              },
+              priority: {
+                type: Type.STRING,
+                enum: [...ALLOWED_PRIORITIES],
+                description:
+                  'Urgencia: critical (bloquea acceso, pagos o datos), high (fallo importante sin bloqueo total), medium (error menor o mejora valiosa), low (sugerencia estética o consulta).'
+              },
+              technical_summary: {
+                type: Type.STRING,
+                description:
+                  'Resumen técnico conciso en español (1-2 frases) para el equipo de administración y desarrollo.'
+              },
+              affected_module: {
+                type: Type.STRING,
+                enum: [...ALLOWED_MODULES],
+                description: 'Módulo de la aplicación más relacionado con el reporte.'
               }
-            }),
-            timeoutMs + 500,
-            `Gemini ${modelName} timeout`
-          );
-        } catch (err: any) {
-          if (controller.signal.aborted) {
-            throw new Error(`Gemini ${modelName} timeout (${timeoutMs}ms)`);
+            },
+            required: ['type', 'priority', 'technical_summary', 'affected_module']
           }
-          throw err;
-        } finally {
-          clearTimeout(timer);
-        }
-      };
+        };
 
-      const attemptSequence: Array<{
-        model: string;
-        thinkingLevel: ThinkingLevel;
-        timeoutMs: number;
-        backoffBeforeMs: number;
-      }> = [
-        {
-          model: 'gemini-4-hydrogen',
-          thinkingLevel: ThinkingLevel.LOW,
-          timeoutMs: 15000,
-          backoffBeforeMs: 0
-        },
-        {
-          model: 'gemini-3.1-flash-lite',
-          thinkingLevel: ThinkingLevel.MINIMAL,
-          timeoutMs: 18000,
-          backoffBeforeMs: 400
-        },
-        {
-          model: 'gemini-3.1-flash-lite',
-          thinkingLevel: ThinkingLevel.MINIMAL,
-          timeoutMs: 15000,
-          backoffBeforeMs: 800
-        }
-      ];
+        const callGemini = async (
+          modelName: string,
+          thinkingLevel: ThinkingLevel,
+          timeoutMs: number
+        ) => {
+          const controller = new AbortController();
+          const timer = setTimeout(() => {
+            controller.abort();
+          }, timeoutMs);
+          try {
+            return await withTimeout(
+              ai!.models.generateContent({
+                model: modelName,
+                contents: promptContext,
+                config: {
+                  ...sharedSchemaConfig,
+                  abortSignal: controller.signal,
+                  thinkingConfig: { thinkingLevel }
+                }
+              }),
+              timeoutMs + 500,
+              `Gemini ${modelName} timeout`
+            );
+          } catch (err: any) {
+            if (controller.signal.aborted) {
+              throw new Error(`Gemini ${modelName} timeout (${timeoutMs}ms)`);
+            }
+            throw err;
+          } finally {
+            clearTimeout(timer);
+          }
+        };
 
-      let aiResponse;
-      let lastGeminiError: any = null;
-      for (let i = 0; i < attemptSequence.length; i++) {
-        const attempt = attemptSequence[i];
-        if (attempt.backoffBeforeMs > 0) {
-          await sleepMs(attempt.backoffBeforeMs);
-        }
-        try {
-          aiResponse = await callGemini(
-            attempt.model,
-            attempt.thinkingLevel,
-            attempt.timeoutMs
-          );
-          lastGeminiError = null;
-          break;
-        } catch (err: any) {
-          lastGeminiError = err;
-          const isLastAttempt = i === attemptSequence.length - 1;
-          if (!isTransientGeminiError(err) || isLastAttempt) {
+        const attemptSequence: Array<{
+          model: string;
+          thinkingLevel: ThinkingLevel;
+          timeoutMs: number;
+          backoffBeforeMs: number;
+        }> = [
+          {
+            model: 'gemini-4-hydrogen',
+            thinkingLevel: ThinkingLevel.LOW,
+            timeoutMs: 15000,
+            backoffBeforeMs: 0
+          },
+          {
+            model: 'gemini-3.1-flash-lite',
+            thinkingLevel: ThinkingLevel.MINIMAL,
+            timeoutMs: 18000,
+            backoffBeforeMs: 400
+          },
+          {
+            model: 'gemini-3.1-flash-lite',
+            thinkingLevel: ThinkingLevel.MINIMAL,
+            timeoutMs: 15000,
+            backoffBeforeMs: 800
+          }
+        ];
+
+        let aiResponse;
+        let lastGeminiError: any = null;
+        for (let i = 0; i < attemptSequence.length; i++) {
+          const attempt = attemptSequence[i];
+          if (attempt.backoffBeforeMs > 0) {
+            await sleepMs(attempt.backoffBeforeMs);
+          }
+          try {
+            aiResponse = await callGemini(
+              attempt.model,
+              attempt.thinkingLevel,
+              attempt.timeoutMs
+            );
+            lastGeminiError = null;
             break;
+          } catch (err: any) {
+            lastGeminiError = err;
+            const isLastAttempt = i === attemptSequence.length - 1;
+            if (!isTransientGeminiError(err) || isLastAttempt) {
+              break;
+            }
+            const nextAttempt = attemptSequence[i + 1];
+            console.warn(
+              `${attempt.model} transient error/timeout, retrying with ${nextAttempt.model}:`,
+              err?.message || err
+            );
           }
-          const nextAttempt = attemptSequence[i + 1];
+        }
+
+        if (!aiResponse) {
           console.warn(
-            `${attempt.model} transient error/timeout, retrying with ${nextAttempt.model}:`,
-            err?.message || err
+            'Gemini classification unavailable; saving feedback without AI classification:',
+            lastGeminiError?.message || lastGeminiError
           );
+          aiWarning =
+            'Tu mensaje se ha guardado correctamente, aunque Gemini no pudo clasificarlo automáticamente en este momento.';
+        } else if (!aiResponse.text) {
+          console.warn('Gemini returned empty response text; saving feedback without AI classification.');
+          aiWarning =
+            'Tu mensaje se ha guardado correctamente, aunque Gemini no devolvió clasificación automática.';
+        } else {
+          try {
+            const parsedAi = JSON.parse(aiResponse.text) as Partial<GeminiFeedbackClassification>;
+            structured = normalizeClassification(parsedAi);
+            aiClassified = true;
+          } catch (parseErr) {
+            console.warn('Failed to parse Gemini JSON response; saving feedback without AI classification:', aiResponse.text, parseErr);
+            aiWarning =
+              'Tu mensaje se ha guardado correctamente, aunque la respuesta automática de Gemini no pudo interpretarse.';
+          }
         }
       }
 
-      if (!aiResponse) {
-        const errStatus = Number(lastGeminiError?.status ?? lastGeminiError?.code);
-        const errMsg = String(lastGeminiError?.message || '');
-        if (isTransientGeminiError(lastGeminiError)) {
-          console.warn('Gemini classification exhausted retries:', errMsg || lastGeminiError);
-          return res.status(503).json({
-            error:
-              'El servicio de clasificación está temporalmente saturado. Inténtalo de nuevo en unos segundos.'
-          });
-        }
-        console.error('Gemini classification error:', lastGeminiError);
-        if (
-          errStatus === 400 ||
-          errStatus === 403 ||
-          errMsg.includes('API_KEY_INVALID') ||
-          errMsg.includes('PERMISSION_DENIED')
-        ) {
-          return res.status(502).json({
-            error: 'No se pudo completar la clasificación automática en este momento.'
-          });
-        }
-        throw lastGeminiError;
+      if (!structured) {
+        structured = buildUnclassifiedFeedbackFallback(rawText, currentTab);
       }
-
-      const responseText = aiResponse.text;
-      if (!responseText) {
-        return res.status(502).json({
-          error: 'No se pudo obtener una clasificación válida del reporte.'
-        });
-      }
-
-      let parsedAi: Partial<GeminiFeedbackClassification>;
-      try {
-        parsedAi = JSON.parse(responseText) as Partial<GeminiFeedbackClassification>;
-      } catch (parseErr) {
-        console.error('Failed to parse Gemini JSON response:', responseText, parseErr);
-        return res.status(502).json({
-          error: 'No se pudo interpretar la respuesta de clasificación del reporte.'
-        });
-      }
-
-      const structured = normalizeClassification(parsedAi);
 
       const insertPayload = {
         user_id: authUser.id,
@@ -910,7 +949,9 @@ async function startServer() {
               id: `saved-${Date.now()}`,
               ...insertPayload,
               created_at: new Date().toISOString()
-            }
+            },
+            aiClassified,
+            ...(aiWarning ? { aiWarning } : {})
           });
         }
         insertError = insertOnly.error;
@@ -928,7 +969,9 @@ async function startServer() {
       }
 
       return res.status(201).json({
-        report: savedRow
+        report: savedRow,
+        aiClassified,
+        ...(aiWarning ? { aiWarning } : {})
       });
     } catch (err: any) {
       console.error('Error processing /api/feedback:', err);
@@ -948,6 +991,533 @@ async function startServer() {
     res.setHeader('Allow', 'POST, OPTIONS');
     return res.status(405).json({
       error: 'Método no permitido en /api/feedback. Usa POST.'
+    });
+  });
+
+  const UUID_PATTERN =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const PERIOD_MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+  const ISO_DATE_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+  const ALLOWED_PAYMENT_STATUSES = new Set([
+    'paid',
+    'partial',
+    'pending',
+    'overdue',
+    'exempt',
+    'cancelled'
+  ]);
+  const ALLOWED_PAYMENT_METHODS = new Set(['cash', 'bizum', 'transfer', 'card', 'other']);
+  const ALLOWED_ATTENDANCE_VALUES = new Set(['present', 'absent', 'partial']);
+  const PAYMENT_SELECT_COLUMNS =
+    'id, receipt_number, student_id, activity_id, period_month, amount, payment_date, payment_method, status, collected_by_teacher, collected_by_teacher_id, notes, created_at, updated_at';
+
+  const isValidIsoDate = (raw: string): boolean => {
+    const match = ISO_DATE_PATTERN.exec(raw);
+    if (!match) return false;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const dt = new Date(Date.UTC(year, month - 1, day));
+    return (
+      dt.getUTCFullYear() === year &&
+      dt.getUTCMonth() === month - 1 &&
+      dt.getUTCDate() === day
+    );
+  };
+
+  app.options(['/api/payments/status', '/api/payments/status/'], (req: Request, res: Response) => {
+    const corsOk = applyApiCorsHeaders(req, res, 'POST, PATCH, OPTIONS');
+    if (!corsOk) {
+      return res.status(403).json({ error: 'Origen no autorizado.' });
+    }
+    res.setHeader('Allow', 'POST, PATCH, OPTIONS');
+    return res.status(204).end();
+  });
+
+  const handleUpdateSettlementPaymentStatus = async (req: Request, res: Response) => {
+    const corsOk = applyApiCorsHeaders(req, res, 'POST, PATCH, OPTIONS');
+    if (!corsOk) {
+      return res.status(403).json({ error: 'Origen no autorizado.' });
+    }
+
+    try {
+      const authHeader = req.headers.authorization || '';
+      const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+      const token = bearerMatch ? bearerMatch[1].trim() : '';
+
+      if (!token) {
+        return res.status(401).json({
+          error: 'Debes iniciar sesión para actualizar el estado del pago.'
+        });
+      }
+
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+        return res.status(503).json({
+          error: 'El servicio de base de datos no está configurado en el servidor.'
+        });
+      }
+
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const studentId = typeof body.studentId === 'string' ? body.studentId.trim() : '';
+      const activityId = typeof body.activityId === 'string' ? body.activityId.trim() : '';
+      const rawPaymentId = typeof body.paymentId === 'string' ? body.paymentId.trim() : '';
+      const rawSessionId = typeof body.sessionId === 'string' ? body.sessionId.trim() : '';
+      const status = typeof body.status === 'string' ? body.status.trim().toLowerCase() : '';
+      const paymentMethod =
+        typeof body.paymentMethod === 'string' && body.paymentMethod.trim()
+          ? body.paymentMethod.trim().toLowerCase()
+          : 'cash';
+      const rawPaymentDate =
+        typeof body.paymentDate === 'string' ? body.paymentDate.trim().slice(0, 10) : '';
+      const rawPeriodMonth =
+        typeof body.periodMonth === 'string' ? body.periodMonth.trim() : '';
+      const collectedByTeacher =
+        typeof body.collectedByTeacher === 'boolean' ? body.collectedByTeacher : true;
+      const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 500) : '';
+      const rawAttendance =
+        typeof body.attendance === 'string' ? body.attendance.trim().toLowerCase() : '';
+
+      if (!UUID_PATTERN.test(studentId) || !UUID_PATTERN.test(activityId)) {
+        return res.status(400).json({
+          error: 'Identificador de alumno o actividad no válido.'
+        });
+      }
+
+      if (rawPaymentId && !UUID_PATTERN.test(rawPaymentId)) {
+        return res.status(400).json({
+          error: 'Identificador de pago no válido.'
+        });
+      }
+
+      if (rawSessionId && !UUID_PATTERN.test(rawSessionId)) {
+        return res.status(400).json({
+          error: 'Identificador de sesión no válido.'
+        });
+      }
+
+      if (!ALLOWED_PAYMENT_STATUSES.has(status)) {
+        return res.status(400).json({
+          error: 'Estado de pago no permitido.'
+        });
+      }
+
+      if (!ALLOWED_PAYMENT_METHODS.has(paymentMethod)) {
+        return res.status(400).json({
+          error: 'Método de pago no permitido.'
+        });
+      }
+
+      if (rawAttendance && !ALLOWED_ATTENDANCE_VALUES.has(rawAttendance)) {
+        return res.status(400).json({
+          error: 'Valor de asistencia no permitido.'
+        });
+      }
+
+      const rawAmount = Number(body.amount);
+      if (!Number.isFinite(rawAmount) || rawAmount < 0 || rawAmount > 100000) {
+        return res.status(400).json({
+          error: 'Introduce un importe válido.'
+        });
+      }
+      const roundedAmount = Math.round(rawAmount * 100) / 100;
+      const isZeroAllowed = status === 'exempt' || status === 'cancelled';
+      if (!isZeroAllowed && roundedAmount <= 0) {
+        return res.status(400).json({
+          error: 'El importe debe ser mayor que 0 € para este estado de pago.'
+        });
+      }
+
+      if (rawPaymentDate && !isValidIsoDate(rawPaymentDate)) {
+        return res.status(400).json({
+          error: 'Formato de fecha de pago no válido (usa YYYY-MM-DD).'
+        });
+      }
+
+      const todayIso = getMadridDateIsoServer();
+      const isPaidOrPartial = status === 'paid' || status === 'partial';
+      const resolvedPaymentDate = rawPaymentDate || (isPaidOrPartial ? todayIso : '');
+      const resolvedPeriodMonth = rawPeriodMonth || (resolvedPaymentDate ? resolvedPaymentDate.slice(0, 7) : todayIso.slice(0, 7));
+
+      if (!PERIOD_MONTH_PATTERN.test(resolvedPeriodMonth)) {
+        return res.status(400).json({
+          error: 'El período contable debe tener formato YYYY-MM.'
+        });
+      }
+
+      const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false
+        },
+        global: {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      });
+
+      const { data: userData, error: authError } = await withTimeout(
+        supabase.auth.getUser(token),
+        7000,
+        'Auth session verification timeout'
+      );
+      if (authError || !userData?.user) {
+        return res.status(401).json({
+          error: 'Tu sesión ha caducado o no es válida. Vuelve a iniciar sesión.'
+        });
+      }
+
+      const authUser = userData.user;
+      const userRate = paymentUpdateUserLimiter.check(authUser.id);
+      if (!userRate.allowed) {
+        res.setHeader('Retry-After', String(userRate.retryAfterSec));
+        return res.status(429).json({
+          error: 'Has alcanzado el límite temporal de actualizaciones de pago. Espera un minuto.'
+        });
+      }
+
+      const normalizedEmail = (authUser.email || '').trim().toLowerCase();
+      const loadProfile = async () => {
+        const selectCandidates = [
+          'id, full_name, email, role, teacher_id, active, access, approval_status, access_status, end_date',
+          'id, full_name, email, role, active, access',
+          'id, full_name, email, role, active'
+        ];
+        for (const columns of selectCandidates) {
+          const byUid = await supabase
+            .from('profiles')
+            .select(columns)
+            .eq('id', authUser.id)
+            .maybeSingle();
+          if (byUid.error) {
+            if (byUid.error.code === '42703') continue;
+            throw byUid.error;
+          }
+          if (byUid.data) return byUid.data;
+          break;
+        }
+        if (normalizedEmail) {
+          for (const columns of selectCandidates) {
+            const byEmail = await supabase
+              .from('profiles')
+              .select(columns)
+              .ilike('email', normalizedEmail)
+              .maybeSingle();
+            if (byEmail.error) {
+              if (byEmail.error.code === '42703') continue;
+              throw byEmail.error;
+            }
+            if (byEmail.data) return byEmail.data;
+            break;
+          }
+        }
+        return null;
+      };
+
+      const profileRow: any = await withTimeout(loadProfile(), 5000, 'Profile lookup timeout');
+      if (!profileRow) {
+        return res.status(403).json({
+          error: 'Tu perfil no está autorizado para gestionar cobros.'
+        });
+      }
+
+      const approvalStatus = String(profileRow.approval_status || '').trim().toLowerCase();
+      const accessStatus = String(profileRow.access_status || '').trim().toLowerCase();
+      const endDateIso =
+        typeof profileRow.end_date === 'string' && profileRow.end_date.trim()
+          ? profileRow.end_date.trim().slice(0, 10)
+          : '';
+      const blockedStatuses = new Set(['pending', 'rejected', 'revoked', 'inactive']);
+      const hasAccessDisabled =
+        'access' in profileRow ? profileRow.access !== true : profileRow.active === false;
+
+      if (
+        hasAccessDisabled ||
+        profileRow.active === false ||
+        blockedStatuses.has(approvalStatus) ||
+        blockedStatuses.has(accessStatus) ||
+        (endDateIso && endDateIso <= todayIso)
+      ) {
+        return res.status(403).json({
+          error: 'Tu cuenta no tiene acceso activo para gestionar cobros.'
+        });
+      }
+
+      const rawUserRole =
+        (typeof profileRow?.role === 'string' && profileRow.role.trim()) ||
+        (typeof authUser.app_metadata?.role === 'string' && authUser.app_metadata.role.trim()) ||
+        'member';
+      const userRole = normalizeServerUserRole(rawUserRole);
+      if (userRole !== 'admin' && userRole !== 'teacher' && userRole !== 'hybrid') {
+        return res.status(403).json({
+          error: 'Solo administradores y profesores asignados pueden actualizar pagos.'
+        });
+      }
+
+      const [activityRes, studentRes] = await Promise.all([
+        withTimeout(
+          supabase
+            .from('activities')
+            .select('id, name, teacher_id')
+            .eq('id', activityId)
+            .maybeSingle(),
+          5000,
+          'Activity lookup timeout'
+        ),
+        withTimeout(
+          supabase
+            .from('students')
+            .select('id, name')
+            .eq('id', studentId)
+            .maybeSingle(),
+          5000,
+          'Student lookup timeout'
+        )
+      ]);
+
+      if (activityRes.error) throw activityRes.error;
+      if (studentRes.error) throw studentRes.error;
+      if (!activityRes.data) {
+        return res.status(404).json({ error: 'Actividad no encontrada.' });
+      }
+      if (!studentRes.data) {
+        return res.status(404).json({ error: 'Alumno no encontrado.' });
+      }
+
+      if (userRole !== 'admin') {
+        let callerTeacherId =
+          typeof profileRow.teacher_id === 'string' ? profileRow.teacher_id.trim() : '';
+        if (!callerTeacherId && normalizedEmail) {
+          const teacherRes = await withTimeout(
+            supabase
+              .from('teachers')
+              .select('id')
+              .ilike('email', normalizedEmail)
+              .maybeSingle(),
+            5000,
+            'Teacher lookup timeout'
+          );
+          if (teacherRes.error) throw teacherRes.error;
+          callerTeacherId = teacherRes.data?.id || '';
+        }
+
+        if (!callerTeacherId || activityRes.data.teacher_id !== callerTeacherId) {
+          return res.status(403).json({
+            error: 'No tienes permisos para modificar pagos de una actividad que no impartes.'
+          });
+        }
+      }
+
+      if (rawSessionId) {
+        const sessionRes = await withTimeout(
+          supabase
+            .from('class_sessions')
+            .select('id, activity_id, is_closed')
+            .eq('id', rawSessionId)
+            .maybeSingle(),
+          5000,
+          'Session lookup timeout'
+        );
+        if (sessionRes.error) throw sessionRes.error;
+        if (!sessionRes.data || sessionRes.data.activity_id !== activityId) {
+          return res.status(400).json({
+            error: 'La sesión seleccionada no corresponde con la actividad.'
+          });
+        }
+        if (sessionRes.data.is_closed) {
+          return res.status(409).json({
+            error: 'La sesión está cerrada y no permite modificar pagos.'
+          });
+        }
+      }
+
+      const finalAmount = isZeroAllowed ? 0 : roundedAmount;
+      const collectedByTeacherId = collectedByTeacher
+        ? activityRes.data.teacher_id || null
+        : null;
+      const nowIso = new Date().toISOString();
+
+      let savedPaymentRow: any = null;
+      let wasCreated = false;
+
+      if (rawPaymentId) {
+        const existingRes = await withTimeout(
+          supabase
+            .from('payments')
+            .select('id, student_id, activity_id, payment_date')
+            .eq('id', rawPaymentId)
+            .maybeSingle(),
+          5000,
+          'Existing payment lookup timeout'
+        );
+        if (existingRes.error) throw existingRes.error;
+        if (
+          !existingRes.data ||
+          existingRes.data.student_id !== studentId ||
+          existingRes.data.activity_id !== activityId
+        ) {
+          return res.status(404).json({
+            error: 'No se encontró el recibo de pago para este alumno y actividad.'
+          });
+        }
+
+        const updatePayload: Record<string, unknown> = {
+          status,
+          amount: finalAmount,
+          payment_method: paymentMethod,
+          payment_date: resolvedPaymentDate || existingRes.data.payment_date || null,
+          period_month: resolvedPeriodMonth,
+          collected_by_teacher: collectedByTeacher,
+          collected_by_teacher_id: collectedByTeacherId,
+          notes: notes || null,
+          updated_at: nowIso
+        };
+
+        const updateRes = await withTimeout(
+          supabase
+            .from('payments')
+            .update(updatePayload)
+            .eq('id', rawPaymentId)
+            .select(PAYMENT_SELECT_COLUMNS)
+            .single(),
+          6000,
+          'Payment update timeout'
+        );
+        if (updateRes.error) {
+          const statusCode = updateRes.error.code === '42501' ? 403 : 502;
+          return res.status(statusCode).json({
+            error:
+              statusCode === 403
+                ? 'No tienes permisos para actualizar este pago.'
+                : 'No se pudo actualizar el pago.'
+          });
+        }
+        savedPaymentRow = updateRes.data;
+      } else {
+        const randomDigits = String(crypto.randomInt(100000, 1000000));
+        const receiptNumber = `REC-${resolvedPeriodMonth.replace('-', '')}-${randomDigits}`;
+        const insertPayload = {
+          receipt_number: receiptNumber,
+          student_id: studentId,
+          activity_id: activityId,
+          period_month: resolvedPeriodMonth,
+          amount: finalAmount,
+          payment_date: resolvedPaymentDate || null,
+          payment_method: paymentMethod,
+          status,
+          collected_by_teacher: collectedByTeacher,
+          collected_by_teacher_id: collectedByTeacherId,
+          notes: notes || null
+        };
+
+        const insertRes = await withTimeout(
+          supabase
+            .from('payments')
+            .insert([insertPayload])
+            .select(PAYMENT_SELECT_COLUMNS)
+            .single(),
+          6000,
+          'Payment insert timeout'
+        );
+        if (insertRes.error) {
+          const statusCode = insertRes.error.code === '42501' ? 403 : 502;
+          return res.status(statusCode).json({
+            error:
+              statusCode === 403
+                ? 'No tienes permisos para registrar este pago.'
+                : 'No se pudo registrar el pago.'
+          });
+        }
+        savedPaymentRow = insertRes.data;
+        wasCreated = true;
+      }
+
+      let attendanceSynced = false;
+      if (rawSessionId && savedPaymentRow?.id) {
+        const attLookup = await withTimeout(
+          supabase
+            .from('session_attendances')
+            .select('id, attendance')
+            .eq('session_id', rawSessionId)
+            .eq('student_id', studentId)
+            .maybeSingle(),
+          5000,
+          'Session attendance lookup timeout'
+        );
+        if (!attLookup.error) {
+          if (attLookup.data?.id) {
+            const attUpdate = await withTimeout(
+              supabase
+                .from('session_attendances')
+                .update({
+                  paid: isPaidOrPartial,
+                  paid_amount: isPaidOrPartial ? finalAmount : 0,
+                  payment_method: paymentMethod,
+                  payment_id: savedPaymentRow.id,
+                  updated_at: nowIso
+                })
+                .eq('id', attLookup.data.id),
+              5000,
+              'Session attendance update timeout'
+            );
+            attendanceSynced = !attUpdate.error;
+          } else {
+            const attInsert = await withTimeout(
+              supabase
+                .from('session_attendances')
+                .insert([
+                  {
+                    session_id: rawSessionId,
+                    student_id: studentId,
+                    attendance: rawAttendance || 'present',
+                    paid: isPaidOrPartial,
+                    paid_amount: isPaidOrPartial ? finalAmount : 0,
+                    payment_method: paymentMethod,
+                    payment_id: savedPaymentRow.id
+                  }
+                ]),
+              5000,
+              'Session attendance insert timeout'
+            );
+            attendanceSynced = !attInsert.error;
+          }
+        }
+      }
+
+      return res.status(wasCreated ? 201 : 200).json({
+        payment: savedPaymentRow,
+        studentName: studentRes.data.name,
+        activityName: activityRes.data.name,
+        attendanceSynced
+      });
+    } catch (err: any) {
+      console.error('Error processing /api/payments/status:', err);
+      return res.status(500).json({
+        error: 'Ha ocurrido un error interno al actualizar el estado del pago.'
+      });
+    }
+  };
+
+  app.post(
+    ['/api/payments/status', '/api/payments/status/'],
+    paymentUpdateIpLimiter.middleware,
+    handleUpdateSettlementPaymentStatus
+  );
+  app.patch(
+    ['/api/payments/status', '/api/payments/status/'],
+    paymentUpdateIpLimiter.middleware,
+    handleUpdateSettlementPaymentStatus
+  );
+
+  app.all(['/api/payments/status', '/api/payments/status/'], (req: Request, res: Response) => {
+    const corsOk = applyApiCorsHeaders(req, res, 'POST, PATCH, OPTIONS');
+    if (!corsOk) {
+      return res.status(403).json({ error: 'Origen no autorizado.' });
+    }
+    res.setHeader('Allow', 'POST, PATCH, OPTIONS');
+    return res.status(405).json({
+      error: 'Método no permitido en /api/payments/status. Usa POST o PATCH.'
     });
   });
 

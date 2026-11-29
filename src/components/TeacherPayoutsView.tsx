@@ -23,7 +23,8 @@ import {
   Check,
   Loader2,
   Trash2,
-  AlertTriangle
+  AlertTriangle,
+  SlidersHorizontal
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAcademyData } from '../context/AcademyDataContext';
@@ -35,7 +36,9 @@ import {
 } from '../lib/billing';
 import { createTranslator } from '../lib/i18n';
 import { getMadridDateIso } from '../lib/date';
+import { updateSettlementPaymentStatusViaApi } from '../lib/settlementPaymentApi';
 import {
+  Activity,
   ClassSession,
   PaymentMethod,
   PaymentRecord,
@@ -44,6 +47,7 @@ import {
   UserRole
 } from '../types';
 import { StudentNameButton } from './ContactQuickActions';
+import { QuickSessionModal } from './QuickSessionModal';
 
 const PAYMENT_STATUS_ORDER: PaymentStatus[] = [
   'paid',
@@ -114,7 +118,7 @@ interface ClassDayGroup {
   dayKey: string;
   dayLabel: string;
   sessions: SessionBreakdown[];
-  attendees: AttendeePaymentRow[];
+  rows: Array<{ item: SessionBreakdown; att: AttendeePaymentRow }>;
   collectedAmount: number;
   pendingAmount: number;
 }
@@ -154,6 +158,8 @@ interface AttendeeDayRecord {
   debtAmount: number;
   paymentMethod?: PaymentMethod;
   topic?: string;
+  item: SessionBreakdown;
+  att: AttendeePaymentRow;
 }
 
 interface AttendeeMonthGroup {
@@ -202,6 +208,8 @@ interface PaymentDayRecord {
   debtAmount: number;
   paymentMethod?: PaymentMethod;
   topic?: string;
+  item: SessionBreakdown;
+  att: AttendeePaymentRow;
 }
 
 interface PaymentMonthGroup {
@@ -277,12 +285,19 @@ function getPaymentRecordAmount(payment: PaymentRecord, fallbackPrice = 0): numb
   return fallbackPrice;
 }
 
-export const TeacherPayoutsView: React.FC = () => {
+interface TeacherPayoutsViewProps {
+  onOpenClassControl?: (activityId: string, date: string) => void;
+}
+
+export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
+  onOpenClassControl
+}) => {
   const { currentRole, currentUser, currentTeacherId, language } = useAuth();
   const { teachers, activities, students, sessions, upsertSessionAttendance } = useAcademyData();
   const {
     selectedPeriod,
     payments,
+    commitPayments,
     payouts,
     teacherSummaries,
     settleTeacherPayout,
@@ -393,11 +408,16 @@ export const TeacherPayoutsView: React.FC = () => {
   const [paymentBusyKey, setPaymentBusyKey] = useState<string | null>(null);
   const [paymentError, setPaymentError] = useState<{ key: string; message: string } | null>(null);
   const [confirmDeleteTarget, setConfirmDeleteTarget] = useState<{
+    rowKey: string;
     session: ClassSession;
     activityName: string;
     attendee: AttendeePaymentRow;
   } | null>(null);
   const [isDeletingPayment, setIsDeletingPayment] = useState<boolean>(false);
+  const [quickSessionTarget, setQuickSessionTarget] = useState<{
+    activity: Activity;
+    date: string;
+  } | null>(null);
 
   const formatMonthLabel = (yearKey: string, monthStr: string) => {
     const monthIndex = Math.max(0, Math.min(11, Number(monthStr || '1') - 1));
@@ -801,7 +821,7 @@ export const TeacherPayoutsView: React.FC = () => {
                     dayKey,
                     dayLabel: formatDayLabel(dayKey),
                     sessions: items,
-                    attendees: items.flatMap(i => i.attendees),
+                    rows: items.flatMap(item => item.attendees.map(att => ({ item, att }))),
                     collectedAmount: items.reduce((acc, i) => acc + i.collectedAmount, 0),
                     pendingAmount: items.reduce((acc, i) => acc + i.pendingAmount, 0)
                   }));
@@ -888,7 +908,9 @@ export const TeacherPayoutsView: React.FC = () => {
           paidAmount: att.paidAmount,
           debtAmount: att.debtAmount,
           paymentMethod: att.paymentMethod,
-          topic: item.session.topic
+          topic: item.session.topic,
+          item,
+          att
         });
       }
     }
@@ -1015,7 +1037,9 @@ export const TeacherPayoutsView: React.FC = () => {
             paidAmount: att.paidAmount,
             debtAmount: att.debtAmount,
             paymentMethod: att.paymentMethod,
-            topic: item.session.topic
+            topic: item.session.topic,
+            item,
+            att
           });
         }
       }
@@ -1090,8 +1114,8 @@ export const TeacherPayoutsView: React.FC = () => {
     };
 
     return [
-      buildStatusGroup('paid', t('teacherPayouts.paymentStatusPaidGroup')),
-      buildStatusGroup('pending', t('teacherPayouts.paymentStatusPendingGroup'))
+      buildStatusGroup('pending', t('teacherPayouts.paymentStatusPendingGroup')),
+      buildStatusGroup('paid', t('teacherPayouts.paymentStatusPaidGroup'))
     ];
   }, [sessionBreakdowns, selectedPeriod, currentLocale, t]);
 
@@ -1140,6 +1164,26 @@ export const TeacherPayoutsView: React.FC = () => {
   };
 
   const canManageSessionPayments = isAdminRole || isTeacherRole;
+
+  const canManageQuickSession = (activityId?: string): boolean => {
+    if (!activityId) return false;
+    const act = activities.find(a => a.id === activityId);
+    if (!act) return false;
+    return Boolean(
+      isAdminRole ||
+        (isTeacherRole && effectiveTeacherId && act.teacherId === effectiveTeacherId)
+    );
+  };
+
+  const openQuickSessionFor = (activityId?: string, rawDate?: string) => {
+    if (!activityId || !rawDate) return;
+    const act = activities.find(a => a.id === activityId);
+    if (!act || !canManageQuickSession(activityId)) return;
+    setQuickSessionTarget({
+      activity: act,
+      date: rawDate.slice(0, 10)
+    });
+  };
 
   const getPaymentStatusBadgeMeta = (status?: PaymentStatus) => {
     switch (status) {
@@ -1202,9 +1246,8 @@ export const TeacherPayoutsView: React.FC = () => {
     }
   };
 
-  const openPaymentEditor = (session: ClassSession, att: AttendeePaymentRow) => {
+  const openPaymentEditor = (rowKey: string, session: ClassSession, att: AttendeePaymentRow) => {
     if (!canManageSessionPayments || session.isClosed) return;
-    const rowKey = `${session.id}::${att.studentId}`;
     setPaymentError(null);
     if (editingPaymentKey === rowKey) {
       setEditingPaymentKey(null);
@@ -1307,13 +1350,13 @@ export const TeacherPayoutsView: React.FC = () => {
 
   const handleSaveAttendeePayment = async (
     e: React.FormEvent,
+    rowKey: string,
     item: SessionBreakdown,
     att: AttendeePaymentRow
   ) => {
     e.preventDefault();
     if (!canManageSessionPayments || item.session.isClosed) return;
 
-    const rowKey = `${item.session.id}::${att.studentId}`;
     const parsedAmount = parseFloat(editAmount.replace(',', '.'));
     const isZeroAllowedStatus = editStatus === 'exempt' || editStatus === 'cancelled';
 
@@ -1338,14 +1381,57 @@ export const TeacherPayoutsView: React.FC = () => {
     const activityObj = activities.find(a => a.id === item.session.activityId);
     const resolvedTeacherId = item.session.teacherId || activityObj?.teacherId;
     const isPaidOrPartial = finalStatus === 'paid' || finalStatus === 'partial';
+    const mappedAttendance: 'present' | 'absent' | 'partial' =
+      att.attendance === 'absent' ? 'absent' : att.attendance === 'late' ? 'partial' : 'present';
+    const resolvedNotes =
+      editNotes.trim() ||
+      (finalStatus === 'partial'
+        ? t('activityHistory.partialPaymentNote', {
+            paid: targetAmount.toFixed(2),
+            total: att.expectedPrice.toFixed(2)
+          })
+        : '');
 
     setPaymentBusyKey(rowKey);
     setPaymentError(null);
     try {
       let savedPaymentId = att.matchedPayment?.id || '';
 
-      if (att.matchedPayment) {
-        await updatePayment(att.matchedPayment.id, {
+      const apiRes = await updateSettlementPaymentStatusViaApi({
+        paymentId: att.matchedPayment?.id,
+        studentId: att.studentId,
+        studentName: att.studentName,
+        activityId: item.session.activityId,
+        activityName: item.activityName,
+        sessionId: item.session.id,
+        status: finalStatus,
+        amount: targetAmount,
+        paymentMethod: editMethod,
+        paymentDate: isPaidOrPartial ? att.matchedPayment?.paymentDate || sessionDate : undefined,
+        periodMonth: att.matchedPayment?.periodMonth || sessionPeriod,
+        collectedByTeacher: editCollectedByTeacher,
+        notes: resolvedNotes,
+        attendance: mappedAttendance
+      });
+
+      if (!apiRes.shouldUseClientFallback) {
+        if (apiRes.error || !apiRes.payment) {
+          setPaymentError({
+            key: rowKey,
+            message: apiRes.error || t('teacherPayouts.savePaymentError')
+          });
+          return;
+        }
+        const savedPayment = apiRes.payment;
+        savedPaymentId = savedPayment.id;
+        commitPayments(prev => {
+          const exists = prev.some(p => p.id === savedPayment.id);
+          return exists
+            ? prev.map(p => (p.id === savedPayment.id ? savedPayment : p))
+            : [savedPayment, ...prev];
+        });
+      } else if (att.matchedPayment) {
+        const updRes = await updatePayment(att.matchedPayment.id, {
           status: finalStatus,
           amount: targetAmount,
           paymentMethod: editMethod,
@@ -1355,8 +1441,15 @@ export const TeacherPayoutsView: React.FC = () => {
           periodMonth: att.matchedPayment.periodMonth || sessionPeriod,
           collectedByTeacher: editCollectedByTeacher,
           collectedByTeacherId: editCollectedByTeacher ? resolvedTeacherId : undefined,
-          notes: editNotes.trim()
+          notes: resolvedNotes
         });
+        if (!updRes.success) {
+          setPaymentError({
+            key: rowKey,
+            message: updRes.error || t('teacherPayouts.savePaymentError')
+          });
+          return;
+        }
       } else {
         const created = await recordClassPayment({
           studentId: att.studentId,
@@ -1368,14 +1461,7 @@ export const TeacherPayoutsView: React.FC = () => {
           date: sessionDate,
           periodMonth: sessionPeriod,
           collectedByTeacher: editCollectedByTeacher,
-          notes:
-            editNotes.trim() ||
-            (finalStatus === 'partial'
-              ? t('activityHistory.partialPaymentNote', {
-                  paid: targetAmount.toFixed(2),
-                  total: att.expectedPrice.toFixed(2)
-                })
-              : undefined)
+          notes: resolvedNotes || undefined
         });
         if (!created) {
           setPaymentError({ key: rowKey, message: t('teacherPayouts.savePaymentError') });
@@ -1401,8 +1487,7 @@ export const TeacherPayoutsView: React.FC = () => {
     if (!confirmDeleteTarget || !canManageSessionPayments || confirmDeleteTarget.session.isClosed) {
       return;
     }
-    const { session, activityName, attendee } = confirmDeleteTarget;
-    const rowKey = `${session.id}::${attendee.studentId}`;
+    const { session, activityName, attendee, rowKey } = confirmDeleteTarget;
     setIsDeletingPayment(true);
     setPaymentBusyKey(rowKey);
     setPaymentError(null);
@@ -1439,6 +1524,278 @@ export const TeacherPayoutsView: React.FC = () => {
       setIsDeletingPayment(false);
       setPaymentBusyKey(null);
     }
+  };
+
+  const renderPaymentActionButton = (
+    rowKey: string,
+    item: SessionBreakdown,
+    att: AttendeePaymentRow
+  ) => {
+    const isEditorOpen = editingPaymentKey === rowKey;
+    const isRowBusy = paymentBusyKey === rowKey;
+    const actionButtonLabel =
+      att.paymentStatus === 'partial'
+        ? t('teacherPayouts.completePaymentButton')
+        : !att.isPaid &&
+          (!att.paymentStatus ||
+            att.paymentStatus === 'pending' ||
+            att.paymentStatus === 'overdue')
+        ? t('teacherPayouts.collectPaymentButton')
+        : t('teacherPayouts.managePaymentButton');
+
+    if (item.session.isClosed) {
+      return (
+        <span
+          title={t('teacherPayouts.sessionClosedPaymentLocked')}
+          className="inline-flex min-h-[44px] sm:min-h-[32px] items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+        >
+          <Lock className="h-3.5 w-3.5 shrink-0" />
+          <span>{t('teacherPayouts.closed')}</span>
+        </span>
+      );
+    }
+
+    if (!canManageSessionPayments) return null;
+
+    const isPendingCollect =
+      !att.isPaid &&
+      (!att.paymentStatus ||
+        att.paymentStatus === 'partial' ||
+        att.paymentStatus === 'pending' ||
+        att.paymentStatus === 'overdue');
+
+    return (
+      <button
+        type="button"
+        disabled={isRowBusy}
+        onClick={() => openPaymentEditor(rowKey, item.session, att)}
+        aria-expanded={isEditorOpen}
+        className={`inline-flex min-h-[44px] sm:min-h-[34px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition touch-manipulation active:scale-95 disabled:opacity-50 ${
+          isEditorOpen
+            ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-500/60 dark:bg-indigo-950/60 dark:text-indigo-300'
+            : isPendingCollect
+            ? 'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700 shadow-2xs'
+            : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+        }`}
+      >
+        {isRowBusy ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+        ) : isPendingCollect ? (
+          <CircleDollarSign className="h-3.5 w-3.5 shrink-0" />
+        ) : (
+          <Pencil className="h-3.5 w-3.5 shrink-0" />
+        )}
+        <span>{actionButtonLabel}</span>
+      </button>
+    );
+  };
+
+  const renderInlinePaymentEditor = (
+    rowKey: string,
+    item: SessionBreakdown,
+    att: AttendeePaymentRow
+  ) => {
+    if (editingPaymentKey !== rowKey || item.session.isClosed || !canManageSessionPayments) {
+      return null;
+    }
+    const isRowBusy = paymentBusyKey === rowKey;
+    const rowError = paymentError?.key === rowKey ? paymentError.message : null;
+    const canRemovePayment = Boolean(att.matchedPayment || att.hasSessionRecordPaidFlag);
+
+    return (
+      <form
+        onSubmit={e => void handleSaveAttendeePayment(e, rowKey, item, att)}
+        className="mx-3 mb-3 rounded-xl border border-indigo-200/80 bg-slate-50/90 p-3.5 space-y-3 dark:border-indigo-900/60 dark:bg-slate-800/60"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+            {t('teacherPayouts.paymentEditorTitle', { student: att.studentName })}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setEditingPaymentKey(null);
+              setPaymentError(null);
+            }}
+            aria-label={t('teacherPayouts.cancelEdit')}
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div>
+          <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5">
+            {t('teacherPayouts.paymentStatusLabel')}
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {PAYMENT_STATUS_ORDER.map(stKey => {
+              const stMeta = getPaymentStatusBadgeMeta(stKey);
+              const isSelected = editStatus === stKey;
+              return (
+                <button
+                  key={stKey}
+                  type="button"
+                  disabled={isRowBusy}
+                  onClick={() => handleSelectEditStatus(stKey, att)}
+                  className={`min-h-[38px] sm:min-h-[32px] rounded-lg border px-2.5 py-1 text-xs font-semibold transition touch-manipulation ${
+                    isSelected ? 'ring-2 ring-indigo-500/70' : ''
+                  } ${stMeta.buttonClass}`}
+                >
+                  {stMeta.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+          <div className="sm:col-span-5">
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+              {t('teacherPayouts.paymentAmountLabel')}
+            </label>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="number"
+                step="0.01"
+                min={editStatus === 'exempt' || editStatus === 'cancelled' ? '0' : '0.01'}
+                disabled={isRowBusy || editStatus === 'exempt' || editStatus === 'cancelled'}
+                value={editAmount}
+                onChange={e => setEditAmount(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:border-indigo-500 focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              />
+              {att.expectedPrice > 0 &&
+                editStatus !== 'exempt' &&
+                editStatus !== 'cancelled' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditAmount(att.expectedPrice.toFixed(2));
+                      if (editStatus === 'partial') {
+                        setEditStatus('paid');
+                      }
+                    }}
+                    className="shrink-0 min-h-[38px] rounded-xl border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
+                  >
+                    {t('teacherPayouts.fillFullAmount', {
+                      amount: formatCurrency(att.expectedPrice, currentLocale)
+                    })}
+                  </button>
+                )}
+            </div>
+          </div>
+
+          <div className="sm:col-span-7">
+            <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+              {t('teacherPayouts.paymentMethod')}
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {(['cash', 'bizum', 'transfer', 'card', 'other'] as PaymentMethod[]).map(methodKey => (
+                <button
+                  key={methodKey}
+                  type="button"
+                  disabled={isRowBusy}
+                  onClick={() => setEditMethod(methodKey)}
+                  className={`min-h-[38px] sm:min-h-[34px] rounded-xl border px-2.5 py-1 text-xs font-semibold transition touch-manipulation ${
+                    editMethod === methodKey
+                      ? 'border-indigo-600 bg-indigo-600 text-white'
+                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {paymentMethodLabels[methodKey]}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-center">
+          <div className="sm:col-span-7">
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+              {t('teacherPayouts.notesOptional')}
+            </label>
+            <input
+              type="text"
+              value={editNotes}
+              onChange={e => setEditNotes(e.target.value)}
+              placeholder={t('teacherPayouts.notesPlaceholder')}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            />
+          </div>
+
+          {(editStatus === 'paid' || editStatus === 'partial') && (
+            <label className="sm:col-span-5 flex items-center gap-2 pt-1 sm:pt-5 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={editCollectedByTeacher}
+                onChange={e => setEditCollectedByTeacher(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span>{t('teacherPayouts.collectedByTeacherLabel')}</span>
+            </label>
+          )}
+        </div>
+
+        {rowError && (
+          <div className="rounded-lg border border-rose-500/30 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+            {rowError}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div>
+            {canRemovePayment && (
+              <button
+                type="button"
+                disabled={isRowBusy}
+                onClick={() =>
+                  setConfirmDeleteTarget({
+                    rowKey,
+                    session: item.session,
+                    activityName: item.activityName,
+                    attendee: att
+                  })
+                }
+                className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/80 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition disabled:opacity-50 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
+              >
+                <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                <span>{t('teacherPayouts.unmarkPayment')}</span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
+            <button
+              type="button"
+              disabled={isRowBusy}
+              onClick={() => {
+                setEditingPaymentKey(null);
+                setPaymentError(null);
+              }}
+              className="min-h-[44px] sm:min-h-[36px] rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              {t('teacherPayouts.cancelEdit')}
+            </button>
+            <button
+              type="submit"
+              disabled={isRowBusy}
+              className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition disabled:opacity-50"
+            >
+              {isRowBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+              ) : (
+                <Check className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span>
+                {isRowBusy
+                  ? t('teacherPayouts.savingPayment')
+                  : t('teacherPayouts.savePayment')}
+              </span>
+            </button>
+          </div>
+        </div>
+      </form>
+    );
   };
 
   const teacherPayoutHistory = useMemo(() => {
@@ -1508,25 +1865,12 @@ export const TeacherPayoutsView: React.FC = () => {
         </div>
       </div>
 
-      {/* KPIs: 2x2 en móviles y tablets, 4 columnas en escritorio */}
+      {/* KPIs: 2x2 en móviles y tablets, 4 columnas en escritorio (Debe primero, Cobrado después) */}
       <div
         className={`grid grid-cols-2 gap-4 ${
           canViewPayouts ? 'xl:grid-cols-4' : 'sm:grid-cols-2'
         }`}
       >
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            <span>{t('teacherPayouts.kpiCollectedTitle')}</span>
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
-          </div>
-          <p className="mt-2 text-xl font-bold text-emerald-600 dark:text-emerald-400 sm:text-2xl">
-            {formatCurrency(totals.totalCollected, currentLocale)}
-          </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {t('teacherPayouts.kpiSessionsCount', { count: totals.sessionsCount })}
-          </p>
-        </div>
-
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             <span>{t('teacherPayouts.kpiPendingTitle')}</span>
@@ -1537,6 +1881,19 @@ export const TeacherPayoutsView: React.FC = () => {
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             {t('teacherPayouts.kpiPendingSubtitle')}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span>{t('teacherPayouts.kpiCollectedTitle')}</span>
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+          </div>
+          <p className="mt-2 text-xl font-bold text-emerald-600 dark:text-emerald-400 sm:text-2xl">
+            {formatCurrency(totals.totalCollected, currentLocale)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            {t('teacherPayouts.kpiSessionsCount', { count: totals.sessionsCount })}
           </p>
         </div>
 
@@ -1638,14 +1995,14 @@ export const TeacherPayoutsView: React.FC = () => {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
-                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                          {t('teacherPayouts.collectedAmountLabel', {
-                            amount: formatCurrency(yearGroup.collectedAmount, currentLocale)
-                          })}
-                        </span>
                         <span className="font-semibold text-amber-600 dark:text-amber-400">
                           {t('teacherPayouts.debtLabel', {
                             amount: formatCurrency(yearGroup.pendingAmount, currentLocale)
+                          })}
+                        </span>
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                          {t('teacherPayouts.collectedAmountLabel', {
+                            amount: formatCurrency(yearGroup.collectedAmount, currentLocale)
                           })}
                         </span>
                       </div>
@@ -1686,13 +2043,13 @@ export const TeacherPayoutsView: React.FC = () => {
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
-                                  <span className="font-medium text-emerald-600 dark:text-emerald-400">
-                                    {t('teacherPayouts.paidShort')}:{' '}
-                                    {formatCurrency(monthGroup.collectedAmount, currentLocale)}
-                                  </span>
                                   <span className="font-medium text-amber-600 dark:text-amber-400">
                                     {t('teacherPayouts.debtShort')}:{' '}
                                     {formatCurrency(monthGroup.pendingAmount, currentLocale)}
+                                  </span>
+                                  <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                                    {t('teacherPayouts.paidShort')}:{' '}
+                                    {formatCurrency(monthGroup.collectedAmount, currentLocale)}
                                   </span>
                                 </div>
                               </button>
@@ -1734,9 +2091,6 @@ export const TeacherPayoutsView: React.FC = () => {
                                           </div>
 
                                           <div className="flex items-center gap-3 text-xs">
-                                            <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                              +{formatCurrency(dayGroup.collectedAmount, currentLocale)}
-                                            </span>
                                             {dayGroup.pendingAmount > 0 && (
                                               <span className="rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                                                 {t('teacherPayouts.debtBadge', {
@@ -1747,6 +2101,9 @@ export const TeacherPayoutsView: React.FC = () => {
                                                 })}
                                               </span>
                                             )}
+                                            <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                              +{formatCurrency(dayGroup.collectedAmount, currentLocale)}
+                                            </span>
                                           </div>
                                         </button>
 
@@ -1759,15 +2116,26 @@ export const TeacherPayoutsView: React.FC = () => {
                                                   key={item.session.id}
                                                   className="bg-white dark:bg-slate-900"
                                                 >
-                                                  <button
-                                                    type="button"
+                                                  <div
+                                                    role="button"
+                                                    tabIndex={0}
+                                                    aria-expanded={sessionOpen}
                                                     onClick={() =>
                                                       setExpandedSessions(prev => ({
                                                         ...prev,
                                                         [item.session.id]: !sessionOpen
                                                       }))
                                                     }
-                                                    className="flex w-full flex-col gap-3 px-4 py-3 text-left transition hover:bg-slate-50/80 dark:hover:bg-slate-800/40 sm:flex-row sm:items-center sm:justify-between"
+                                                    onKeyDown={e => {
+                                                      if (e.key === 'Enter' || e.key === ' ') {
+                                                        e.preventDefault();
+                                                        setExpandedSessions(prev => ({
+                                                          ...prev,
+                                                          [item.session.id]: !sessionOpen
+                                                        }));
+                                                      }
+                                                    }}
+                                                    className="flex w-full cursor-pointer flex-col gap-3 px-4 py-3 text-left transition hover:bg-slate-50/80 dark:hover:bg-slate-800/40 sm:flex-row sm:items-center sm:justify-between"
                                                   >
                                                     <div className="space-y-1">
                                                       <div className="flex flex-wrap items-center gap-2">
@@ -1781,8 +2149,9 @@ export const TeacherPayoutsView: React.FC = () => {
                                                           {item.activityName}
                                                         </span>
                                                         {item.session.isClosed && (
-                                                          <span className="rounded-md bg-slate-200/80 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                                                            {t('teacherPayouts.closed')}
+                                                          <span className="inline-flex items-center gap-1 rounded-md bg-slate-200/80 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                                            <Lock className="h-3 w-3 shrink-0" />
+                                                            <span>{t('teacherPayouts.closed')}</span>
                                                           </span>
                                                         )}
                                                       </div>
@@ -1815,19 +2184,24 @@ export const TeacherPayoutsView: React.FC = () => {
                                                       </div>
                                                     </div>
 
-                                                    <div className="flex flex-wrap items-center gap-4 pl-6 text-xs sm:pl-0 sm:text-sm">
-                                                      <div className="text-right">
-                                                        <span className="block text-[11px] text-slate-400">
-                                                          {t('teacherPayouts.paidField')}
-                                                        </span>
-                                                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                                                          {formatCurrency(
-                                                            item.collectedAmount,
-                                                            currentLocale
-                                                          )}
-                                                        </span>
-                                                      </div>
-
+                                                    <div className="flex flex-wrap items-center gap-3 sm:gap-4 pl-6 text-xs sm:pl-0 sm:text-sm">
+                                                      {canManageQuickSession(item.session.activityId) && (
+                                                        <button
+                                                          type="button"
+                                                          onClick={e => {
+                                                            e.stopPropagation();
+                                                            openQuickSessionFor(
+                                                              item.session.activityId,
+                                                              item.session.date
+                                                            );
+                                                          }}
+                                                          title={t('teacherPayouts.manageSessionTooltip')}
+                                                          className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 px-2.5 py-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 dark:hover:text-white transition whitespace-nowrap"
+                                                        >
+                                                          <SlidersHorizontal className="h-3 w-3 shrink-0" />
+                                                          <span>{t('teacherPayouts.manageSessionButton')}</span>
+                                                        </button>
+                                                      )}
                                                       <div className="text-right">
                                                         <span className="block text-[11px] text-slate-400">
                                                           {t('teacherPayouts.debtShort')}
@@ -1839,8 +2213,20 @@ export const TeacherPayoutsView: React.FC = () => {
                                                           )}
                                                         </span>
                                                       </div>
+
+                                                      <div className="text-right">
+                                                        <span className="block text-[11px] text-slate-400">
+                                                          {t('teacherPayouts.paidField')}
+                                                        </span>
+                                                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                                                          {formatCurrency(
+                                                            item.collectedAmount,
+                                                            currentLocale
+                                                          )}
+                                                        </span>
+                                                      </div>
                                                     </div>
-                                                  </button>
+                                                  </div>
 
                                                   {sessionOpen && (
                                                     <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/40">
@@ -1853,37 +2239,18 @@ export const TeacherPayoutsView: React.FC = () => {
                                                           <div className="hidden sm:grid sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_88px_88px_124px] gap-2 items-center px-3.5 py-2 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                                             <span>{t('common.columns.student')}</span>
                                                             <span>{t('common.columns.status')}</span>
-                                                            <span className="text-right">{t('common.columns.paid')}</span>
                                                             <span className="text-right">{t('common.columns.owes')}</span>
+                                                            <span className="text-right">{t('common.columns.paid')}</span>
                                                             <span className="text-right">{t('common.columns.actions')}</span>
                                                           </div>
                                                           <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                                                           {item.attendees.map(att => {
                                                             const isAbsent =
                                                               att.attendance === 'absent';
-                                                            const rowKey = `${item.session.id}::${att.studentId}`;
-                                                            const isEditorOpen = editingPaymentKey === rowKey;
-                                                            const isRowBusy = paymentBusyKey === rowKey;
-                                                            const rowError =
-                                                              paymentError?.key === rowKey
-                                                                ? paymentError.message
-                                                                : null;
+                                                            const rowKey = `t1::${item.session.id}::${att.studentId}`;
                                                             const statusMeta = getPaymentStatusBadgeMeta(
                                                               att.paymentStatus
                                                             );
-                                                            const canRemovePayment = Boolean(
-                                                              att.matchedPayment ||
-                                                                att.hasSessionRecordPaidFlag
-                                                            );
-                                                            const actionButtonLabel =
-                                                              att.paymentStatus === 'partial'
-                                                                ? t('teacherPayouts.completePaymentButton')
-                                                                : !att.isPaid &&
-                                                                  (!att.paymentStatus ||
-                                                                    att.paymentStatus === 'pending' ||
-                                                                    att.paymentStatus === 'overdue')
-                                                                ? t('teacherPayouts.collectPaymentButton')
-                                                                : t('teacherPayouts.managePaymentButton');
 
                                                             return (
                                                               <div key={att.studentId} className="bg-white dark:bg-slate-900">
@@ -1946,18 +2313,6 @@ export const TeacherPayoutsView: React.FC = () => {
 
                                                                   <div className="flex items-center justify-between sm:justify-end text-xs sm:text-sm">
                                                                     <span className="sm:hidden text-slate-400">
-                                                                      {t('teacherPayouts.paidField')}:
-                                                                    </span>
-                                                                    <strong className="text-emerald-600 dark:text-emerald-400">
-                                                                      {formatCurrency(
-                                                                        att.paidAmount,
-                                                                        currentLocale
-                                                                      )}
-                                                                    </strong>
-                                                                  </div>
-
-                                                                  <div className="flex items-center justify-between sm:justify-end text-xs sm:text-sm">
-                                                                    <span className="sm:hidden text-slate-400">
                                                                       {t('teacherPayouts.owesField')}:
                                                                     </span>
                                                                     <strong
@@ -1974,339 +2329,24 @@ export const TeacherPayoutsView: React.FC = () => {
                                                                     </strong>
                                                                   </div>
 
+                                                                  <div className="flex items-center justify-between sm:justify-end text-xs sm:text-sm">
+                                                                    <span className="sm:hidden text-slate-400">
+                                                                      {t('teacherPayouts.paidField')}:
+                                                                    </span>
+                                                                    <strong className="text-emerald-600 dark:text-emerald-400">
+                                                                      {formatCurrency(
+                                                                        att.paidAmount,
+                                                                        currentLocale
+                                                                      )}
+                                                                    </strong>
+                                                                  </div>
+
                                                                   <div className="flex items-center justify-end">
-                                                                    {item.session.isClosed ? (
-                                                                      <span
-                                                                        title={t(
-                                                                          'teacherPayouts.sessionClosedPaymentLocked'
-                                                                        )}
-                                                                        className="inline-flex min-h-[44px] sm:min-h-[32px] items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
-                                                                      >
-                                                                        <Lock className="h-3.5 w-3.5 shrink-0" />
-                                                                        <span>{t('teacherPayouts.closed')}</span>
-                                                                      </span>
-                                                                    ) : canManageSessionPayments ? (
-                                                                      <button
-                                                                        type="button"
-                                                                        disabled={isRowBusy}
-                                                                        onClick={() =>
-                                                                          openPaymentEditor(item.session, att)
-                                                                        }
-                                                                        aria-expanded={isEditorOpen}
-                                                                        className={`inline-flex min-h-[44px] sm:min-h-[34px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition touch-manipulation active:scale-95 disabled:opacity-50 ${
-                                                                          isEditorOpen
-                                                                            ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-500/60 dark:bg-indigo-950/60 dark:text-indigo-300'
-                                                                            : !att.isPaid &&
-                                                                              (!att.paymentStatus ||
-                                                                                att.paymentStatus === 'partial' ||
-                                                                                att.paymentStatus === 'pending' ||
-                                                                                att.paymentStatus === 'overdue')
-                                                                            ? 'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700 shadow-2xs'
-                                                                            : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
-                                                                        }`}
-                                                                      >
-                                                                        {isRowBusy ? (
-                                                                          <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-                                                                        ) : !att.isPaid &&
-                                                                          (!att.paymentStatus ||
-                                                                            att.paymentStatus === 'partial' ||
-                                                                            att.paymentStatus === 'pending' ||
-                                                                            att.paymentStatus === 'overdue') ? (
-                                                                          <CircleDollarSign className="h-3.5 w-3.5 shrink-0" />
-                                                                        ) : (
-                                                                          <Pencil className="h-3.5 w-3.5 shrink-0" />
-                                                                        )}
-                                                                        <span>{actionButtonLabel}</span>
-                                                                      </button>
-                                                                    ) : null}
+                                                                    {renderPaymentActionButton(rowKey, item, att)}
                                                                   </div>
                                                                 </div>
 
-                                                                {isEditorOpen &&
-                                                                  !item.session.isClosed &&
-                                                                  canManageSessionPayments && (
-                                                                    <form
-                                                                      onSubmit={e =>
-                                                                        handleSaveAttendeePayment(
-                                                                          e,
-                                                                          item,
-                                                                          att
-                                                                        )
-                                                                      }
-                                                                      className="mx-3 mb-3 rounded-xl border border-indigo-200/80 bg-slate-50/90 p-3.5 space-y-3 dark:border-indigo-900/60 dark:bg-slate-800/60"
-                                                                    >
-                                                                      <div className="flex items-center justify-between gap-2">
-                                                                        <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                                                                          {t('teacherPayouts.paymentEditorTitle', {
-                                                                            student: att.studentName
-                                                                          })}
-                                                                        </span>
-                                                                        <button
-                                                                          type="button"
-                                                                          onClick={() => {
-                                                                            setEditingPaymentKey(null);
-                                                                            setPaymentError(null);
-                                                                          }}
-                                                                          aria-label={t('teacherPayouts.cancelEdit')}
-                                                                          className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
-                                                                        >
-                                                                          <X className="h-4 w-4" />
-                                                                        </button>
-                                                                      </div>
-
-                                                                      <div>
-                                                                        <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5">
-                                                                          {t('teacherPayouts.paymentStatusLabel')}
-                                                                        </span>
-                                                                        <div className="flex flex-wrap gap-1.5">
-                                                                          {PAYMENT_STATUS_ORDER.map(stKey => {
-                                                                            const stMeta =
-                                                                              getPaymentStatusBadgeMeta(
-                                                                                stKey
-                                                                              );
-                                                                            const isSelected =
-                                                                              editStatus === stKey;
-                                                                            return (
-                                                                              <button
-                                                                                key={stKey}
-                                                                                type="button"
-                                                                                disabled={isRowBusy}
-                                                                                onClick={() =>
-                                                                                  handleSelectEditStatus(
-                                                                                    stKey,
-                                                                                    att
-                                                                                  )
-                                                                                }
-                                                                                className={`min-h-[38px] sm:min-h-[32px] rounded-lg border px-2.5 py-1 text-xs font-semibold transition touch-manipulation ${
-                                                                                  isSelected
-                                                                                    ? 'ring-2 ring-indigo-500/70'
-                                                                                    : ''
-                                                                                } ${stMeta.buttonClass}`}
-                                                                              >
-                                                                                {stMeta.label}
-                                                                              </button>
-                                                                            );
-                                                                          })}
-                                                                        </div>
-                                                                      </div>
-
-                                                                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-                                                                        <div className="sm:col-span-5">
-                                                                          <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
-                                                                            {t('teacherPayouts.paymentAmountLabel')}
-                                                                          </label>
-                                                                          <div className="flex items-center gap-1.5">
-                                                                            <input
-                                                                              type="number"
-                                                                              step="0.01"
-                                                                              min={
-                                                                                editStatus === 'exempt' ||
-                                                                                editStatus === 'cancelled'
-                                                                                  ? '0'
-                                                                                  : '0.01'
-                                                                              }
-                                                                              disabled={
-                                                                                isRowBusy ||
-                                                                                editStatus === 'exempt' ||
-                                                                                editStatus === 'cancelled'
-                                                                              }
-                                                                              value={editAmount}
-                                                                              onChange={e =>
-                                                                                setEditAmount(
-                                                                                  e.target.value
-                                                                                )
-                                                                              }
-                                                                              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:border-indigo-500 focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                                                            />
-                                                                            {att.expectedPrice > 0 &&
-                                                                              editStatus !== 'exempt' &&
-                                                                              editStatus !==
-                                                                                'cancelled' && (
-                                                                                <button
-                                                                                  type="button"
-                                                                                  onClick={() => {
-                                                                                    setEditAmount(
-                                                                                      att.expectedPrice.toFixed(
-                                                                                        2
-                                                                                      )
-                                                                                    );
-                                                                                    if (
-                                                                                      editStatus ===
-                                                                                      'partial'
-                                                                                    ) {
-                                                                                      setEditStatus(
-                                                                                        'paid'
-                                                                                      );
-                                                                                    }
-                                                                                  }}
-                                                                                  className="shrink-0 min-h-[38px] rounded-xl border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
-                                                                                >
-                                                                                  {t(
-                                                                                    'teacherPayouts.fillFullAmount',
-                                                                                    {
-                                                                                      amount:
-                                                                                        formatCurrency(
-                                                                                          att.expectedPrice,
-                                                                                          currentLocale
-                                                                                        )
-                                                                                    }
-                                                                                  )}
-                                                                                </button>
-                                                                              )}
-                                                                          </div>
-                                                                        </div>
-
-                                                                        <div className="sm:col-span-7">
-                                                                          <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
-                                                                            {t('teacherPayouts.paymentMethod')}
-                                                                          </span>
-                                                                          <div className="flex flex-wrap gap-1.5">
-                                                                            {(
-                                                                              [
-                                                                                'cash',
-                                                                                'bizum',
-                                                                                'transfer',
-                                                                                'card',
-                                                                                'other'
-                                                                              ] as PaymentMethod[]
-                                                                            ).map(methodKey => (
-                                                                              <button
-                                                                                key={methodKey}
-                                                                                type="button"
-                                                                                disabled={isRowBusy}
-                                                                                onClick={() =>
-                                                                                  setEditMethod(
-                                                                                    methodKey
-                                                                                  )
-                                                                                }
-                                                                                className={`min-h-[38px] sm:min-h-[34px] rounded-xl border px-2.5 py-1 text-xs font-semibold transition touch-manipulation ${
-                                                                                  editMethod ===
-                                                                                  methodKey
-                                                                                    ? 'border-indigo-600 bg-indigo-600 text-white'
-                                                                                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700'
-                                                                                }`}
-                                                                              >
-                                                                                {
-                                                                                  paymentMethodLabels[
-                                                                                    methodKey
-                                                                                  ]
-                                                                                }
-                                                                              </button>
-                                                                            ))}
-                                                                          </div>
-                                                                        </div>
-                                                                      </div>
-
-                                                                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-center">
-                                                                        <div className="sm:col-span-7">
-                                                                          <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
-                                                                            {t('teacherPayouts.notesOptional')}
-                                                                          </label>
-                                                                          <input
-                                                                            type="text"
-                                                                            value={editNotes}
-                                                                            onChange={e =>
-                                                                              setEditNotes(e.target.value)
-                                                                            }
-                                                                            placeholder={t(
-                                                                              'teacherPayouts.notesPlaceholder'
-                                                                            )}
-                                                                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                                                          />
-                                                                        </div>
-
-                                                                        {(editStatus === 'paid' ||
-                                                                          editStatus === 'partial') && (
-                                                                          <label className="sm:col-span-5 flex items-center gap-2 pt-1 sm:pt-5 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
-                                                                            <input
-                                                                              type="checkbox"
-                                                                              checked={
-                                                                                editCollectedByTeacher
-                                                                              }
-                                                                              onChange={e =>
-                                                                                setEditCollectedByTeacher(
-                                                                                  e.target.checked
-                                                                                )
-                                                                              }
-                                                                              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                                                                            />
-                                                                            <span>
-                                                                              {t(
-                                                                                'teacherPayouts.collectedByTeacherLabel'
-                                                                              )}
-                                                                            </span>
-                                                                          </label>
-                                                                        )}
-                                                                      </div>
-
-                                                                      {rowError && (
-                                                                        <div className="rounded-lg border border-rose-500/30 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-                                                                          {rowError}
-                                                                        </div>
-                                                                      )}
-
-                                                                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                                                                        <div>
-                                                                          {canRemovePayment && (
-                                                                            <button
-                                                                              type="button"
-                                                                              disabled={isRowBusy}
-                                                                              onClick={() =>
-                                                                                setConfirmDeleteTarget({
-                                                                                  session: item.session,
-                                                                                  activityName:
-                                                                                    item.activityName,
-                                                                                  attendee: att
-                                                                                })
-                                                                              }
-                                                                              className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/80 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition disabled:opacity-50 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
-                                                                            >
-                                                                              <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-                                                                              <span>
-                                                                                {t(
-                                                                                  'teacherPayouts.unmarkPayment'
-                                                                                )}
-                                                                              </span>
-                                                                            </button>
-                                                                          )}
-                                                                        </div>
-
-                                                                        <div className="flex flex-wrap items-center gap-2 ml-auto">
-                                                                          <button
-                                                                            type="button"
-                                                                            disabled={isRowBusy}
-                                                                            onClick={() => {
-                                                                              setEditingPaymentKey(null);
-                                                                              setPaymentError(null);
-                                                                            }}
-                                                                            className="min-h-[44px] sm:min-h-[36px] rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
-                                                                          >
-                                                                            {t('teacherPayouts.cancelEdit')}
-                                                                          </button>
-                                                                          <button
-                                                                            type="submit"
-                                                                            disabled={isRowBusy}
-                                                                            className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition disabled:opacity-50"
-                                                                          >
-                                                                            {isRowBusy ? (
-                                                                              <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-                                                                            ) : (
-                                                                              <Check className="h-3.5 w-3.5 shrink-0" />
-                                                                            )}
-                                                                            <span>
-                                                                              {isRowBusy
-                                                                                ? t(
-                                                                                    'teacherPayouts.savingPayment'
-                                                                                  )
-                                                                                : t(
-                                                                                    'teacherPayouts.savePayment'
-                                                                                  )}
-                                                                            </span>
-                                                                          </button>
-                                                                        </div>
-                                                                      </div>
-                                                                    </form>
-                                                                  )}
+                                                                {renderInlinePaymentEditor(rowKey, item, att)}
                                                               </div>
                                                             );
                                                           })}
@@ -2402,14 +2442,14 @@ export const TeacherPayoutsView: React.FC = () => {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
-                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                          {t('teacherPayouts.collectedAmountLabel', {
-                            amount: formatCurrency(clsGroup.collectedAmount, currentLocale)
-                          })}
-                        </span>
                         <span className="font-semibold text-amber-600 dark:text-amber-400">
                           {t('teacherPayouts.debtLabel', {
                             amount: formatCurrency(clsGroup.pendingAmount, currentLocale)
+                          })}
+                        </span>
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                          {t('teacherPayouts.collectedAmountLabel', {
+                            amount: formatCurrency(clsGroup.collectedAmount, currentLocale)
                           })}
                         </span>
                       </div>
@@ -2451,13 +2491,13 @@ export const TeacherPayoutsView: React.FC = () => {
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
-                                  <span className="font-medium text-emerald-600 dark:text-emerald-400">
-                                    {t('teacherPayouts.paidShort')}:{' '}
-                                    {formatCurrency(yGroup.collectedAmount, currentLocale)}
-                                  </span>
                                   <span className="font-medium text-amber-600 dark:text-amber-400">
                                     {t('teacherPayouts.debtShort')}:{' '}
                                     {formatCurrency(yGroup.pendingAmount, currentLocale)}
+                                  </span>
+                                  <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                                    {t('teacherPayouts.paidShort')}:{' '}
+                                    {formatCurrency(yGroup.collectedAmount, currentLocale)}
                                   </span>
                                 </div>
                               </button>
@@ -2494,16 +2534,16 @@ export const TeacherPayoutsView: React.FC = () => {
                                           </div>
 
                                           <div className="flex items-center gap-3 text-xs">
+                                            <span className="font-medium text-amber-600 dark:text-amber-400">
+                                              {t('teacherPayouts.debtShort')}:{' '}
+                                              {formatCurrency(mGroup.pendingAmount, currentLocale)}
+                                            </span>
                                             <span className="font-medium text-emerald-600 dark:text-emerald-400">
                                               {t('teacherPayouts.paidShort')}:{' '}
                                               {formatCurrency(
                                                 mGroup.collectedAmount,
                                                 currentLocale
                                               )}
-                                            </span>
-                                            <span className="font-medium text-amber-600 dark:text-amber-400">
-                                              {t('teacherPayouts.debtShort')}:{' '}
-                                              {formatCurrency(mGroup.pendingAmount, currentLocale)}
                                             </span>
                                           </div>
                                         </button>
@@ -2518,160 +2558,215 @@ export const TeacherPayoutsView: React.FC = () => {
                                                   key={dKey}
                                                   className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
                                                 >
-                                                  <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                      setExpandedClassDays(prev => ({
-                                                        ...prev,
-                                                        [dKey]: !dOpen
-                                                      }))
-                                                    }
-                                                    className="flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left text-xs transition hover:bg-slate-50 dark:hover:bg-slate-800/50 sm:text-sm"
-                                                  >
-                                                    <div className="flex items-center gap-2">
-                                                      {dOpen ? (
-                                                        <ChevronDown className="h-4 w-4 text-slate-500" />
-                                                      ) : (
-                                                        <ChevronRight className="h-4 w-4 text-slate-400" />
-                                                      )}
-                                                      <span className="font-semibold capitalize text-slate-800 dark:text-slate-200">
-                                                        {dGroup.dayLabel}
-                                                      </span>
-                                                      <span className="text-xs text-slate-400">
-                                                        ({dGroup.dayKey} ·{' '}
-                                                        {t('teacherPayouts.attendeesBadge', {
-                                                          count: dGroup.attendees.length
-                                                        })}
-                                                        )
-                                                      </span>
-                                                    </div>
-
-                                                    <div className="flex items-center gap-2 text-xs">
-                                                      <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                                        +
-                                                        {formatCurrency(
-                                                          dGroup.collectedAmount,
-                                                          currentLocale
-                                                        )}
-                                                      </span>
-                                                      {dGroup.pendingAmount > 0 && (
-                                                        <span className="rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
-                                                          {t('teacherPayouts.debtBadge', {
-                                                            amount: formatCurrency(
-                                                              dGroup.pendingAmount,
-                                                              currentLocale
+                                                  {(() => {
+                                                    const dayPrimarySession = dGroup.sessions[0]?.session;
+                                                    const dayActivityId =
+                                                      dayPrimarySession?.activityId || clsGroup.classKey;
+                                                    const canManageDaySession = canManageQuickSession(dayActivityId);
+                                                    return (
+                                                      <div
+                                                        role="button"
+                                                        tabIndex={0}
+                                                        aria-expanded={dOpen}
+                                                        onClick={() =>
+                                                          setExpandedClassDays(prev => ({
+                                                            ...prev,
+                                                            [dKey]: !dOpen
+                                                          }))
+                                                        }
+                                                        onKeyDown={e => {
+                                                          if (e.key === 'Enter' || e.key === ' ') {
+                                                            e.preventDefault();
+                                                            setExpandedClassDays(prev => ({
+                                                              ...prev,
+                                                              [dKey]: !dOpen
+                                                            }));
+                                                          }
+                                                        }}
+                                                        className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 text-left text-xs transition hover:bg-slate-50 dark:hover:bg-slate-800/50 sm:text-sm"
+                                                      >
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                          {dOpen ? (
+                                                            <ChevronDown className="h-4 w-4 text-slate-500" />
+                                                          ) : (
+                                                            <ChevronRight className="h-4 w-4 text-slate-400" />
+                                                          )}
+                                                          <span className="font-semibold capitalize text-slate-800 dark:text-slate-200">
+                                                            {dGroup.dayLabel}
+                                                          </span>
+                                                          <span className="text-xs text-slate-400">
+                                                            ({dGroup.dayKey} ·{' '}
+                                                            {t('teacherPayouts.attendeesBadge', {
+                                                              count: dGroup.rows.length
+                                                            })}
                                                             )
-                                                          })}
-                                                        </span>
-                                                      )}
-                                                    </div>
-                                                  </button>
+                                                          </span>
+                                                          {dayPrimarySession?.isClosed && (
+                                                            <span className="inline-flex items-center gap-1 rounded-md bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                                              <Lock className="h-2.5 w-2.5 shrink-0" />
+                                                              <span>{t('teacherPayouts.closed')}</span>
+                                                            </span>
+                                                          )}
+                                                        </div>
+
+                                                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                                                          {canManageDaySession && (
+                                                            <button
+                                                              type="button"
+                                                              onClick={e => {
+                                                                e.stopPropagation();
+                                                                openQuickSessionFor(dayActivityId, dGroup.dayKey);
+                                                              }}
+                                                              title={t('teacherPayouts.manageSessionTooltip')}
+                                                              className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 dark:hover:text-white transition whitespace-nowrap"
+                                                            >
+                                                              <SlidersHorizontal className="h-3 w-3 shrink-0" />
+                                                              <span>{t('teacherPayouts.manageSessionButton')}</span>
+                                                            </button>
+                                                          )}
+                                                          {dGroup.pendingAmount > 0 && (
+                                                            <span className="rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                                                              {t('teacherPayouts.debtBadge', {
+                                                                amount: formatCurrency(
+                                                                  dGroup.pendingAmount,
+                                                                  currentLocale
+                                                                )
+                                                              })}
+                                                            </span>
+                                                          )}
+                                                          <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                                            +
+                                                            {formatCurrency(
+                                                              dGroup.collectedAmount,
+                                                              currentLocale
+                                                            )}
+                                                          </span>
+                                                        </div>
+                                                      </div>
+                                                    );
+                                                  })()}
 
                                                   {dOpen && (
                                                     <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/40">
-                                                      {dGroup.attendees.length === 0 ? (
+                                                      {dGroup.rows.length === 0 ? (
                                                         <p className="text-xs text-slate-500 dark:text-slate-400">
                                                           {t('teacherPayouts.noAttendeesForDay')}
                                                         </p>
                                                       ) : (
                                                         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-                                                          <div className="hidden sm:grid sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_95px_95px] gap-2 items-center px-3.5 py-2 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                                          <div className="hidden sm:grid sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_88px_88px_124px] gap-2 items-center px-3.5 py-2 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                                             <span>{t('common.columns.student')}</span>
                                                             <span>{t('common.columns.status')}</span>
-                                                            <span className="text-right">{t('common.columns.paid')}</span>
                                                             <span className="text-right">{t('common.columns.owes')}</span>
+                                                            <span className="text-right">{t('common.columns.paid')}</span>
+                                                            <span className="text-right">{t('common.columns.actions')}</span>
                                                           </div>
                                                           <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
-                                                          {dGroup.attendees.map((att, idx) => {
+                                                          {dGroup.rows.map(({ item, att }, idx) => {
                                                             const isAbsent =
                                                               att.attendance === 'absent';
+                                                            const rowKey = `t2::${item.session.id}::${att.studentId}::${idx}`;
+                                                            const statusMeta = getPaymentStatusBadgeMeta(
+                                                              att.paymentStatus
+                                                            );
                                                             return (
                                                               <div
                                                                 key={`${att.studentId}-${idx}`}
-                                                                className="grid grid-cols-1 gap-2 px-3.5 py-2 text-xs sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_95px_95px] sm:items-center sm:text-sm"
+                                                                className="bg-white dark:bg-slate-900"
                                                               >
-                                                                <div className="flex items-center gap-2 min-w-0">
-                                                                  {isAbsent ? (
-                                                                    <UserX className="h-4 w-4 text-rose-500 shrink-0" />
-                                                                  ) : (
-                                                                    <UserCheck className="h-4 w-4 text-emerald-500 shrink-0" />
-                                                                  )}
-                                                                {(() => {
-                                                                  const stContact = getStudentContact(
-                                                                    att.studentId,
-                                                                    att.studentName
-                                                                  );
-                                                                  return (
-                                                                    <StudentNameButton
-                                                                      name={att.studentName}
-                                                                      phone={stContact?.phone}
-                                                                      email={stContact?.email}
-                                                                      subtitle={clsGroup.activityName}
-                                                                      className="font-medium text-slate-800 dark:text-slate-100 truncate"
-                                                                    />
-                                                                  );
-                                                                })()}
-                                                                </div>
+                                                                <div className="grid grid-cols-1 gap-2 px-3.5 py-2.5 text-xs sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_88px_88px_124px] sm:items-center sm:text-sm">
+                                                                  <div className="flex items-center gap-2 min-w-0">
+                                                                    {isAbsent ? (
+                                                                      <UserX className="h-4 w-4 text-rose-500 shrink-0" />
+                                                                    ) : (
+                                                                      <UserCheck className="h-4 w-4 text-emerald-500 shrink-0" />
+                                                                    )}
+                                                                    {(() => {
+                                                                      const stContact = getStudentContact(
+                                                                        att.studentId,
+                                                                        att.studentName
+                                                                      );
+                                                                      return (
+                                                                        <StudentNameButton
+                                                                          name={att.studentName}
+                                                                          phone={stContact?.phone}
+                                                                          email={stContact?.email}
+                                                                          subtitle={clsGroup.activityName}
+                                                                          className="font-medium text-slate-800 dark:text-slate-100 truncate"
+                                                                        />
+                                                                      );
+                                                                    })()}
+                                                                  </div>
 
-                                                                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                                                                  <span
-                                                                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                                                                      isAbsent
-                                                                        ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
-                                                                        : att.attendance === 'late'
-                                                                        ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
-                                                                        : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                                                                    }`}
-                                                                  >
-                                                                    {isAbsent
-                                                                      ? t('teacherPayouts.attendanceAbsent')
-                                                                      : att.attendance === 'late'
-                                                                      ? t('teacherPayouts.attendanceLate')
-                                                                      : t('paymentsView.statusPaid')}
-                                                                  </span>
-                                                                  {att.paymentMethod &&
-                                                                    att.paidAmount > 0 && (
-                                                                      <span className="text-xs text-slate-400">
-                                                                        (
-                                                                        {
-                                                                          paymentMethodLabels[
-                                                                            att.paymentMethod
-                                                                          ]
-                                                                        }
-                                                                        )
+                                                                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                                                                    {(isAbsent || att.attendance === 'late') && (
+                                                                      <span
+                                                                        className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                                                                          isAbsent
+                                                                            ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                                                                            : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                                                                        }`}
+                                                                      >
+                                                                        {isAbsent
+                                                                          ? t('teacherPayouts.attendanceAbsent')
+                                                                          : t('teacherPayouts.attendanceLate')}
                                                                       </span>
                                                                     )}
+                                                                    <span
+                                                                      className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${statusMeta.badgeClass}`}
+                                                                    >
+                                                                      {statusMeta.label}
+                                                                    </span>
+                                                                    {att.paymentMethod &&
+                                                                      att.paidAmount > 0 && (
+                                                                        <span className="text-xs text-slate-400">
+                                                                          (
+                                                                          {
+                                                                            paymentMethodLabels[
+                                                                              att.paymentMethod
+                                                                            ]
+                                                                          }
+                                                                          )
+                                                                        </span>
+                                                                      )}
+                                                                  </div>
+
+                                                                  <div className="flex items-center justify-between sm:justify-end text-xs sm:text-sm">
+                                                                    <span className="sm:hidden text-slate-400">
+                                                                      {t('teacherPayouts.owesField')}:
+                                                                    </span>
+                                                                    <strong
+                                                                      className={
+                                                                        att.debtAmount > 0
+                                                                          ? 'text-amber-600 dark:text-amber-400'
+                                                                          : 'text-slate-500 dark:text-slate-400'
+                                                                      }
+                                                                    >
+                                                                      {formatCurrency(
+                                                                        att.debtAmount,
+                                                                        currentLocale
+                                                                      )}
+                                                                    </strong>
+                                                                  </div>
+
+                                                                  <div className="flex items-center justify-between sm:justify-end text-xs sm:text-sm">
+                                                                    <span className="sm:hidden text-slate-400">
+                                                                      {t('teacherPayouts.paidField')}:
+                                                                    </span>
+                                                                    <strong className="text-emerald-600 dark:text-emerald-400">
+                                                                      {formatCurrency(
+                                                                        att.paidAmount,
+                                                                        currentLocale
+                                                                      )}
+                                                                    </strong>
+                                                                  </div>
+
+                                                                  <div className="flex items-center justify-end">
+                                                                    {renderPaymentActionButton(rowKey, item, att)}
+                                                                  </div>
                                                                 </div>
 
-                                                                <div className="flex items-center justify-between sm:justify-end text-xs sm:text-sm">
-                                                                  <span className="sm:hidden text-slate-400">
-                                                                    {t('teacherPayouts.paidField')}:
-                                                                  </span>
-                                                                  <strong className="text-emerald-600 dark:text-emerald-400">
-                                                                    {formatCurrency(
-                                                                      att.paidAmount,
-                                                                      currentLocale
-                                                                    )}
-                                                                  </strong>
-                                                                </div>
-
-                                                                <div className="flex items-center justify-between sm:justify-end text-xs sm:text-sm">
-                                                                  <span className="sm:hidden text-slate-400">
-                                                                    {t('teacherPayouts.owesField')}:
-                                                                  </span>
-                                                                  <strong
-                                                                    className={
-                                                                      att.debtAmount > 0
-                                                                        ? 'text-amber-600 dark:text-amber-400'
-                                                                        : 'text-slate-500 dark:text-slate-400'
-                                                                    }
-                                                                  >
-                                                                    {formatCurrency(
-                                                                      att.debtAmount,
-                                                                      currentLocale
-                                                                    )}
-                                                                  </strong>
-                                                                </div>
+                                                                {renderInlinePaymentEditor(rowKey, item, att)}
                                                               </div>
                                                             );
                                                           })}
@@ -2789,14 +2884,14 @@ export const TeacherPayoutsView: React.FC = () => {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm shrink-0">
-                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                          {t('teacherPayouts.collectedAmountLabel', {
-                            amount: formatCurrency(stGroup.collectedAmount, currentLocale)
-                          })}
-                        </span>
                         <span className="font-semibold text-amber-600 dark:text-amber-400">
                           {t('teacherPayouts.debtLabel', {
                             amount: formatCurrency(stGroup.pendingAmount, currentLocale)
+                          })}
+                        </span>
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                          {t('teacherPayouts.collectedAmountLabel', {
+                            amount: formatCurrency(stGroup.collectedAmount, currentLocale)
                           })}
                         </span>
                       </div>
@@ -2839,13 +2934,13 @@ export const TeacherPayoutsView: React.FC = () => {
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
-                                  <span className="font-medium text-emerald-600 dark:text-emerald-400">
-                                    {t('teacherPayouts.paidShort')}:{' '}
-                                    {formatCurrency(actGroup.collectedAmount, currentLocale)}
-                                  </span>
                                   <span className="font-medium text-amber-600 dark:text-amber-400">
                                     {t('teacherPayouts.debtShort')}:{' '}
                                     {formatCurrency(actGroup.pendingAmount, currentLocale)}
+                                  </span>
+                                  <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                                    {t('teacherPayouts.paidShort')}:{' '}
+                                    {formatCurrency(actGroup.collectedAmount, currentLocale)}
                                   </span>
                                 </div>
                               </button>
@@ -2884,13 +2979,13 @@ export const TeacherPayoutsView: React.FC = () => {
                                           </div>
 
                                           <div className="flex items-center gap-3 text-xs">
-                                            <span className="font-medium text-emerald-600 dark:text-emerald-400">
-                                              {t('teacherPayouts.paidShort')}:{' '}
-                                              {formatCurrency(yGroup.collectedAmount, currentLocale)}
-                                            </span>
                                             <span className="font-medium text-amber-600 dark:text-amber-400">
                                               {t('teacherPayouts.debtShort')}:{' '}
                                               {formatCurrency(yGroup.pendingAmount, currentLocale)}
+                                            </span>
+                                            <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                                              {t('teacherPayouts.paidShort')}:{' '}
+                                              {formatCurrency(yGroup.collectedAmount, currentLocale)}
                                             </span>
                                           </div>
                                         </button>
@@ -2934,13 +3029,6 @@ export const TeacherPayoutsView: React.FC = () => {
                                                     </div>
 
                                                     <div className="flex items-center gap-2 text-xs">
-                                                      <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                                        +
-                                                        {formatCurrency(
-                                                          mGroup.collectedAmount,
-                                                          currentLocale
-                                                        )}
-                                                      </span>
                                                       {mGroup.pendingAmount > 0 && (
                                                         <span className="rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                                                           {t('teacherPayouts.debtBadge', {
@@ -2951,107 +3039,151 @@ export const TeacherPayoutsView: React.FC = () => {
                                                           })}
                                                         </span>
                                                       )}
+                                                      <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                                        +
+                                                        {formatCurrency(
+                                                          mGroup.collectedAmount,
+                                                          currentLocale
+                                                        )}
+                                                      </span>
                                                     </div>
                                                   </button>
 
                                                   {mOpen && (
                                                     <div className="border-t border-slate-100 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/40">
-                                                      <div className="hidden sm:grid sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1.25fr)_95px_95px] gap-2 items-center px-4 py-2 border-b border-slate-200/80 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/60 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                                      <div className="hidden sm:grid sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_88px_88px_124px] gap-2 items-center px-4 py-2 border-b border-slate-200/80 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/60 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                                         <span>{t('common.columns.date')}</span>
                                                         <span>{t('common.columns.status')}</span>
-                                                        <span className="text-right">{t('common.columns.paid')}</span>
                                                         <span className="text-right">{t('common.columns.owes')}</span>
+                                                        <span className="text-right">{t('common.columns.paid')}</span>
+                                                        <span className="text-right">{t('common.columns.actions')}</span>
                                                       </div>
                                                       <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                                                       {mGroup.days.map((dayRec, idx) => {
                                                         const isAbsent =
                                                           dayRec.attendance === 'absent';
+                                                        const rowKey = `t3::${dayRec.item.session.id}::${dayRec.att.studentId}::${idx}`;
+                                                        const statusMeta = getPaymentStatusBadgeMeta(
+                                                          dayRec.att.paymentStatus
+                                                        );
                                                         return (
-                                                          <div
-                                                            key={`${dayRec.dayKey}-${idx}`}
-                                                            className="grid grid-cols-1 gap-2 px-4 py-2.5 text-xs sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1.25fr)_95px_95px] sm:items-center sm:text-sm"
-                                                          >
-                                                            <div className="flex flex-wrap items-center gap-2 min-w-0">
-                                                              {isAbsent ? (
-                                                                <UserX className="h-4 w-4 text-rose-500 shrink-0" />
-                                                              ) : (
-                                                                <UserCheck className="h-4 w-4 text-emerald-500 shrink-0" />
-                                                              )}
-                                                              <span className="font-semibold capitalize text-slate-800 dark:text-slate-100">
-                                                                {dayRec.dayLabel}
-                                                              </span>
-                                                              <span className="text-xs text-slate-400">
-                                                                ({dayRec.dayKey})
-                                                              </span>
-                                                            </div>
-
-                                                            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                                                              <span
-                                                                className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                                                                  isAbsent
-                                                                    ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
-                                                                    : dayRec.attendance === 'late'
-                                                                    ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
-                                                                    : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                                                                }`}
-                                                              >
-                                                                {isAbsent
-                                                                  ? t('teacherPayouts.attendanceAbsent')
-                                                                  : dayRec.attendance === 'late'
-                                                                  ? t('teacherPayouts.attendanceLate')
-                                                                  : t('paymentsView.statusPaid')}
-                                                              </span>
-                                                              {dayRec.paymentMethod &&
-                                                                dayRec.paidAmount > 0 && (
-                                                                  <span className="text-xs text-slate-400">
-                                                                    (
-                                                                    {
-                                                                      paymentMethodLabels[
-                                                                        dayRec.paymentMethod
-                                                                      ]
+                                                          <div key={`${dayRec.dayKey}-${idx}`} className="bg-white dark:bg-slate-900">
+                                                            <div className="grid grid-cols-1 gap-2 px-4 py-2.5 text-xs sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_88px_88px_124px] sm:items-center sm:text-sm">
+                                                              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                                                {isAbsent ? (
+                                                                  <UserX className="h-4 w-4 text-rose-500 shrink-0" />
+                                                                ) : (
+                                                                  <UserCheck className="h-4 w-4 text-emerald-500 shrink-0" />
+                                                                )}
+                                                                {canManageQuickSession(dayRec.item.session.activityId) ? (
+                                                                  <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                      openQuickSessionFor(
+                                                                        dayRec.item.session.activityId,
+                                                                        dayRec.dayKey
+                                                                      )
                                                                     }
-                                                                    )
+                                                                    title={t('teacherPayouts.manageSessionTooltip')}
+                                                                    className="inline-flex flex-wrap items-center gap-1.5 text-left rounded-md px-1.5 py-0.5 -ml-1.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-700 dark:hover:text-indigo-300 transition cursor-pointer"
+                                                                  >
+                                                                    <span className="font-semibold capitalize text-slate-800 dark:text-slate-100">
+                                                                      {dayRec.dayLabel}
+                                                                    </span>
+                                                                    <span className="text-xs text-slate-400">
+                                                                      ({dayRec.dayKey})
+                                                                    </span>
+                                                                    <SlidersHorizontal className="h-3 w-3 text-indigo-500 shrink-0" />
+                                                                  </button>
+                                                                ) : (
+                                                                  <>
+                                                                    <span className="font-semibold capitalize text-slate-800 dark:text-slate-100">
+                                                                      {dayRec.dayLabel}
+                                                                    </span>
+                                                                    <span className="text-xs text-slate-400">
+                                                                      ({dayRec.dayKey})
+                                                                    </span>
+                                                                  </>
+                                                                )}
+                                                              </div>
+
+                                                              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                                                                {(isAbsent || dayRec.attendance === 'late') && (
+                                                                  <span
+                                                                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                                                                      isAbsent
+                                                                        ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                                                                        : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                                                                    }`}
+                                                                  >
+                                                                    {isAbsent
+                                                                      ? t('teacherPayouts.attendanceAbsent')
+                                                                      : t('teacherPayouts.attendanceLate')}
                                                                   </span>
                                                                 )}
-                                                              {dayRec.topic && (
-                                                                <span className="text-xs text-slate-500 dark:text-slate-400">
-                                                                  ·{' '}
-                                                                  {t('teacherPayouts.topic', {
-                                                                    topic: dayRec.topic
-                                                                  })}
+                                                                <span
+                                                                  className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${statusMeta.badgeClass}`}
+                                                                >
+                                                                  {statusMeta.label}
                                                                 </span>
-                                                              )}
+                                                                {dayRec.paymentMethod &&
+                                                                  dayRec.paidAmount > 0 && (
+                                                                    <span className="text-xs text-slate-400">
+                                                                      (
+                                                                      {
+                                                                        paymentMethodLabels[
+                                                                          dayRec.paymentMethod
+                                                                        ]
+                                                                      }
+                                                                      )
+                                                                    </span>
+                                                                  )}
+                                                                {dayRec.topic && (
+                                                                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                                                                    ·{' '}
+                                                                    {t('teacherPayouts.topic', {
+                                                                      topic: dayRec.topic
+                                                                    })}
+                                                                  </span>
+                                                                )}
+                                                              </div>
+
+                                                              <div className="flex items-center justify-between sm:justify-end text-xs sm:text-sm">
+                                                                <span className="sm:hidden text-slate-400">
+                                                                  {t('teacherPayouts.owesField')}:
+                                                                </span>
+                                                                <strong
+                                                                  className={
+                                                                    dayRec.debtAmount > 0
+                                                                      ? 'text-amber-600 dark:text-amber-400'
+                                                                      : 'text-slate-500 dark:text-slate-400'
+                                                                  }
+                                                                >
+                                                                  {formatCurrency(
+                                                                    dayRec.debtAmount,
+                                                                    currentLocale
+                                                                  )}
+                                                                </strong>
+                                                              </div>
+
+                                                              <div className="flex items-center justify-between sm:justify-end text-xs sm:text-sm">
+                                                                <span className="sm:hidden text-slate-400">
+                                                                  {t('teacherPayouts.paidField')}:
+                                                                </span>
+                                                                <strong className="text-emerald-600 dark:text-emerald-400">
+                                                                  {formatCurrency(
+                                                                    dayRec.paidAmount,
+                                                                    currentLocale
+                                                                  )}
+                                                                </strong>
+                                                              </div>
+
+                                                              <div className="flex items-center justify-end">
+                                                                {renderPaymentActionButton(rowKey, dayRec.item, dayRec.att)}
+                                                              </div>
                                                             </div>
 
-                                                            <div className="flex items-center justify-between sm:justify-end text-xs sm:text-sm">
-                                                              <span className="sm:hidden text-slate-400">
-                                                                {t('teacherPayouts.paidField')}:
-                                                              </span>
-                                                              <strong className="text-emerald-600 dark:text-emerald-400">
-                                                                {formatCurrency(
-                                                                  dayRec.paidAmount,
-                                                                  currentLocale
-                                                                )}
-                                                              </strong>
-                                                            </div>
-
-                                                            <div className="flex items-center justify-between sm:justify-end text-xs sm:text-sm">
-                                                              <span className="sm:hidden text-slate-400">
-                                                                {t('teacherPayouts.owesField')}:
-                                                              </span>
-                                                              <strong
-                                                                className={
-                                                                  dayRec.debtAmount > 0
-                                                                    ? 'text-amber-600 dark:text-amber-400'
-                                                                    : 'text-slate-500 dark:text-slate-400'
-                                                                }
-                                                              >
-                                                                {formatCurrency(
-                                                                  dayRec.debtAmount,
-                                                                  currentLocale
-                                                                )}
-                                                              </strong>
-                                                            </div>
+                                                            {renderInlinePaymentEditor(rowKey, dayRec.item, dayRec.att)}
                                                           </div>
                                                         );
                                                       })}
@@ -3150,14 +3282,14 @@ export const TeacherPayoutsView: React.FC = () => {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                        {t('teacherPayouts.collectedAmountLabel', {
-                          amount: formatCurrency(statusGroup.collectedAmount, currentLocale)
-                        })}
-                      </span>
                       <span className="font-semibold text-amber-600 dark:text-amber-400">
                         {t('teacherPayouts.debtLabel', {
                           amount: formatCurrency(statusGroup.pendingAmount, currentLocale)
+                        })}
+                      </span>
+                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                        {t('teacherPayouts.collectedAmountLabel', {
+                          amount: formatCurrency(statusGroup.collectedAmount, currentLocale)
                         })}
                       </span>
                     </div>
@@ -3230,13 +3362,13 @@ export const TeacherPayoutsView: React.FC = () => {
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm shrink-0">
-                                  <span className="font-medium text-emerald-600 dark:text-emerald-400">
-                                    {t('teacherPayouts.paidShort')}:{' '}
-                                    {formatCurrency(stGroup.collectedAmount, currentLocale)}
-                                  </span>
                                   <span className="font-medium text-amber-600 dark:text-amber-400">
                                     {t('teacherPayouts.debtShort')}:{' '}
                                     {formatCurrency(stGroup.pendingAmount, currentLocale)}
+                                  </span>
+                                  <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                                    {t('teacherPayouts.paidShort')}:{' '}
+                                    {formatCurrency(stGroup.collectedAmount, currentLocale)}
                                   </span>
                                 </div>
                               </div>
@@ -3275,16 +3407,16 @@ export const TeacherPayoutsView: React.FC = () => {
                                           </div>
 
                                           <div className="flex items-center gap-3 text-xs">
+                                            <span className="font-medium text-amber-600 dark:text-amber-400">
+                                              {t('teacherPayouts.debtShort')}:{' '}
+                                              {formatCurrency(actGroup.pendingAmount, currentLocale)}
+                                            </span>
                                             <span className="font-medium text-emerald-600 dark:text-emerald-400">
                                               {t('teacherPayouts.paidShort')}:{' '}
                                               {formatCurrency(
                                                 actGroup.collectedAmount,
                                                 currentLocale
                                               )}
-                                            </span>
-                                            <span className="font-medium text-amber-600 dark:text-amber-400">
-                                              {t('teacherPayouts.debtShort')}:{' '}
-                                              {formatCurrency(actGroup.pendingAmount, currentLocale)}
                                             </span>
                                           </div>
                                         </button>
@@ -3331,13 +3463,6 @@ export const TeacherPayoutsView: React.FC = () => {
                                                     </div>
 
                                                     <div className="flex items-center gap-2 text-xs">
-                                                      <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                                        +
-                                                        {formatCurrency(
-                                                          yGroup.collectedAmount,
-                                                          currentLocale
-                                                        )}
-                                                      </span>
                                                       {yGroup.pendingAmount > 0 && (
                                                         <span className="rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                                                           {t('teacherPayouts.debtBadge', {
@@ -3348,6 +3473,13 @@ export const TeacherPayoutsView: React.FC = () => {
                                                           })}
                                                         </span>
                                                       )}
+                                                      <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                                        +
+                                                        {formatCurrency(
+                                                          yGroup.collectedAmount,
+                                                          currentLocale
+                                                        )}
+                                                      </span>
                                                     </div>
                                                   </button>
 
@@ -3393,13 +3525,6 @@ export const TeacherPayoutsView: React.FC = () => {
                                                               </div>
 
                                                               <div className="flex items-center gap-2 text-xs">
-                                                                <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                                                  +
-                                                                  {formatCurrency(
-                                                                    mGroup.collectedAmount,
-                                                                    currentLocale
-                                                                  )}
-                                                                </span>
                                                                 {mGroup.pendingAmount > 0 && (
                                                                   <span className="rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                                                                     {t(
@@ -3413,127 +3538,163 @@ export const TeacherPayoutsView: React.FC = () => {
                                                                     )}
                                                                   </span>
                                                                 )}
+                                                                <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                                                  +
+                                                                  {formatCurrency(
+                                                                    mGroup.collectedAmount,
+                                                                    currentLocale
+                                                                  )}
+                                                                </span>
                                                               </div>
                                                             </button>
 
                                                             {mOpen && (
                                                               <div className="mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-                                                                <div className="hidden sm:grid sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1.25fr)_95px_95px] gap-2 items-center px-3.5 py-2 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                                                <div className="hidden sm:grid sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_88px_88px_124px] gap-2 items-center px-3.5 py-2 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                                                   <span>{t('common.columns.date')}</span>
                                                                   <span>{t('common.columns.status')}</span>
-                                                                  <span className="text-right">{t('common.columns.paid')}</span>
                                                                   <span className="text-right">{t('common.columns.owes')}</span>
+                                                                  <span className="text-right">{t('common.columns.paid')}</span>
+                                                                  <span className="text-right">{t('common.columns.actions')}</span>
                                                                 </div>
                                                                 <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                                                                 {mGroup.days.map((dayRec, idx) => {
                                                                   const isAbsent =
                                                                     dayRec.attendance === 'absent';
+                                                                  const rowKey = `t4::${statusGroup.statusKey}::${dayRec.item.session.id}::${dayRec.att.studentId}::${idx}`;
+                                                                  const statusMeta = getPaymentStatusBadgeMeta(
+                                                                    dayRec.att.paymentStatus
+                                                                  );
                                                                   return (
-                                                                    <div
-                                                                      key={`${dayRec.dayKey}-${idx}`}
-                                                                      className="grid grid-cols-1 gap-2 px-3.5 py-2.5 text-xs sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1.25fr)_95px_95px] sm:items-center sm:text-sm"
-                                                                    >
-                                                                      <div className="flex flex-wrap items-center gap-2 min-w-0">
-                                                                        {isAbsent ? (
-                                                                          <UserX className="h-4 w-4 text-rose-500 shrink-0" />
-                                                                        ) : (
-                                                                          <UserCheck className="h-4 w-4 text-emerald-500 shrink-0" />
-                                                                        )}
-                                                                        <span className="font-semibold capitalize text-slate-800 dark:text-slate-100">
-                                                                          {dayRec.dayLabel}
-                                                                        </span>
-                                                                        <span className="text-xs text-slate-400">
-                                                                          ({dayRec.dayKey})
-                                                                        </span>
-                                                                      </div>
-
-                                                                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                                                                        <span
-                                                                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                                                                            isAbsent
-                                                                              ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
-                                                                              : dayRec.attendance ===
-                                                                                'late'
-                                                                              ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
-                                                                              : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                                                                          }`}
-                                                                        >
-                                                                          {isAbsent
-                                                                            ? t(
-                                                                                'teacherPayouts.attendanceAbsent'
-                                                                              )
-                                                                            : dayRec.attendance ===
-                                                                              'late'
-                                                                            ? t(
-                                                                                'teacherPayouts.attendanceLate'
-                                                                              )
-                                                                            : t(
-                                                                                'paymentsView.statusPaid'
-                                                                              )}
-                                                                        </span>
-                                                                        {dayRec.paymentMethod &&
-                                                                          dayRec.paidAmount >
-                                                                            0 && (
-                                                                            <span className="text-xs text-slate-400">
-                                                                              (
-                                                                              {
-                                                                                paymentMethodLabels[
-                                                                                  dayRec
-                                                                                    .paymentMethod
-                                                                                ]
+                                                                    <div key={`${dayRec.dayKey}-${idx}`} className="bg-white dark:bg-slate-900">
+                                                                      <div className="grid grid-cols-1 gap-2 px-3.5 py-2.5 text-xs sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_88px_88px_124px] sm:items-center sm:text-sm">
+                                                                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                                                          {isAbsent ? (
+                                                                            <UserX className="h-4 w-4 text-rose-500 shrink-0" />
+                                                                          ) : (
+                                                                            <UserCheck className="h-4 w-4 text-emerald-500 shrink-0" />
+                                                                          )}
+                                                                          {canManageQuickSession(dayRec.item.session.activityId) ? (
+                                                                            <button
+                                                                              type="button"
+                                                                              onClick={() =>
+                                                                                openQuickSessionFor(
+                                                                                  dayRec.item.session.activityId,
+                                                                                  dayRec.dayKey
+                                                                                )
                                                                               }
-                                                                              )
+                                                                              title={t('teacherPayouts.manageSessionTooltip')}
+                                                                              className="inline-flex flex-wrap items-center gap-1.5 text-left rounded-md px-1.5 py-0.5 -ml-1.5 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-700 dark:hover:text-indigo-300 transition cursor-pointer"
+                                                                            >
+                                                                              <span className="font-semibold capitalize text-slate-800 dark:text-slate-100">
+                                                                                {dayRec.dayLabel}
+                                                                              </span>
+                                                                              <span className="text-xs text-slate-400">
+                                                                                ({dayRec.dayKey})
+                                                                              </span>
+                                                                              <SlidersHorizontal className="h-3 w-3 text-indigo-500 shrink-0" />
+                                                                            </button>
+                                                                          ) : (
+                                                                            <>
+                                                                              <span className="font-semibold capitalize text-slate-800 dark:text-slate-100">
+                                                                                {dayRec.dayLabel}
+                                                                              </span>
+                                                                              <span className="text-xs text-slate-400">
+                                                                                ({dayRec.dayKey})
+                                                                              </span>
+                                                                            </>
+                                                                          )}
+                                                                        </div>
+
+                                                                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                                                                          {(isAbsent || dayRec.attendance === 'late') && (
+                                                                            <span
+                                                                              className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                                                                                isAbsent
+                                                                                  ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                                                                                  : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                                                                              }`}
+                                                                            >
+                                                                              {isAbsent
+                                                                                ? t('teacherPayouts.attendanceAbsent')
+                                                                                : t('teacherPayouts.attendanceLate')}
                                                                             </span>
                                                                           )}
-                                                                        {dayRec.topic && (
-                                                                          <span className="text-xs text-slate-500 dark:text-slate-400">
-                                                                            ·{' '}
-                                                                            {t(
-                                                                              'teacherPayouts.topic',
-                                                                              {
-                                                                                topic: dayRec.topic
-                                                                              }
-                                                                            )}
+                                                                          <span
+                                                                            className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${statusMeta.badgeClass}`}
+                                                                          >
+                                                                            {statusMeta.label}
                                                                           </span>
-                                                                        )}
+                                                                          {dayRec.paymentMethod &&
+                                                                            dayRec.paidAmount >
+                                                                              0 && (
+                                                                              <span className="text-xs text-slate-400">
+                                                                                (
+                                                                                {
+                                                                                  paymentMethodLabels[
+                                                                                    dayRec
+                                                                                      .paymentMethod
+                                                                                  ]
+                                                                                }
+                                                                                )
+                                                                              </span>
+                                                                            )}
+                                                                          {dayRec.topic && (
+                                                                            <span className="text-xs text-slate-500 dark:text-slate-400">
+                                                                              ·{' '}
+                                                                              {t(
+                                                                                'teacherPayouts.topic',
+                                                                                {
+                                                                                  topic: dayRec.topic
+                                                                                }
+                                                                              )}
+                                                                            </span>
+                                                                          )}
+                                                                        </div>
+
+                                                                        <div className="flex items-center justify-between sm:justify-end text-xs sm:text-sm">
+                                                                          <span className="sm:hidden text-slate-400">
+                                                                            {t(
+                                                                              'teacherPayouts.owesField'
+                                                                            )}
+                                                                            :
+                                                                          </span>
+                                                                          <strong
+                                                                            className={
+                                                                              dayRec.debtAmount >
+                                                                              0
+                                                                                ? 'text-amber-600 dark:text-amber-400'
+                                                                                : 'text-slate-500 dark:text-slate-400'
+                                                                            }
+                                                                          >
+                                                                            {formatCurrency(
+                                                                              dayRec.debtAmount,
+                                                                              currentLocale
+                                                                            )}
+                                                                          </strong>
+                                                                        </div>
+
+                                                                        <div className="flex items-center justify-between sm:justify-end text-xs sm:text-sm">
+                                                                          <span className="sm:hidden text-slate-400">
+                                                                            {t(
+                                                                              'teacherPayouts.paidField'
+                                                                            )}
+                                                                            :
+                                                                          </span>
+                                                                          <strong className="text-emerald-600 dark:text-emerald-400">
+                                                                            {formatCurrency(
+                                                                              dayRec.paidAmount,
+                                                                              currentLocale
+                                                                            )}
+                                                                          </strong>
+                                                                        </div>
+
+                                                                        <div className="flex items-center justify-end">
+                                                                          {renderPaymentActionButton(rowKey, dayRec.item, dayRec.att)}
+                                                                        </div>
                                                                       </div>
 
-                                                                      <div className="flex items-center justify-between sm:justify-end text-xs sm:text-sm">
-                                                                        <span className="sm:hidden text-slate-400">
-                                                                          {t(
-                                                                            'teacherPayouts.paidField'
-                                                                          )}
-                                                                          :
-                                                                        </span>
-                                                                        <strong className="text-emerald-600 dark:text-emerald-400">
-                                                                          {formatCurrency(
-                                                                            dayRec.paidAmount,
-                                                                            currentLocale
-                                                                          )}
-                                                                        </strong>
-                                                                      </div>
-
-                                                                      <div className="flex items-center justify-between sm:justify-end text-xs sm:text-sm">
-                                                                        <span className="sm:hidden text-slate-400">
-                                                                          {t(
-                                                                            'teacherPayouts.owesField'
-                                                                          )}
-                                                                          :
-                                                                        </span>
-                                                                        <strong
-                                                                          className={
-                                                                            dayRec.debtAmount >
-                                                                            0
-                                                                              ? 'text-amber-600 dark:text-amber-400'
-                                                                              : 'text-slate-500 dark:text-slate-400'
-                                                                          }
-                                                                        >
-                                                                          {formatCurrency(
-                                                                            dayRec.debtAmount,
-                                                                            currentLocale
-                                                                          )}
-                                                                        </strong>
-                                                                      </div>
+                                                                      {renderInlinePaymentEditor(rowKey, dayRec.item, dayRec.att)}
                                                                     </div>
                                                                   );
                                                                 })}
@@ -3779,6 +3940,13 @@ export const TeacherPayoutsView: React.FC = () => {
           </div>
         </div>
       )}
+      <QuickSessionModal
+        isOpen={Boolean(quickSessionTarget)}
+        onClose={() => setQuickSessionTarget(null)}
+        activity={quickSessionTarget?.activity || null}
+        initialDate={quickSessionTarget?.date}
+        onOpenClassControl={onOpenClassControl}
+      />
     </div>
   );
 };

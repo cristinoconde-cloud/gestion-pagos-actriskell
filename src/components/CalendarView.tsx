@@ -12,6 +12,7 @@ import { createTranslator } from '../lib/i18n';
 import {
   canStudentCancelAbsence,
   doesScheduleEntryMatchDay,
+  findSessionForActivityDate,
   formatMinutesToHHMM,
   isClassSessionClosedOrPast,
   parseScheduleTimeRange
@@ -31,10 +32,13 @@ import {
   CheckCircle2,
   AlertTriangle,
   Loader2,
+  Lock,
+  SlidersHorizontal,
   X
 } from 'lucide-react';
 import { ActivityDetailModal } from './ActivityDetailModal';
 import { ClassParticipantsTrigger } from './ClassParticipantsTrigger';
+import { QuickSessionModal } from './QuickSessionModal';
 import { getMadridDateIso, MADRID_TIMEZONE } from '../lib/date';
 import { buildWhatsappHref } from '../lib/phone';
 import { resolveActivityDefaultFee } from '../lib/billing';
@@ -42,6 +46,7 @@ import { resolveActivityDefaultFee } from '../lib/billing';
 interface CalendarViewProps {
   onOpenAddSession?: () => void;
   onNavigateToActivities?: () => void;
+  onOpenClassControl?: (activityId: string, date: string) => void;
 }
 
 const toMadridIsoDate = getMadridDateIso;
@@ -58,7 +63,8 @@ function getMondayIndex(dateObj: Date): number {
 
 export const CalendarView: React.FC<CalendarViewProps> = ({
   onOpenAddSession,
-  onNavigateToActivities
+  onNavigateToActivities,
+  onOpenClassControl
 }) => {
   const { currentRole, currentTeacherId, currentStudentId, currentUser, language } = useAuth();
   const { activities, teachers, sessions, students, studentAbsences } = useAcademyData();
@@ -70,7 +76,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   } = useModeration();
   const t = useCallback(createTranslator(language), [language]);
 
-  const currentTeacher = teachers.find(item => item.id === currentTeacherId);
+  const currentTeacher = useMemo(() => {
+    const emailNorm = (currentUser?.email || '').trim().toLowerCase();
+    return (
+      teachers.find(
+        item =>
+          (currentUser?.teacherId && item.id === currentUser.teacherId) ||
+          item.id === currentTeacherId ||
+          (emailNorm && item.email.trim().toLowerCase() === emailNorm)
+      ) || undefined
+    );
+  }, [teachers, currentUser, currentTeacherId]);
 
   const currentStudent = useMemo(() => {
     const emailNorm = (currentUser?.email || '').trim().toLowerCase();
@@ -106,6 +122,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     Record<string, 'pending_enrollment' | null>
   >({});
   const [selectedActivityForModal, setSelectedActivityForModal] = useState<Activity | null>(null);
+  const [quickSessionTarget, setQuickSessionTarget] = useState<{
+    activity: Activity;
+    date: string;
+    scheduleLabel?: string;
+  } | null>(null);
   const [absenceModalActivity, setAbsenceModalActivity] = useState<Activity | null>(null);
   const [absenceDate, setAbsenceDate] = useState<string>('');
   const [absenceReason, setAbsenceReason] = useState<string>('');
@@ -792,23 +813,54 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   currentStudent &&
                   ((existingAbsenceForDay && canCancelExistingAbsence) || !existingAbsenceForDay)
               );
+              const canManageSession = Boolean(
+                matchedActivity &&
+                  (currentRole === UserRole.Admin ||
+                    ((currentRole === UserRole.Monitor || isUnion) && isAssignedToMe))
+              );
+              const matchingSessionForEvent = matchedActivity
+                ? findSessionForActivityDate(
+                    sessions,
+                    matchedActivity.id,
+                    selectedDay.isoDate
+                  )
+                : undefined;
               const canViewParticipants = Boolean(
                 matchedActivity &&
                   ((currentStudent && (status === 'approved' || status === 'pending_withdrawal')) ||
-                    currentRole === UserRole.Admin ||
-                    ((currentRole === UserRole.Monitor || isUnion) && isAssignedToMe))
+                    canManageSession)
               );
               const showFooter = Boolean(
                 matchedActivity &&
                   ((showRequestAction &&
                     (existingAbsenceForDay || showAbsenceButton || canShowEnrollmentButton)) ||
-                    canViewParticipants)
+                    canViewParticipants ||
+                    canManageSession)
               );
 
               return (
                 <div
                   key={event.id}
-                  className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 hover:border-emerald-500/40 p-4 flex flex-col justify-between gap-3 shadow-xs transition-all"
+                  onClick={
+                    canManageSession && matchedActivity
+                      ? () =>
+                          setQuickSessionTarget({
+                            activity: matchedActivity,
+                            date: selectedDay.isoDate,
+                            scheduleLabel: `${event.startTime} - ${event.endTime}`
+                          })
+                      : undefined
+                  }
+                  title={
+                    canManageSession
+                      ? t('calendarView.manageSessionCardHint')
+                      : undefined
+                  }
+                  className={`min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-4 flex flex-col justify-between gap-3 shadow-xs transition-all ${
+                    canManageSession
+                      ? 'cursor-pointer hover:border-indigo-400 dark:hover:border-indigo-500/60 hover:bg-indigo-50/20 dark:hover:bg-indigo-950/20'
+                      : 'hover:border-emerald-500/40'
+                  }`}
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -820,6 +872,28 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       </span>
 
                       <div className="flex flex-wrap items-center gap-1.5">
+                        {canManageSession && (
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold border whitespace-nowrap ${
+                              matchingSessionForEvent?.isClosed
+                                ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30'
+                                : matchingSessionForEvent
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                                : 'bg-slate-200/70 dark:bg-slate-700/70 text-slate-700 dark:text-slate-300 border-slate-300/70 dark:border-slate-600/70'
+                            }`}
+                          >
+                            {matchingSessionForEvent?.isClosed && (
+                              <Lock className="h-2.5 w-2.5 shrink-0" />
+                            )}
+                            <span>
+                              {matchingSessionForEvent?.isClosed
+                                ? t('quickSessionModal.statusClosed')
+                                : matchingSessionForEvent
+                                ? t('quickSessionModal.statusOpen')
+                                : t('quickSessionModal.statusUnregistered')}
+                            </span>
+                          </span>
+                        )}
                         {showRequestAction && status === 'pending_withdrawal' && (
                           <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 whitespace-nowrap">
                             <Clock className="h-3 w-3 shrink-0" />
@@ -838,7 +912,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       <h4>
                         <button
                           type="button"
-                          onClick={() => setSelectedActivityForModal(matchedActivity)}
+                          onClick={e => {
+                            e.stopPropagation();
+                            setSelectedActivityForModal(matchedActivity);
+                          }}
                           title={t('studentPortal.activityDataAria', { name: event.title })}
                           aria-label={t('studentPortal.activityDataAria', { name: event.title })}
                           className="inline-flex items-start min-w-0 max-w-full text-left text-sm font-extrabold text-slate-900 dark:text-white leading-tight break-words hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline decoration-indigo-400/60 underline-offset-2 transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 rounded-sm"
@@ -934,8 +1011,28 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         </div>
                       )}
 
-                      {(showAbsenceButton || canShowEnrollmentButton || canViewParticipants) && (
-                        <div className="flex flex-wrap items-center gap-1.5">
+                      {(showAbsenceButton || canShowEnrollmentButton || canViewParticipants || canManageSession) && (
+                        <div
+                          onClick={e => e.stopPropagation()}
+                          className="flex flex-wrap items-center gap-1.5"
+                        >
+                          {canManageSession && matchedActivity && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setQuickSessionTarget({
+                                  activity: matchedActivity,
+                                  date: selectedDay.isoDate,
+                                  scheduleLabel: `${event.startTime} - ${event.endTime}`
+                                })
+                              }
+                              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/80 dark:bg-indigo-950/40 px-3 py-2 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 dark:hover:text-white transition shadow-xs whitespace-nowrap active:scale-[0.99] cursor-pointer"
+                            >
+                              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                              <span>{t('calendarView.manageSessionButton')}</span>
+                            </button>
+                          )}
+
                           {status === 'approved' && currentStudent && (
                             existingAbsenceForDay && canCancelExistingAbsence ? (
                               <button
@@ -1021,7 +1118,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                 ) || undefined
                               }
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               title={t('activitiesView.whatsappTooltip')}
                               className="inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30 p-2.5 sm:px-3 sm:py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition whitespace-nowrap shrink-0"
                             >
@@ -1149,6 +1246,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       <ActivityDetailModal
         activity={detailActivity}
         onClose={() => setSelectedActivityForModal(null)}
+      />
+      <QuickSessionModal
+        isOpen={Boolean(quickSessionTarget)}
+        onClose={() => setQuickSessionTarget(null)}
+        activity={quickSessionTarget?.activity || null}
+        initialDate={quickSessionTarget?.date}
+        initialScheduleLabel={quickSessionTarget?.scheduleLabel}
+        onOpenClassControl={onOpenClassControl}
       />
     </div>
   );

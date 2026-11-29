@@ -90,6 +90,11 @@ const MainAppContent: React.FC = () => {
 
   const [isEnrollStudentOpen, setIsEnrollStudentOpen] = useState(false);
   const [enrollActivityId, setEnrollActivityId] = useState<string | undefined>(undefined);
+  const [teacherPortalClassSelection, setTeacherPortalClassSelection] = useState<{
+    activityId: string;
+    date: string;
+    nonce: number;
+  } | null>(null);
 
   // Enrutamiento público por pathname (/ , /privacidad , /condiciones , /login)
   const normalizePath = (raw: string) => {
@@ -229,6 +234,19 @@ const MainAppContent: React.FC = () => {
       setCurrentTab(availableTabsForRole[0]);
     }
   }, [availableTabsForRole, currentTab]);
+
+  const handleOpenClassControl = useCallback(
+    (activityId: string, date: string) => {
+      if (!availableTabsForRole.includes('teacher-portal')) return;
+      setTeacherPortalClassSelection(prev => ({
+        activityId,
+        date,
+        nonce: (prev?.nonce || 0) + 1
+      }));
+      handleTabChange('teacher-portal');
+    },
+    [availableTabsForRole, handleTabChange]
+  );
 
   // Redirigir automáticamente al Portal correspondiente al iniciar sesión
   const lastAuthUserIdRef = useRef<string | null>(null);
@@ -437,6 +455,11 @@ const MainAppContent: React.FC = () => {
                   setEnrollActivityId(activityId);
                   setIsEnrollStudentOpen(true);
                 }}
+                onOpenClassControl={
+                  availableTabsForRole.includes('teacher-portal')
+                    ? handleOpenClassControl
+                    : undefined
+                }
               />
             )}
 
@@ -457,11 +480,18 @@ const MainAppContent: React.FC = () => {
                   setIsEnrollStudentOpen(true);
                 }}
                 onNavigateToProfile={() => handleTabChange('profile')}
+                initialClassSelection={teacherPortalClassSelection}
               />
             )}
 
             {currentTab === 'teacher-payouts' && availableTabsForRole.includes('teacher-payouts') && (
-              <TeacherPayoutsView />
+              <TeacherPayoutsView
+                onOpenClassControl={
+                  availableTabsForRole.includes('teacher-portal')
+                    ? handleOpenClassControl
+                    : undefined
+                }
+              />
             )}
 
             {currentTab === 'teacher-students' && availableTabsForRole.includes('teacher-students') && (
@@ -490,6 +520,11 @@ const MainAppContent: React.FC = () => {
               <CalendarView
                 onOpenAddSession={handleOpenAddSession}
                 onNavigateToActivities={() => handleTabChange('activities')}
+                onOpenClassControl={
+                  availableTabsForRole.includes('teacher-portal')
+                    ? handleOpenClassControl
+                    : undefined
+                }
               />
             )}
 

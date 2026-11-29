@@ -24,7 +24,7 @@ import {
   PaymentPaidToType,
   PaymentMethod
 } from '../types';
-import { translate } from './i18n';
+import { getStoredAppLanguage, translate } from './i18n';
 import { normalizeUserRole } from './authRole';
 import { getMadridDateIso } from './date';
 
@@ -539,13 +539,14 @@ export function mapDbHistoryToHistory(row: any): MemberStatusHistoryEntry {
 }
 
 export function mapDbPaymentToPayment(row: any, studentName = '', activityName = ''): PaymentRecord {
+  const lang = getStoredAppLanguage();
   return {
     id: row.id,
     receiptNumber: row.receipt_number,
     studentId: row.student_id,
-    studentName: row.students?.name || studentName || 'Alumno',
+    studentName: row.students?.name || studentName || translate(lang, 'appContext.fallbackStudent'),
     activityId: row.activity_id,
-    activityName: row.activities?.name || activityName || 'Actividad',
+    activityName: row.activities?.name || activityName || translate(lang, 'appContext.fallbackActivity'),
     periodMonth: row.period_month,
     amount: Number(row.amount) || 0,
     paymentDate: row.payment_date || undefined,
@@ -729,10 +730,11 @@ export function mapDbMemberAnnualFeeToFee(row: any): MemberAnnualFee {
       ? rawMethod
       : 'cash';
 
+  const lang = getStoredAppLanguage();
   return {
     id: row.id,
     profileId: row.profile_id,
-    memberName: row.member_name || 'Socio',
+    memberName: row.member_name || translate(lang, 'appContext.fallbackMember'),
     memberEmail: row.member_email || '',
     memberNumber: row.member_number || undefined,
     feeYear: Number(row.fee_year) || new Date().getFullYear(),

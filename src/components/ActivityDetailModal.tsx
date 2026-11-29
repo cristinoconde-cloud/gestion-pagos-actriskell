@@ -271,10 +271,13 @@ export const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
               {t('activitiesView.ratesLabel')}:{' '}
               <strong className="text-slate-700 dark:text-slate-300">
-                {t('activitiesView.rateSummary', {
-                  monthly: activity.defaultPriceMonthly,
-                  perClass: activity.defaultPricePerClass
-                })}
+                {activity.billingMode === 'per_class'
+                  ? t('activitiesView.ratePerClassOnly', {
+                      perClass: activity.defaultPricePerClass
+                    })
+                  : t('activitiesView.rateMonthlyOnly', {
+                      monthly: activity.defaultPriceMonthly
+                    })}
               </strong>
             </p>
           </div>

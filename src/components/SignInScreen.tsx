@@ -72,8 +72,8 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({ onSuccess, onNavigat
         if (rememberBiometrics && isBiometricsSupported && !hasBiometricsEnabled) {
           try {
             await enableBiometrics();
-          } catch (bioErr) {
-            console.log('Biometrics optional activation ignored:', bioErr);
+          } catch {
+            // Ignorar activación biométrica opcional si el usuario cancela
           }
         }
         onSuccess?.();

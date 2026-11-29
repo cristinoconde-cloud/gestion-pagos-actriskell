@@ -230,7 +230,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const recordPayment: FinanceContextType['recordPayment'] = async payment => {
     clearDbError();
-    const receiptNumber = `REC-${selectedPeriod.replace('-', '')}-${generateCryptographicRandomDigits(6)}`;
+    const targetPeriod = payment.periodMonth || selectedPeriod;
+    const receiptNumber = `REC-${targetPeriod.replace('-', '')}-${generateCryptographicRandomDigits(6)}`;
     const student = students.find(s => s.id === payment.studentId);
     const activity = activities.find(a => a.id === payment.activityId);
     const effectiveDate =

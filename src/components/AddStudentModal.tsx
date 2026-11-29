@@ -492,7 +492,11 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                           className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                         />
                         <span className="font-semibold">{act.name}</span>
-                        <span className="text-slate-400">{t('addStudentModal.pricePerMonth', { price: act.defaultPriceMonthly })}</span>
+                        <span className="text-slate-400">
+                          {act.billingMode === 'per_class'
+                            ? t('addStudentModal.pricePerClass', { price: act.defaultPricePerClass })
+                            : t('addStudentModal.pricePerMonth', { price: act.defaultPriceMonthly })}
+                        </span>
                       </label>
 
                       {isSelected && (
@@ -501,7 +505,11 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                           <div className="relative">
                             <input
                               type="number"
-                              placeholder={String(act.defaultPriceMonthly)}
+                              placeholder={String(
+                                act.billingMode === 'per_class'
+                                  ? act.defaultPricePerClass
+                                  : act.defaultPriceMonthly
+                              )}
                               value={customPrices[act.id] !== undefined ? customPrices[act.id] : ''}
                               onChange={e => {
                                 const val = e.target.value ? Number(e.target.value) : undefined;

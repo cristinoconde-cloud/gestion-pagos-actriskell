@@ -64,6 +64,7 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
   const [rawText, setRawText] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [aiFallbackNotice, setAiFallbackNotice] = useState<string | null>(null);
   const [submittedReport, setSubmittedReport] = useState<FeedbackReport | null>(null);
 
   // Check Master Toggle + Role Sub-Toggle + User Access
@@ -74,6 +75,7 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
 
   const handleOpen = () => {
     setErrorMsg(null);
+    setAiFallbackNotice(null);
     setSubmittedReport(null);
     setIsOpen(true);
   };
@@ -82,12 +84,14 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
     if (isSubmitting) return;
     setIsOpen(false);
     setErrorMsg(null);
+    setAiFallbackNotice(null);
   };
 
   const handleResetForAnother = () => {
     setRawText('');
     setSubmittedReport(null);
     setErrorMsg(null);
+    setAiFallbackNotice(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -99,6 +103,7 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
     }
 
     setErrorMsg(null);
+    setAiFallbackNotice(null);
     setIsSubmitting(true);
 
     try {
@@ -112,7 +117,7 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
       const customEndpoint = (import.meta.env.VITE_FEEDBACK_API_URL || '').trim();
       const useDirectSupabaseFirst = !customEndpoint && isStaticHostWithoutBackend();
 
-      const runDirectFallback = async () => {
+      const runDirectFallback = async (showAiFallbackNote = false) => {
         const directRes = await submitFeedbackDirectToSupabase({
           accessToken,
           rawText: trimmed,
@@ -127,12 +132,13 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
           setErrorMsg(directRes.error || t('feedbackWidget.networkError'));
           return;
         }
+        setAiFallbackNotice(showAiFallbackNote ? t('feedbackWidget.savedWithoutAiNotice') : null);
         setSubmittedReport(directRes.report);
         setRawText('');
       };
 
       if (useDirectSupabaseFirst) {
-        await runDirectFallback();
+        await runDirectFallback(false);
         return;
       }
 
@@ -159,13 +165,9 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
           }),
           signal: controller.signal
         });
-      } catch (fetchErr: any) {
-        if (fetchErr?.name === 'AbortError') {
-          setErrorMsg(t('feedbackWidget.timeoutError'));
-          return;
-        }
-        // Si no hay backend accesible (por ejemplo hosting estático), usar Supabase directo
-        await runDirectFallback();
+      } catch {
+        // Si falla la red, hace timeout o el backend no responde, intentar guardar directo en Supabase
+        await runDirectFallback(true);
         return;
       } finally {
         clearTimeout(timeoutId);
@@ -175,14 +177,15 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
       const isJson = contentType.includes('application/json');
       const payload = isJson ? await response.json().catch(() => ({})) : {};
 
-      // Hosting estático (GitHub Pages / CDN) devuelve 405, 404, 501 o HTML en lugar de JSON
+      // Hosting estático o fallo de servidor/IA (404, 405, 501, 5xx o respuesta no-JSON): guardar directo en Supabase
       if (
         response.status === 405 ||
         response.status === 404 ||
         response.status === 501 ||
+        response.status >= 500 ||
         (!isJson && !response.ok)
       ) {
-        await runDirectFallback();
+        await runDirectFallback(response.status >= 500);
         return;
       }
 
@@ -192,8 +195,18 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
       }
 
       if (!payload?.report) {
-        setErrorMsg(t('feedbackWidget.networkError'));
+        await runDirectFallback(true);
         return;
+      }
+
+      if (payload?.aiClassified === false) {
+        setAiFallbackNotice(
+          typeof payload.aiWarning === 'string' && payload.aiWarning.trim()
+            ? payload.aiWarning
+            : t('feedbackWidget.savedWithoutAiNotice')
+        );
+      } else {
+        setAiFallbackNotice(null);
       }
 
       setSubmittedReport(payload.report as FeedbackReport);
@@ -293,6 +306,12 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
                     </span>
                   </div>
                 </div>
+
+                {aiFallbackNotice && (
+                  <div className="rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-amber-50/80 dark:bg-amber-950/30 px-3.5 py-2.5 text-left text-[11px] font-medium text-amber-800 dark:text-amber-200">
+                    {aiFallbackNotice}
+                  </div>
+                )}
 
                 <div className="flex flex-col-reverse sm:flex-row items-center justify-center gap-2 pt-2">
                   <button

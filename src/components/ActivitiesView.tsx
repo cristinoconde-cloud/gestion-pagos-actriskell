@@ -33,11 +33,13 @@ import { ActivityHistoryDropdown } from './ActivityHistoryDropdown';
 import { StudentNameButton } from './ContactQuickActions';
 import { ActivityDetailModal } from './ActivityDetailModal';
 import { DropModerationModal, DropModerationTarget } from './DropModerationModal';
+import { QuickSessionModal } from './QuickSessionModal';
 
 interface ActivitiesViewProps {
   onOpenAddActivity: (activity?: Activity) => void;
   onOpenAddStudent: () => void;
   onOpenEnrollStudent?: (activityId?: string) => void;
+  onOpenClassControl?: (activityId: string, date: string) => void;
 }
 
 export type EnrollmentButtonStatus =
@@ -139,7 +141,8 @@ const EnrollmentButton: React.FC<EnrollmentButtonProps> = ({
 export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
   onOpenAddActivity,
   onOpenAddStudent,
-  onOpenEnrollStudent
+  onOpenEnrollStudent,
+  onOpenClassControl
 }) => {
   const { currentRole, currentTeacherId, currentStudentId, currentUser, language } = useAuth();
   const {
@@ -214,6 +217,10 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
   } | null>(null);
   const [pendingActivityDelete, setPendingActivityDelete] = useState<Activity | null>(null);
   const [selectedActivityForModal, setSelectedActivityForModal] = useState<Activity | null>(null);
+  const [quickSessionTarget, setQuickSessionTarget] = useState<{
+    activity: Activity;
+    scheduleLabel: string;
+  } | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
 
   const [dropModerationTarget, setDropModerationTarget] = useState<DropModerationTarget | null>(null);
@@ -533,6 +540,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
         onOpenAddActivity={(act) => onOpenAddActivity(act)}
         onOpenAddStudent={onOpenAddStudent}
         onOpenEnrollStudent={onOpenEnrollStudent}
+        onOpenClassControl={onOpenClassControl}
       />
     );
   }
@@ -785,14 +793,28 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                             {t('studentPortal.noSchedule')}
                           </span>
                         ) : (
-                          act.schedule.map((sch, i) => (
-                            <span
-                              key={i}
-                              className="inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300"
-                            >
-                              {sch}
-                            </span>
-                          ))
+                          act.schedule.map((sch, i) =>
+                            isAdmin || ((isTeacher || isUnion) && isAssignedToMe) ? (
+                              <button
+                                key={i}
+                                type="button"
+                                onClick={() =>
+                                  setQuickSessionTarget({ activity: act, scheduleLabel: sch })
+                                }
+                                title={t('quickSessionModal.scheduleChipTooltip')}
+                                className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-100 hover:text-indigo-700 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300 border border-transparent hover:border-indigo-300 dark:hover:border-indigo-700 transition cursor-pointer"
+                              >
+                                {sch}
+                              </button>
+                            ) : (
+                              <span
+                                key={i}
+                                className="inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300"
+                              >
+                                {sch}
+                              </span>
+                            )
+                          )
                         )}
                       </div>
                     </div>
@@ -825,7 +847,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                           ) || undefined
                         }
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         title={t('activitiesView.whatsappTooltip')}
                         className="inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30 p-2.5 sm:px-3 sm:py-2.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition whitespace-nowrap shrink-0"
                       >
@@ -1109,7 +1131,10 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                     </div>
 
                     {/* Desplegable de historial de sesiones agrupado por fecha */}
-                    <ActivityHistoryDropdown activity={act} />
+                    <ActivityHistoryDropdown
+                      activity={act}
+                      onOpenClassControl={onOpenClassControl}
+                    />
                   </div>
                 )}
 
@@ -1226,6 +1251,13 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
       <ActivityDetailModal
         activity={selectedActivityForModal}
         onClose={() => setSelectedActivityForModal(null)}
+      />
+      <QuickSessionModal
+        isOpen={Boolean(quickSessionTarget)}
+        onClose={() => setQuickSessionTarget(null)}
+        activity={quickSessionTarget?.activity || null}
+        initialScheduleLabel={quickSessionTarget?.scheduleLabel}
+        onOpenClassControl={onOpenClassControl}
       />
     </div>
   );

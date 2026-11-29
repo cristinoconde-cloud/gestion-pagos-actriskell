@@ -15,6 +15,7 @@ import { ProfileView } from './ProfileView';
 import { NewsCarouselSection } from './NewsCarouselSection';
 import { ActivityHistoryDropdown } from './ActivityHistoryDropdown';
 import { DropModerationModal, DropModerationTarget } from './DropModerationModal';
+import { QuickSessionModal } from './QuickSessionModal';
 import {
   Calendar,
   Users,
@@ -169,17 +170,20 @@ interface TeacherPortalViewProps {
   onOpenAddStudent?: () => void;
   onOpenEnrollStudent?: (activityId?: string) => void;
   onNavigateToProfile?: () => void;
+  initialClassSelection?: { activityId: string; date: string; nonce: number } | null;
 }
 
 interface TeacherWorkshopsSectionProps {
   onOpenAddActivity?: (activity?: Activity) => void;
   onOpenAddStudent?: () => void;
   onOpenEnrollStudent?: (activityId?: string) => void;
+  onOpenClassControl?: (activityId: string, date: string) => void;
 }
 
 export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = ({
   onOpenAddActivity,
-  onOpenEnrollStudent
+  onOpenEnrollStudent,
+  onOpenClassControl
 }) => {
   const { currentTeacherId, currentUser, currentRole, language } = useAuth();
   const { teachers, activities, students, studentAbsences, unenrollStudentFromActivity } =
@@ -224,6 +228,13 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
 
   const [dropModerationTarget, setDropModerationTarget] = useState<DropModerationTarget | null>(null);
   const [isModeratingDrop, setIsModeratingDrop] = useState(false);
+  const [quickSessionTarget, setQuickSessionTarget] = useState<{
+    activity: Activity;
+    scheduleLabel: string;
+  } | null>(null);
+  const [expandedAbsencesByActivity, setExpandedAbsencesByActivity] = useState<
+    Record<string, boolean>
+  >({});
 
   const openDropModeration = (target: DropModerationTarget) => {
     setDropModerationTarget(target);
@@ -559,13 +570,16 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {act.schedule.map((sch, i) => (
-                          <span
+                          <button
                             key={i}
-                            className="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-300"
+                            type="button"
+                            onClick={() => setQuickSessionTarget({ activity: act, scheduleLabel: sch })}
+                            title={t('activitiesView.scheduleChipTooltip')}
+                            className="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-950/50 dark:hover:text-indigo-300 border border-transparent hover:border-indigo-300 dark:hover:border-indigo-700 transition cursor-pointer touch-manipulation active:scale-95"
                           >
                             <Clock className="h-3 w-3 text-emerald-600 shrink-0" />
                             <span>{sch}</span>
-                          </span>
+                          </button>
                         ))}
                       </div>
                     </div>
@@ -594,10 +608,13 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
                         {t('activitiesView.ratesLabel')}
                       </span>
                       <div className="text-xs font-bold tabular-nums text-slate-900 dark:text-white mt-0.5">
-                        {t('activitiesView.rateSummary', {
-                          monthly: act.defaultPriceMonthly,
-                          perClass: act.defaultPricePerClass
-                        })}
+                        {act.billingMode === 'per_class'
+                          ? t('activitiesView.ratePerClassOnly', {
+                              perClass: act.defaultPricePerClass
+                            })
+                          : t('activitiesView.rateMonthlyOnly', {
+                              monthly: act.defaultPriceMonthly
+                            })}
                       </div>
                     </div>
 
@@ -788,15 +805,35 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
                   </div>
                 )}
 
-                {/* Ausencias comunicadas o pendientes de confirmación */}
-                {actPendingAbsences.length > 0 && (
+                {/* Ausencias comunicadas o pendientes de confirmación (colapsadas por defecto) */}
+                {actPendingAbsences.length > 0 && (() => {
+                  const isActAbsencesOpen = Boolean(expandedAbsencesByActivity[act.id]);
+                  return (
                   <div className="rounded-xl border border-sky-500/35 bg-sky-50/75 dark:bg-sky-950/25 p-3 space-y-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300 flex items-center gap-1.5">
-                      <CalendarX2 className="h-3.5 w-3.5" />
-                      {t('teacherPortal.workshopsSection.pendingAbsences', {
-                        count: actPendingAbsences.length
-                      })}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedAbsencesByActivity(prev => ({
+                          ...prev,
+                          [act.id]: !isActAbsencesOpen
+                        }))
+                      }
+                      aria-expanded={isActAbsencesOpen}
+                      className="w-full flex items-center justify-between gap-2 text-left rounded-lg hover:bg-sky-100/50 dark:hover:bg-sky-950/40 px-1 py-0.5 transition"
+                    >
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300 flex items-center gap-1.5">
+                        <CalendarX2 className="h-3.5 w-3.5" />
+                        {t('teacherPortal.workshopsSection.pendingAbsences', {
+                          count: actPendingAbsences.length
+                        })}
+                      </span>
+                      {isActAbsencesOpen ? (
+                        <ChevronUp className="h-3.5 w-3.5 text-sky-700 dark:text-sky-300 shrink-0" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5 text-sky-700 dark:text-sky-300 shrink-0" />
+                      )}
+                    </button>
+                    {isActAbsencesOpen && (
                     <div className="@container rounded-xl border border-sky-500/20 bg-white/95 dark:bg-slate-900/95 overflow-hidden">
                       <div className="hidden @[520px]:grid @[520px]:grid-cols-[minmax(0,1.2fr)_84px_84px_minmax(0,1.1fr)_130px] items-center gap-2 px-3 py-1.5 bg-sky-100/50 dark:bg-sky-950/40 border-b border-sky-500/20 text-[10px] font-bold uppercase tracking-wider text-sky-800/80 dark:text-sky-300/80">
                         <span>{t('common.columns.student')}</span>
@@ -896,8 +933,10 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
                         })}
                       </div>
                     </div>
+                    )}
                   </div>
-                )}
+                  );
+                })()}
 
                 {/* Alumnos del taller */}
                 <div className="space-y-1.5 pt-2">
@@ -1027,7 +1066,10 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
                 </div>
 
                 {/* Desplegable de historial de sesiones agrupado por fecha */}
-                <ActivityHistoryDropdown activity={act} />
+                <ActivityHistoryDropdown
+                  activity={act}
+                  onOpenClassControl={onOpenClassControl}
+                />
               </div>
             );
           })
@@ -1096,6 +1138,14 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
         }
         onApprove={handleApproveDrop}
       />
+
+      <QuickSessionModal
+        isOpen={Boolean(quickSessionTarget)}
+        onClose={() => setQuickSessionTarget(null)}
+        activity={quickSessionTarget?.activity || null}
+        initialScheduleLabel={quickSessionTarget?.scheduleLabel}
+        onOpenClassControl={onOpenClassControl}
+      />
     </div>
   );
 };
@@ -1106,7 +1156,8 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
   onOpenAddActivity,
   onOpenAddStudent,
   onOpenEnrollStudent,
-  onNavigateToProfile
+  onNavigateToProfile,
+  initialClassSelection
 }) => {
   const {
     currentTeacherId,
@@ -1133,6 +1184,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
     teacherSummaries,
     periodPayments,
     payments,
+    paymentsRef,
     recordClassPayment,
     updatePayment,
     deletePayment
@@ -1349,6 +1401,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
   const [portalRequestError, setPortalRequestError] = useState<string | null>(null);
   const [portalDropTarget, setPortalDropTarget] = useState<DropModerationTarget | null>(null);
   const [isPortalDropModerating, setIsPortalDropModerating] = useState(false);
+  const [isPendingAbsencesBannerOpen, setIsPendingAbsencesBannerOpen] = useState(false);
 
   // Valoración de mensajes de cuotas de alumnos
   const [showEvaluatedPaymentMessages, setShowEvaluatedPaymentMessages] = useState(false);
@@ -1496,12 +1549,17 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
 
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
   const [classActionError, setClassActionError] = useState<string | null>(null);
+  const [isCollectingAllPresent, setIsCollectingAllPresent] = useState(false);
   const [confirmingAbsenceId, setConfirmingAbsenceId] = useState<string | null>(null);
   const [isReopenModalOpen, setIsReopenModalOpen] = useState(false);
   const [reopenReasonInput, setReopenReasonInput] = useState('');
   const [reopenReasonError, setReopenReasonError] = useState<string | null>(null);
   const [isReopeningClass, setIsReopeningClass] = useState(false);
   const [isClosingClass, setIsClosingClass] = useState(false);
+  const [quickPayoutSessionTarget, setQuickPayoutSessionTarget] = useState<{
+    activity: Activity;
+    date: string;
+  } | null>(null);
 
   // Actividad seleccionada en la sesión activa
   const activeClassActivity = myActivities.find(a => a.id === selectedClassActivityId) || myActivities[0];
@@ -1540,6 +1598,26 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
   );
 
   const lastDateAutoActivityRef = useRef<string>('');
+  const appliedSelectionNonceRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!initialClassSelection || initialClassSelection.nonce === appliedSelectionNonceRef.current) {
+      return;
+    }
+    const { activityId, date, nonce } = initialClassSelection;
+    if (!myActivities.some(a => a.id === activityId)) return;
+    appliedSelectionNonceRef.current = nonce;
+    manualClassChoiceRef.current = true;
+    lastDateAutoActivityRef.current = activityId;
+    setActiveTab('class_control');
+    setSelectedClassActivityId(activityId);
+    if (date) {
+      setSessionDate(date);
+    }
+    setIsWorkshopAccordionOpen(true);
+    setIsCalendarOpen(false);
+  }, [initialClassSelection, myActivities]);
+
   useEffect(() => {
     if (!activeClassActivity?.id) return;
     if (lastDateAutoActivityRef.current !== activeClassActivity.id) {
@@ -2012,20 +2090,24 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
     setAttendanceMap(updated);
   };
 
-  const getStudentPaymentStatus = (studentId: string) => {
+  const getStudentPaymentStatus = (studentId: string, sourcePayments = payments) => {
     if (!activeClassActivity) return null;
     const isMonthly = activeClassActivity.billingMode === 'monthly';
-    const matchesPeriodOrDate = (p: (typeof periodPayments)[number]) =>
+    const targetPeriod = sessionDate.slice(0, 7) || selectedPeriod;
+    const matchesPeriodOrDate = (p: (typeof sourcePayments)[number]) =>
       p.studentId === studentId &&
       p.activityId === activeClassActivity.id &&
-      (isMonthly ? p.periodMonth === selectedPeriod : p.paymentDate?.slice(0, 10) === sessionDate);
+      (isMonthly
+        ? p.periodMonth === targetPeriod ||
+          (!p.periodMonth && p.paymentDate?.slice(0, 10) === sessionDate)
+        : p.paymentDate?.slice(0, 10) === sessionDate);
 
     const priority: PaymentStatus[] = ['paid', 'partial', 'exempt', 'overdue', 'pending', 'cancelled'];
     for (const status of priority) {
-      const hit = periodPayments.find(p => matchesPeriodOrDate(p) && p.status === status);
+      const hit = sourcePayments.find(p => matchesPeriodOrDate(p) && p.status === status);
       if (hit) return hit;
     }
-    return periodPayments.find(matchesPeriodOrDate) || null;
+    return sourcePayments.find(matchesPeriodOrDate) || null;
   };
 
   const handleConfirmDialogAction = async () => {
@@ -2113,6 +2195,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
         isPartial: effectiveIsPartial,
         paymentMethod: chosenMethod,
         date: sessionDate,
+        periodMonth: sessionDate.slice(0, 7) || selectedPeriod,
         notes: effectiveIsPartial
           ? t('teacherPortal.messages.partialPaymentNote', {
               paid: chosenAmount,
@@ -2346,6 +2429,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
             amount: targetAmount,
             status: nextStatus,
             paymentDate: dateSnapshot,
+            periodMonth: dateSnapshot.slice(0, 7) || selectedPeriod,
             paymentMethod: chosenMethod,
             notes: targetNotes
           });
@@ -2359,6 +2443,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
             status: nextStatus,
             paymentMethod: chosenMethod,
             date: dateSnapshot,
+            periodMonth: dateSnapshot.slice(0, 7) || selectedPeriod,
             notes: targetNotes
           });
           if (created) {
@@ -2485,97 +2570,178 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
     setMobilePartialError(null);
   };
 
-  const handleCollectAllPresent = () => {
-    if (!activeClassActivity || isCurrentClassClosed) return;
+  const handleCollectAllPresent = async () => {
+    if (!activeClassActivity || isCurrentClassClosed || isCollectingAllPresent) return;
     setClassActionError(null);
+    setSaveSuccessMsg(null);
     const activitySnapshot = activeClassActivity;
     const dateSnapshot = sessionDate;
+    const targetPeriodMonth = dateSnapshot.slice(0, 7) || selectedPeriod;
+    const teacherSnapshot = currentTeacher;
+    const topicSnapshot = sessionTopic.trim();
+    const durationSnapshot = sessionDuration;
+    const rosterSnapshot = enrolledStudentsInClass.map(st => ({ id: st.id, name: st.name }));
 
-    enrolledStudentsInClass.forEach(student => {
+    const pendingTargets = enrolledStudentsInClass.filter(student => {
       const effectiveAttendance = attendanceMap[student.id] || 'present';
       const isPresent = effectiveAttendance === 'present' || effectiveAttendance === 'partial';
-      if (!isPresent) return;
+      if (!isPresent) return false;
 
-      const enroll = student.activities.find(a => a.activityId === activitySnapshot.id);
-      const fee = resolveEnrollmentFee(enroll, activitySnapshot);
-      const fullFee = fee > 0 ? fee : 10;
-      const chosenMethod = paymentMethodMap[student.id] || 'cash';
+      const existing =
+        getStudentPaymentStatus(student.id, paymentsRef.current) ||
+        getStudentPaymentStatus(student.id);
+      const effectiveStatus = optimisticMobilePayment[student.id] || existing?.status;
+      if (
+        effectiveStatus === 'paid' ||
+        effectiveStatus === 'exempt' ||
+        effectiveStatus === 'cancelled'
+      ) {
+        return false;
+      }
+      return true;
+    });
 
-      mobileDesiredStatusRef.current[student.id] = 'paid';
-      setOptimisticMobilePayment(prev => ({ ...prev, [student.id]: 'paid' }));
+    if (pendingTargets.length === 0) {
+      setSaveSuccessMsg(t('teacherPortal.classControl.noPendingToCollect'));
+      setTimeout(() => setSaveSuccessMsg(null), 3500);
+      return;
+    }
 
-      const prevTask = mobilePaymentQueueRef.current[student.id] || Promise.resolve();
-      const nextTask = prevTask
-        .catch(() => undefined)
-        .then(async () => {
-          const actions = paymentActionsRef.current;
-          if (mobileLatestPaymentRef.current[student.id] === undefined) {
-            const livePayment = actions.getStudentPaymentStatus(student.id);
-            mobileLatestPaymentRef.current[student.id] = livePayment
-              ? {
-                  id: livePayment.id,
-                  status: livePayment.status
+    setIsCollectingAllPresent(true);
+    let collectedCount = 0;
+    let failedCount = 0;
+
+    try {
+      const tasks = pendingTargets.map(student => {
+        const enroll = student.activities.find(a => a.activityId === activitySnapshot.id);
+        const fee = resolveEnrollmentFee(enroll, activitySnapshot);
+        const fullFee = fee > 0 ? fee : 10;
+        const chosenMethod = paymentMethodMap[student.id] || 'cash';
+        const effectiveAttendance = attendanceMap[student.id] || 'present';
+
+        mobileDesiredStatusRef.current[student.id] = 'paid';
+        setOptimisticMobilePayment(prev => ({ ...prev, [student.id]: 'paid' }));
+
+        const prevTask = mobilePaymentQueueRef.current[student.id] || Promise.resolve();
+        const nextTask = prevTask
+          .catch(() => undefined)
+          .then(async () => {
+            const actions = paymentActionsRef.current;
+            const livePayment = getStudentPaymentStatus(student.id, paymentsRef.current);
+            if (mobileLatestPaymentRef.current[student.id] === undefined) {
+              mobileLatestPaymentRef.current[student.id] = livePayment
+                ? {
+                    id: livePayment.id,
+                    status: livePayment.status
+                  }
+                : null;
+            }
+            const tracked = mobileLatestPaymentRef.current[student.id];
+            const trackedId = tracked?.id;
+            const currentStatus = tracked?.status;
+            let resolvedPaymentId = trackedId || '';
+
+            if (trackedId) {
+              if (currentStatus === 'exempt' || currentStatus === 'cancelled') {
+                return;
+              }
+              if (currentStatus !== 'paid') {
+                const updRes = await actions.updatePayment(trackedId, {
+                  amount: fullFee,
+                  status: 'paid',
+                  paymentDate: dateSnapshot,
+                  periodMonth: targetPeriodMonth,
+                  paymentMethod: chosenMethod,
+                  notes:
+                    currentStatus === 'partial'
+                      ? actions.t('teacherPortal.messages.completedPartialNote', {
+                          total: fullFee,
+                          activity: activitySnapshot.name
+                        })
+                      : actions.t('teacherPortal.messages.classPaymentNote', {
+                          activity: activitySnapshot.name
+                        })
+                });
+                if (!updRes.success) {
+                  failedCount += 1;
+                  return;
                 }
-              : null;
-          }
-          const tracked = mobileLatestPaymentRef.current[student.id];
-          const trackedId = tracked?.id;
-          const currentStatus = tracked?.status;
-
-          if (trackedId) {
-            if (currentStatus !== 'paid') {
-              await actions.updatePayment(trackedId, {
+              }
+              mobileLatestPaymentRef.current[student.id] = { id: trackedId, status: 'paid' };
+              collectedCount += 1;
+            } else {
+              const created = await actions.recordClassPayment({
+                studentId: student.id,
+                activityId: activitySnapshot.id,
                 amount: fullFee,
+                isPartial: false,
                 status: 'paid',
-                paymentDate: dateSnapshot,
                 paymentMethod: chosenMethod,
-                notes:
-                  currentStatus === 'partial'
-                    ? actions.t('teacherPortal.messages.completedPartialNote', {
-                        total: fullFee,
-                        activity: activitySnapshot.name
-                      })
-                    : actions.t('teacherPortal.messages.classPaymentNote', {
-                        activity: activitySnapshot.name
-                      })
+                date: dateSnapshot,
+                periodMonth: targetPeriodMonth,
+                notes: actions.t('teacherPortal.messages.classPaymentNote', {
+                  activity: activitySnapshot.name
+                })
+              });
+              if (created) {
+                mobileLatestPaymentRef.current[student.id] = { id: created.id, status: 'paid' };
+                resolvedPaymentId = created.id;
+                collectedCount += 1;
+              } else {
+                failedCount += 1;
+                delete mobileDesiredStatusRef.current[student.id];
+                delete mobileLatestPaymentRef.current[student.id];
+                return;
+              }
+            }
+
+            if (teacherSnapshot?.id && resolvedPaymentId) {
+              await upsertSessionAttendance({
+                activityId: activitySnapshot.id,
+                teacherId: teacherSnapshot.id,
+                date: dateSnapshot,
+                studentId: student.id,
+                studentName: student.name,
+                attendance: effectiveAttendance,
+                durationMinutes: durationSnapshot,
+                topic: topicSnapshot,
+                paid: true,
+                paidAmount: fullFee,
+                paymentMethod: chosenMethod,
+                paymentId: resolvedPaymentId,
+                enrolledStudents: rosterSnapshot
               });
             }
-            mobileLatestPaymentRef.current[student.id] = { id: trackedId, status: 'paid' };
-          } else {
-            const created = await actions.recordClassPayment({
-              studentId: student.id,
-              activityId: activitySnapshot.id,
-              amount: fullFee,
-              isPartial: false,
-              paymentMethod: chosenMethod,
-              date: dateSnapshot,
-              notes: actions.t('teacherPortal.messages.classPaymentNote', {
-                activity: activitySnapshot.name
-              })
-            });
-            if (created) {
-              mobileLatestPaymentRef.current[student.id] = { id: created.id, status: 'paid' };
-            } else {
+          })
+          .finally(() => {
+            if (mobilePaymentQueueRef.current[student.id] === nextTask) {
               delete mobileDesiredStatusRef.current[student.id];
               delete mobileLatestPaymentRef.current[student.id];
-              setClassActionError(actions.t('teacherPortal.messages.paymentSaveError'));
+              setOptimisticMobilePayment(prev => {
+                const copy = { ...prev };
+                delete copy[student.id];
+                return copy;
+              });
             }
-          }
-        })
-        .finally(() => {
-          if (mobilePaymentQueueRef.current[student.id] === nextTask) {
-            delete mobileDesiredStatusRef.current[student.id];
-            delete mobileLatestPaymentRef.current[student.id];
-            setOptimisticMobilePayment(prev => {
-              const copy = { ...prev };
-              delete copy[student.id];
-              return copy;
-            });
-          }
-        });
+          });
 
-      mobilePaymentQueueRef.current[student.id] = nextTask;
-    });
+        mobilePaymentQueueRef.current[student.id] = nextTask;
+        return nextTask;
+      });
+
+      await Promise.all(tasks);
+
+      if (failedCount > 0) {
+        setClassActionError(t('teacherPortal.messages.paymentSaveError'));
+      } else if (collectedCount > 0) {
+        setSaveSuccessMsg(
+          t('teacherPortal.classControl.collectedAllSuccess', { count: collectedCount })
+        );
+        setTimeout(() => setSaveSuccessMsg(null), 4000);
+      }
+    } finally {
+      setIsCollectingAllPresent(false);
+    }
   };
 
   const handleSaveClassSession = async (e: React.FormEvent) => {
@@ -3069,10 +3235,15 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
         </div>
       )}
 
-      {/* Banner de solicitudes de ausencia pendientes de confirmación (clases cerradas o pasadas) */}
+      {/* Banner de solicitudes de ausencia pendientes de confirmación (colapsado por defecto) */}
       {myPendingAbsenceRequests.length > 0 && (
         <div className="rounded-2xl border border-sky-500/35 bg-sky-50/80 dark:bg-sky-950/25 p-4 shadow-xs space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setIsPendingAbsencesBannerOpen(prev => !prev)}
+            aria-expanded={isPendingAbsencesBannerOpen}
+            className="w-full flex items-center justify-between gap-2 text-left rounded-lg hover:bg-sky-100/50 dark:hover:bg-sky-950/40 px-1 py-0.5 transition"
+          >
             <span className="text-xs font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
               <CalendarX2 className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
               <span>
@@ -3081,7 +3252,14 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                 })}
               </span>
             </span>
-          </div>
+            {isPendingAbsencesBannerOpen ? (
+              <ChevronUp className="h-4 w-4 text-sky-700 dark:text-sky-300 shrink-0" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-sky-700 dark:text-sky-300 shrink-0" />
+            )}
+          </button>
+          {isPendingAbsencesBannerOpen && (
+          <>
           {portalRequestError && myPendingRequests.length === 0 && myPendingDropRequests.length === 0 && (
             <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">{portalRequestError}</p>
           )}
@@ -3185,6 +3363,8 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
               })}
             </div>
           </div>
+          </>
+          )}
         </div>
       )}
 
@@ -3976,6 +4156,39 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                             </span>
                           )}
                         </div>
+
+                        {enrolledStudentsInClass.length > 0 && (
+                          <div className="hidden sm:flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              disabled={isCurrentClassClosed || isCollectingAllPresent}
+                              onClick={markAllPresent}
+                              title={t('teacherPortal.classControl.markAllPresentTitle')}
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition disabled:opacity-45 disabled:cursor-not-allowed"
+                            >
+                              <UserCheck className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+                              <span>{t('teacherPortal.classControl.markAllPresentButton')}</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isCurrentClassClosed || isCollectingAllPresent}
+                              onClick={() => void handleCollectAllPresent()}
+                              title={t('teacherPortal.classControl.collectAllPresentTitle')}
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-xs transition disabled:opacity-45 disabled:cursor-not-allowed"
+                            >
+                              {isCollectingAllPresent ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                              ) : (
+                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                              )}
+                              <span>
+                                {isCollectingAllPresent
+                                  ? t('teacherPortal.classControl.collectingAllPresent')
+                                  : t('teacherPortal.classControl.collectAllPresentButton')}
+                              </span>
+                            </button>
+                          </div>
+                        )}
                       </div>
 
                       {isCurrentClassClosed && matchingClassSession && (() => {
@@ -4103,13 +4316,17 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                                 </button>
                                 <button
                                   type="button"
-                                  disabled={isCurrentClassClosed}
-                                  onClick={handleCollectAllPresent}
+                                  disabled={isCurrentClassClosed || isCollectingAllPresent}
+                                  onClick={() => void handleCollectAllPresent()}
                                   title={t('teacherPortal.classControl.collectAllPresentTitle')}
                                   aria-label={t('teacherPortal.classControl.collectAllPresentTitle')}
                                   className="h-7 w-[44px] rounded-lg border border-emerald-600 bg-emerald-600 px-0.5 text-[9px] font-extrabold uppercase tracking-tighter leading-none text-white hover:bg-emerald-700 active:scale-95 transition shadow-xs flex items-center justify-center touch-manipulation disabled:opacity-45 disabled:cursor-not-allowed"
                                 >
-                                  {t('teacherPortal.classControl.collectAllPresentShort')}
+                                  {isCollectingAllPresent ? (
+                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                  ) : (
+                                    t('teacherPortal.classControl.collectAllPresentShort')
+                                  )}
                                 </button>
                               </div>
                             </div>
@@ -4779,6 +4996,17 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
           onOpenAddActivity={onOpenAddActivity}
           onOpenAddStudent={onOpenAddStudent}
           onOpenEnrollStudent={onOpenEnrollStudent}
+          onOpenClassControl={(activityId, date) => {
+            manualClassChoiceRef.current = true;
+            lastDateAutoActivityRef.current = activityId;
+            setSelectedClassActivityId(activityId);
+            if (date) {
+              setSessionDate(date);
+            }
+            setIsWorkshopAccordionOpen(true);
+            setIsCalendarOpen(false);
+            setActiveTab('class_control');
+          }}
         />
       )}
 
@@ -4880,9 +5108,23 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                         | 'teacherPortal.classControl.closedBy.administrador'
                     );
                     return (
-                      <div
+                      <button
                         key={ses.id}
-                        className="px-3.5 py-2.5 grid grid-cols-1 @[720px]:grid-cols-[96px_minmax(0,1.2fr)_minmax(0,1.3fr)_82px_96px_165px] items-start @[720px]:items-center gap-1.5 @[720px]:gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition"
+                        type="button"
+                        disabled={!act}
+                        onClick={() => {
+                          if (!act) return;
+                          setQuickPayoutSessionTarget({
+                            activity: act,
+                            date: (ses.date || '').slice(0, 10)
+                          });
+                        }}
+                        title={act ? t('teacherPayouts.manageSessionTooltip') : undefined}
+                        className={`w-full text-left px-3.5 py-2.5 grid grid-cols-1 @[720px]:grid-cols-[96px_minmax(0,1.2fr)_minmax(0,1.3fr)_82px_96px_165px] items-start @[720px]:items-center gap-1.5 @[720px]:gap-3 transition ${
+                          act
+                            ? 'cursor-pointer hover:bg-indigo-50/40 dark:hover:bg-indigo-950/25'
+                            : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/30'
+                        }`}
                       >
                         <div className="flex items-center justify-between gap-2 @[720px]:contents">
                           <span className="font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
@@ -4903,7 +5145,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                             {t('teacherPortal.payoutTab.attendeesCount', { count: ses.attendeesCount })}
                           </span>
                         </div>
-                        <div className="flex items-center @[720px]:justify-end">
+                        <div className="flex items-center @[720px]:justify-end gap-1.5">
                           {ses.isClosed ? (
                             <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 border border-amber-500/25 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300 whitespace-nowrap">
                               <Lock className="h-2.5 w-2.5 shrink-0" />
@@ -4914,8 +5156,11 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                               {t('studentPortal.historyPanel.sessionOpenLabel')}
                             </span>
                           )}
+                          {act && (
+                            <SlidersHorizontal className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+                          )}
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
               </div>
@@ -5585,6 +5830,23 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
           </div>
         );
       })()}
+      <QuickSessionModal
+        isOpen={Boolean(quickPayoutSessionTarget)}
+        onClose={() => setQuickPayoutSessionTarget(null)}
+        activity={quickPayoutSessionTarget?.activity || null}
+        initialDate={quickPayoutSessionTarget?.date}
+        onOpenClassControl={(activityId, date) => {
+          manualClassChoiceRef.current = true;
+          lastDateAutoActivityRef.current = activityId;
+          setSelectedClassActivityId(activityId);
+          if (date) {
+            setSessionDate(date);
+          }
+          setIsWorkshopAccordionOpen(true);
+          setIsCalendarOpen(false);
+          setActiveTab('class_control');
+        }}
+      />
     </div>
   );
 };
