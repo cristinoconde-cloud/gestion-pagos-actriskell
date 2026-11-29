@@ -104,6 +104,46 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const isStudent = currentRole === UserRole.Alumno;
   const isSocio = currentRole === UserRole.Socio;
   const isUnion = currentRole === UserRole.Hibrido;
+  const canFilterByMyClasses =
+    currentRole === UserRole.Alumno ||
+    currentRole === UserRole.Monitor ||
+    currentRole === UserRole.Hibrido;
+  const [calendarScope, setCalendarScope] = useState<'mine' | 'all'>(() =>
+    currentRole === UserRole.Alumno ||
+    currentRole === UserRole.Monitor ||
+    currentRole === UserRole.Hibrido
+      ? 'mine'
+      : 'all'
+  );
+
+  useEffect(() => {
+    setCalendarScope(canFilterByMyClasses ? 'mine' : 'all');
+  }, [canFilterByMyClasses]);
+
+  const myScopedActivityIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (
+      (currentRole === UserRole.Alumno || currentRole === UserRole.Hibrido) &&
+      currentStudent
+    ) {
+      currentStudent.activities.forEach(enr => {
+        if (enr.active !== false && enr.status !== 'inactive' && enr.status !== 'rejected') {
+          ids.add(enr.activityId);
+        }
+      });
+    }
+    if (
+      (currentRole === UserRole.Monitor || currentRole === UserRole.Hibrido) &&
+      currentTeacher
+    ) {
+      activities.forEach(act => {
+        if (act.teacherId === currentTeacher.id) {
+          ids.add(act.id);
+        }
+      });
+    }
+    return ids;
+  }, [currentRole, currentStudent, currentTeacher, activities]);
 
   const storageKey = `triskell_activity_requests_${currentUser?.id || currentStudentId || 'guest'}`;
   const [legacyRequestedIds, setLegacyRequestedIds] = useState<string[]>(() => {
@@ -415,9 +455,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       const seenActivitySlotKeys = new Set<string>();
       const seenActivityIds = new Set<string>();
 
+      const filterMine = canFilterByMyClasses && calendarScope === 'mine';
+
       // 1. Actividades locales configuradas en el centro (parser ES/GL/EN + horario por día)
       activities.forEach(act => {
         if (!act.active || act.status === 'inactive') return;
+        if (filterMine && !myScopedActivityIds.has(act.id)) return;
         const teacher = teachers.find(item => item.id === act.teacherId);
         const matchingEntries = act.schedule.filter(entry =>
           doesScheduleEntryMatchDay(entry, dayOfWeek)
@@ -461,6 +504,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         .filter(s => (s.date || '').slice(0, 10) === dayInfo.isoDate)
         .forEach(sess => {
           if (seenSessionIds.has(sess.id)) return;
+          if (filterMine) {
+            const isMyActivity = Boolean(sess.activityId && myScopedActivityIds.has(sess.activityId));
+            const isMyTaughtSession = Boolean(
+              (currentRole === UserRole.Monitor || currentRole === UserRole.Hibrido) &&
+                currentTeacher?.id &&
+                sess.teacherId === currentTeacher.id
+            );
+            if (!isMyActivity && !isMyTaughtSession) return;
+          }
           seenSessionIds.add(sess.id);
 
           // Evitar duplicado si la actividad ya está representada ese día en el calendario
@@ -521,13 +573,68 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
       return result.sort((a, b) => a.startTime.localeCompare(b.startTime));
     },
-    [activities, teachers, sessions, t]
+    [
+      activities,
+      teachers,
+      sessions,
+      t,
+      canFilterByMyClasses,
+      calendarScope,
+      myScopedActivityIds,
+      currentRole,
+      currentTeacher
+    ]
   );
 
   const eventsForSelectedDay = useMemo(
     () => getEventsForDay(selectedDay),
     [getEventsForDay, selectedDay]
   );
+
+  const nextClassJumpTarget = useMemo(() => {
+    if (eventsForSelectedDay.length > 0) return null;
+    const madridToday = getMadridTodayDate();
+    const daysSinceMonday = getMondayIndex(madridToday);
+    const locale = language === 'gl' ? 'gl-ES' : language === 'en' ? 'en-US' : 'es-ES';
+
+    for (let step = 1; step <= 21; step += 1) {
+      const offsetFromToday = selectedDay.offset + step;
+      const d = new Date(madridToday);
+      d.setDate(madridToday.getDate() + offsetFromToday);
+      const isoDate = toMadridIsoDate(d);
+      const dayOfWeekNum = d.getDay();
+
+      const candidateDay = {
+        index: 0,
+        offset: offsetFromToday,
+        dateObj: d,
+        isoDate,
+        dayOfWeekNum,
+        dayName: '',
+        sublabel: '',
+        tag: '',
+        isToday: false,
+        isWeekend: dayOfWeekNum === 0 || dayOfWeekNum === 6
+      };
+
+      if (getEventsForDay(candidateDay).length > 0) {
+        const totalDaysFromMonday = offsetFromToday + daysSinceMonday;
+        const targetWeekOffset = Math.floor(totalDaysFromMonday / 7);
+        const targetDayIndex = ((totalDaysFromMonday % 7) + 7) % 7;
+        const dateLabel = d.toLocaleDateString(locale, {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short'
+        });
+        return {
+          weekOffset: targetWeekOffset,
+          dayIndex: targetDayIndex,
+          dateLabel
+        };
+      }
+    }
+    return null;
+  }, [eventsForSelectedDay.length, selectedDay.offset, getEventsForDay, language]);
 
   return (
     <div className="space-y-3 sm:space-y-5">
@@ -546,16 +653,51 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             </p>
           </div>
 
-          {onOpenAddSession && (currentRole === UserRole.Admin || currentRole === UserRole.Monitor || currentRole === UserRole.Hibrido) && (
-            <button
-              type="button"
-              onClick={onOpenAddSession}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 text-xs font-bold transition shadow-xs active:scale-95 whitespace-nowrap self-start sm:self-auto"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{t('calendarView.addSessionButton')}</span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            {canFilterByMyClasses && (
+              <div
+                role="group"
+                aria-label={t('calendarView.scopeMine')}
+                className="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/80 p-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => setCalendarScope('mine')}
+                  aria-pressed={calendarScope === 'mine'}
+                  className={`min-h-[36px] sm:min-h-0 rounded-lg px-3 py-1.5 text-xs font-bold transition whitespace-nowrap ${
+                    calendarScope === 'mine'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {t('calendarView.scopeMine')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCalendarScope('all')}
+                  aria-pressed={calendarScope === 'all'}
+                  className={`min-h-[36px] sm:min-h-0 rounded-lg px-3 py-1.5 text-xs font-bold transition whitespace-nowrap ${
+                    calendarScope === 'all'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {t('calendarView.scopeAll')}
+                </button>
+              </div>
+            )}
+
+            {onOpenAddSession && (currentRole === UserRole.Admin || currentRole === UserRole.Monitor || currentRole === UserRole.Hibrido) && (
+              <button
+                type="button"
+                onClick={onOpenAddSession}
+                className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 text-xs font-bold transition shadow-xs active:scale-95 whitespace-nowrap"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{t('calendarView.addSessionButton')}</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Controles de navegación semanal para la tira de 7 días */}
@@ -730,22 +872,66 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         </div>
 
         {eventsForSelectedDay.length === 0 ? (
-          <div className="py-12 text-center text-xs text-slate-400 space-y-2">
+          <div className="py-10 text-center text-xs text-slate-400 space-y-2.5">
             <Info className="h-8 w-8 mx-auto text-slate-300 dark:text-slate-600" />
             <p className="font-bold text-slate-600 dark:text-slate-300 text-sm">
-              {t('calendarView.emptyTitle')}
+              {canFilterByMyClasses && calendarScope === 'mine'
+                ? t('calendarView.emptyMineTitle')
+                : t('calendarView.emptyTitle')}
             </p>
-            <p>{t('calendarView.emptySubtitle')}</p>
-            {onNavigateToActivities && (
-              <button
-                type="button"
-                onClick={onNavigateToActivities}
-                className="mt-3 inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200"
-              >
-                {t('calendarView.viewAllActivities')}
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            )}
+            <p className="max-w-md mx-auto">
+              {canFilterByMyClasses && calendarScope === 'mine'
+                ? t('calendarView.emptyMineSubtitle')
+                : t('calendarView.emptySubtitle')}
+            </p>
+            <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
+              {nextClassJumpTarget && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWeekOffset(nextClassJumpTarget.weekOffset);
+                    setSelectedDayIndex(nextClassJumpTarget.dayIndex);
+                  }}
+                  className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition active:scale-95"
+                >
+                  <CalendarIcon className="h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    {canFilterByMyClasses && calendarScope === 'mine'
+                      ? t('calendarView.jumpToNextClassDayMine', {
+                          date: nextClassJumpTarget.dateLabel
+                        })
+                      : t('calendarView.jumpToNextClassDayAll', {
+                          date: nextClassJumpTarget.dateLabel
+                        })}
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                </button>
+              )}
+              {canFilterByMyClasses && calendarScope === 'mine' && (
+                <button
+                  type="button"
+                  onClick={() => setCalendarScope('all')}
+                  className={`min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition active:scale-95 ${
+                    nextClassJumpTarget
+                      ? 'border border-emerald-500/35 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/50'
+                      : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                  }`}
+                >
+                  <span>{t('calendarView.showAllCenterClasses')}</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              )}
+              {onNavigateToActivities && (
+                <button
+                  type="button"
+                  onClick={onNavigateToActivities}
+                  className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200 transition"
+                >
+                  {t('calendarView.viewAllActivities')}
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-3.5">

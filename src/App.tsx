@@ -145,19 +145,32 @@ const MainAppContent: React.FC = () => {
     void refreshFromSupabase();
   }, [currentTab, currentPath, isAuthLoading, currentUser, refreshFromSupabase]);
 
-  // Estado para la Splash Screen (solo cuando hay sesión activa)
-  const [showSplash, setShowSplash] = useState(true);
+  // Estado para la Splash Screen (solo una vez por sesión del navegador cuando hay sesión activa)
+  const [showSplash, setShowSplash] = useState(() => {
+    try {
+      return sessionStorage.getItem('triskell_splash_shown') !== '1';
+    } catch {
+      return true;
+    }
+  });
 
   // Estado para el Comunicado Emergente condicional (app_config.popup_notification)
   const [isConditionalPopupOpen, setIsConditionalPopupOpen] = useState(false);
   const [popupMessage, setPopupMessage] = useState('');
+  const hasCheckedPopupRef = useRef(false);
 
-  // Finalizar splash screen y comprobar pop-up (memoizado para no reiniciar el temporizador de SplashScreen)
-  const handleSplashFinish = useCallback(() => {
-    setShowSplash(false);
-    // Verificar si hay comunicado activo en app_config
+  useEffect(() => {
+    if (!currentUser) {
+      hasCheckedPopupRef.current = false;
+      return;
+    }
+    if (isAuthLoading || !currentUser.access || showSplash || hasCheckedPopupRef.current) {
+      return;
+    }
     const popupCfg = appConfigs.find(c => c.config_key === 'popup_notification');
-    if (popupCfg && popupCfg.is_active && popupCfg.config_value) {
+    if (!popupCfg) return;
+    hasCheckedPopupRef.current = true;
+    if (popupCfg.is_active && popupCfg.config_value) {
       try {
         const isDismissed = sessionStorage.getItem('triskell_popup_dismissed');
         if (!isDismissed) {
@@ -169,7 +182,17 @@ const MainAppContent: React.FC = () => {
         setIsConditionalPopupOpen(true);
       }
     }
-  }, [appConfigs]);
+  }, [isAuthLoading, currentUser, showSplash, appConfigs]);
+
+  // Finalizar splash screen (memoizado para no reiniciar el temporizador de SplashScreen)
+  const handleSplashFinish = useCallback(() => {
+    try {
+      sessionStorage.setItem('triskell_splash_shown', '1');
+    } catch {
+      // ignore storage errors
+    }
+    setShowSplash(false);
+  }, []);
 
   const isStrictSocio = Boolean(
     currentUser && currentUser.role === UserRole.Socio && currentRole === UserRole.Socio

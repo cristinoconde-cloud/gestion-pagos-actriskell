@@ -3,21 +3,20 @@ import { useAuth } from '../context/AuthContext';
 import { useAcademyData } from '../context/AcademyDataContext';
 import { useFinance } from '../context/FinanceContext';
 import { useModeration } from '../context/ModerationContext';
-import { isPendingDebtStatus } from '../lib/billing';
+import { isPendingDebtStatus, isUnpaidPaymentStatus } from '../lib/billing';
 import {
   LayoutDashboard,
   CreditCard,
   GraduationCap,
   Sparkles,
   User,
-  Plus,
   BookOpen,
   Calendar,
   DollarSign,
   Users,
   IdCard
 } from 'lucide-react';
-import { getNavTexts, createTranslator } from '../lib/i18n';
+import { getNavTexts } from '../lib/i18n';
 import { isPendingApprovalProfile } from '../lib/authRole';
 import { UserRole } from '../types';
 
@@ -29,8 +28,7 @@ interface MobileBottomNavProps {
 
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   currentTab,
-  setCurrentTab,
-  onOpenRecordPayment
+  setCurrentTab
 }) => {
   const {
     currentRole,
@@ -40,10 +38,9 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     language
   } = useAuth();
   const { students, activities } = useAcademyData();
-  const { periodPayments } = useFinance();
+  const { payments, periodPayments } = useFinance();
   const { membershipWithdrawalRequests } = useModeration();
   const navT = getNavTexts(language);
-  const t = createTranslator(language);
 
   const pendingCount = periodPayments.filter(p => isPendingDebtStatus(p.status)).length;
   const pendingEnrollmentRequestsCount = students.reduce(
@@ -72,6 +69,22 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       s.activities.filter(a => a.status === 'pending_unenroll' && teacherActivityIds.has(a.activityId)).length,
     0
   );
+
+  const currentStudentForNav =
+    currentRole === UserRole.Alumno || currentRole === UserRole.Hibrido
+      ? students.find(
+          s =>
+            (currentUser?.studentId && s.id === currentUser.studentId) ||
+            s.profileId === currentUser?.id ||
+            (currentUser?.email &&
+              s.email.trim().toLowerCase() === currentUser.email.trim().toLowerCase())
+        )
+      : undefined;
+  const studentUnpaidCount = currentStudentForNav
+    ? payments.filter(
+        p => p.studentId === currentStudentForNav.id && isUnpaidPaymentStatus(p.status)
+      ).length
+    : 0;
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-40 md:hidden border-t border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg pb-[env(safe-area-inset-bottom)] shadow-lg no-print">
@@ -113,24 +126,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               }`}
             >
               <CreditCard className="h-5 w-5" />
-              <span className="text-[9.5px] mt-1 tracking-tight whitespace-nowrap">{navT.paymentsShort}</span>
+              <span className="text-[10px] mt-1 tracking-tight whitespace-nowrap">{navT.paymentsShort}</span>
               {pendingCount > 0 && (
                 <span className="absolute top-1 right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-black text-white shadow-xs">
                   {pendingCount}
                 </span>
               )}
             </button>
-            
-            {/* Botón Central Rápido "+" */}
-            {/*<div className="flex items-center justify-center px-1">
-              <button
-                onClick={onOpenRecordPayment}
-                title={t('header.mobileRecordPaymentTooltip')}
-                className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 active:scale-95 transition min-h-[48px] min-w-[48px]"
-              >
-                <Plus className="h-6 w-6" />
-              </button>
-            </div>*/}
 
             <button
               onClick={() => setCurrentTab('admin-users')}
@@ -142,7 +144,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               }`}
             >
               <Users className="h-5 w-5" />
-              <span className="text-[9.5px] mt-1 tracking-tight whitespace-nowrap">{navT.usersShort}</span>
+              <span className="text-[10px] mt-1 tracking-tight whitespace-nowrap">{navT.usersShort}</span>
               {pendingValidationCount > 0 && (
                 <span className="absolute top-1 right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-black text-white shadow-xs">
                   {pendingValidationCount}
@@ -152,7 +154,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           </>
         )}
 
-        {/* ROL: MONITOR (Portal, Alumnos, Calendario, Talleres, Liquidaciones, Perfil) */}
+        {/* ROL: MONITOR (5 elementos ergonómicos: Portal, Alumnos, Agenda, Liquidación, Perfil; Talleres accesible en menú ⋮) */}
         {currentRole === UserRole.Monitor && (
           <>
             <button
@@ -164,7 +166,24 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               }`}
             >
               <GraduationCap className="h-5 w-5" />
-              <span className="text-[9px] mt-1 tracking-tight whitespace-nowrap">{navT.portal}</span>
+              <span className="text-[10px] mt-1 tracking-tight whitespace-nowrap">{navT.portal}</span>
+            </button>
+
+            <button
+              onClick={() => setCurrentTab('teacher-students')}
+              className={`relative flex flex-col items-center justify-center flex-1 py-1 transition-colors min-h-[44px] ${
+                currentTab === 'teacher-students'
+                  ? 'text-indigo-600 dark:text-indigo-400 font-bold'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <Users className="h-5 w-5" />
+              <span className="text-[10px] mt-1 tracking-tight whitespace-nowrap">{navT.students}</span>
+              {teacherPendingRequestsCount > 0 && (
+                <span className="absolute top-1 right-2 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-black text-white shadow-xs">
+                  {teacherPendingRequestsCount}
+                </span>
+              )}
             </button>
 
             <button
@@ -176,36 +195,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               }`}
             >
               <Calendar className="h-5 w-5" />
-              <span className="text-[9px] mt-1 tracking-tight whitespace-nowrap">{navT.calendarShort}</span>
-            </button>
-
-            <button
-              onClick={() => setCurrentTab('activities')}
-              className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors min-h-[44px] ${
-                currentTab === 'activities'
-                  ? 'text-indigo-600 dark:text-indigo-400 font-bold'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              <Sparkles className="h-5 w-5" />
-              <span className="text-[9px] mt-1 tracking-tight whitespace-nowrap">{navT.activitiesShort}</span>
-            </button>
-            
-            <button
-              onClick={() => setCurrentTab('teacher-students')}
-              className={`relative flex flex-col items-center justify-center flex-1 py-1 transition-colors min-h-[44px] ${
-                currentTab === 'teacher-students'
-                  ? 'text-indigo-600 dark:text-indigo-400 font-bold'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              <Users className="h-5 w-5" />
-              <span className="text-[9px] mt-1 tracking-tight whitespace-nowrap">{navT.students}</span>
-              {teacherPendingRequestsCount > 0 && (
-                <span className="absolute top-1 right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-black text-white shadow-xs">
-                  {teacherPendingRequestsCount}
-                </span>
-              )}
+              <span className="text-[10px] mt-1 tracking-tight whitespace-nowrap">{navT.calendarShort}</span>
             </button>
 
             <button
@@ -217,7 +207,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               }`}
             >
               <DollarSign className="h-5 w-5" />
-              <span className="text-[8.5px] mt-1 tracking-tighter whitespace-nowrap">{navT.payoutsShort}</span>
+              <span className="text-[10px] mt-1 tracking-tight whitespace-nowrap">{navT.payoutsShort}</span>
             </button>
           </>
         )}
@@ -227,7 +217,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           <>
             <button
               onClick={() => setCurrentTab('student-portal')}
-              className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors min-h-[44px] ${
+              className={`relative flex flex-col items-center justify-center flex-1 py-1 transition-colors min-h-[44px] ${
                 currentTab === 'student-portal'
                   ? 'text-emerald-600 dark:text-emerald-400 font-bold'
                   : 'text-slate-500 dark:text-slate-400'
@@ -235,6 +225,11 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             >
               <BookOpen className="h-5 w-5" />
               <span className="text-[10px] mt-1 tracking-tight whitespace-nowrap">{navT.portal}</span>
+              {studentUnpaidCount > 0 && (
+                <span className="absolute top-1 right-3 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-black text-white shadow-xs">
+                  {studentUnpaidCount}
+                </span>
+              )}
             </button>
 
             <button
@@ -304,7 +299,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           </>
         )}
 
-        {/* ROL: MONITOR-ALUMNO (Unión de alumno y monitor) */}
+        {/* ROL: MONITOR-ALUMNO (5 elementos ergonómicos: Monitor, Alumno, Alumnos, Agenda, Perfil; Talleres/Liquidación accesibles en menú ⋮ y pestañas internas) */}
         {currentRole === UserRole.Hibrido && (
           <>
             <button
@@ -316,7 +311,24 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               }`}
             >
               <GraduationCap className="h-5 w-5" />
-              <span className="text-[9px] mt-1 tracking-tight whitespace-nowrap">{navT.teacherShort}</span>
+              <span className="text-[10px] mt-1 tracking-tight whitespace-nowrap">{navT.teacherShort}</span>
+            </button>
+
+            <button
+              onClick={() => setCurrentTab('student-portal')}
+              className={`relative flex flex-col items-center justify-center flex-1 py-1 transition-colors min-h-[44px] ${
+                currentTab === 'student-portal'
+                  ? 'text-emerald-600 dark:text-emerald-400 font-bold'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <BookOpen className="h-5 w-5" />
+              <span className="text-[10px] mt-1 tracking-tight whitespace-nowrap">{navT.studentShort}</span>
+              {studentUnpaidCount > 0 && (
+                <span className="absolute top-1 right-2 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-black text-white shadow-xs">
+                  {studentUnpaidCount}
+                </span>
+              )}
             </button>
 
             <button
@@ -328,24 +340,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               }`}
             >
               <Users className="h-5 w-5" />
-              <span className="text-[9px] mt-1 tracking-tight whitespace-nowrap">{navT.students}</span>
+              <span className="text-[10px] mt-1 tracking-tight whitespace-nowrap">{navT.students}</span>
               {teacherPendingRequestsCount > 0 && (
-                <span className="absolute top-1 right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-black text-white shadow-xs">
+                <span className="absolute top-1 right-2 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-black text-white shadow-xs">
                   {teacherPendingRequestsCount}
                 </span>
               )}
-            </button>
-
-            <button
-              onClick={() => setCurrentTab('student-portal')}
-              className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors min-h-[44px] ${
-                currentTab === 'student-portal'
-                  ? 'text-emerald-600 dark:text-emerald-400 font-bold'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              <BookOpen className="h-5 w-5" />
-              <span className="text-[9px] mt-1 tracking-tight whitespace-nowrap">{navT.studentShort}</span>
             </button>
 
             <button
@@ -357,31 +357,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               }`}
             >
               <Calendar className="h-5 w-5" />
-              <span className="text-[9px] mt-1 tracking-tight whitespace-nowrap">{navT.calendarShort}</span>
-            </button>
-
-            <button
-              onClick={() => setCurrentTab('activities')}
-              className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors min-h-[44px] ${
-                currentTab === 'activities'
-                  ? 'text-emerald-600 dark:text-emerald-400 font-bold'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              <Sparkles className="h-5 w-5" />
-              <span className="text-[9px] mt-1 tracking-tight whitespace-nowrap">{navT.activitiesShort}</span>
-            </button>
-
-            <button
-              onClick={() => setCurrentTab('teacher-payouts')}
-              className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors min-h-[44px] ${
-                currentTab === 'teacher-payouts'
-                  ? 'text-indigo-600 dark:text-indigo-400 font-bold'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              <DollarSign className="h-5 w-5" />
-              <span className="text-[8.5px] mt-1 tracking-tighter whitespace-nowrap">{navT.payoutsShort}</span>
+              <span className="text-[10px] mt-1 tracking-tight whitespace-nowrap">{navT.calendarShort}</span>
             </button>
           </>
         )}
@@ -406,7 +382,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           ) : (
             <User className="h-5 w-5" />
           )}
-          <span className="text-[9.5px] mt-1 tracking-tight whitespace-nowrap">
+          <span className="text-[10px] mt-1 tracking-tight whitespace-nowrap">
             {navT.profile}
           </span>
         </button>

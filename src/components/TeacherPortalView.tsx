@@ -54,10 +54,12 @@ import {
   SlidersHorizontal,
   IdCard,
   MessageSquare,
-  ClipboardCheck
+  ClipboardCheck,
+  MessageCircle
 } from 'lucide-react';
 
 import { StudentNameButton } from './ContactQuickActions';
+import { buildWhatsappHref } from '../lib/phone';
 import {
   Activity,
   PaymentMethod,
@@ -71,6 +73,7 @@ import {
   findNearestUpcomingClassDate,
   formatIsoDateLocal,
   getActivitySessionDates,
+  isClassSessionPast,
   isDateInActivitySchedule,
   parseIsoDateLocal
 } from '../lib/absences';
@@ -1401,7 +1404,10 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
   const [portalRequestError, setPortalRequestError] = useState<string | null>(null);
   const [portalDropTarget, setPortalDropTarget] = useState<DropModerationTarget | null>(null);
   const [isPortalDropModerating, setIsPortalDropModerating] = useState(false);
+  const [isPendingEnrollmentsBannerOpen, setIsPendingEnrollmentsBannerOpen] = useState(false);
+  const [isPendingDropsBannerOpen, setIsPendingDropsBannerOpen] = useState(false);
   const [isPendingAbsencesBannerOpen, setIsPendingAbsencesBannerOpen] = useState(false);
+  const [isPendingPaymentMessagesBannerOpen, setIsPendingPaymentMessagesBannerOpen] = useState(false);
 
   // Valoración de mensajes de cuotas de alumnos
   const [showEvaluatedPaymentMessages, setShowEvaluatedPaymentMessages] = useState(false);
@@ -1511,6 +1517,8 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
   const [partialInputOpen, setPartialInputOpen] = useState<Record<string, boolean>>({});
   const [partialAmountMap, setPartialAmountMap] = useState<Record<string, number>>({});
   const [paymentMethodMap, setPaymentMethodMap] = useState<Record<string, PaymentMethod>>({});
+  const [defaultClassMethod, setDefaultClassMethod] = useState<'cash' | 'bizum'>('cash');
+  const [showOnlyUnpaidStudents, setShowOnlyUnpaidStudents] = useState(false);
   const [busyPaymentKeys, setBusyPaymentKeys] = useState<Record<string, boolean>>({});
 
   // Modal de confirmación para anular/desmarcar pago o quitar alumno de un taller
@@ -1556,6 +1564,8 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
   const [reopenReasonError, setReopenReasonError] = useState<string | null>(null);
   const [isReopeningClass, setIsReopeningClass] = useState(false);
   const [isClosingClass, setIsClosingClass] = useState(false);
+  const [isCloseConfirmModalOpen, setIsCloseConfirmModalOpen] = useState(false);
+  const [isUnclosedReminderOpen, setIsUnclosedReminderOpen] = useState(false);
   const [quickPayoutSessionTarget, setQuickPayoutSessionTarget] = useState<{
     activity: Activity;
     date: string;
@@ -1631,6 +1641,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
     setUnscheduledTopic('');
     setUnscheduledDuration(75);
     setUnscheduledPrefillPresent(true);
+    setShowOnlyUnpaidStudents(false);
   }, [sessionDate, activeClassActivity?.id]);
 
   useEffect(() => {
@@ -1701,6 +1712,29 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
   }, [sessions, activeClassActivity, currentTeacher?.id, sessionDate]);
 
   const isCurrentClassClosed = Boolean(matchingClassSession?.isClosed);
+  const unclosedPastSessions = useMemo(() => {
+    if (!currentTeacher?.id || myActivities.length === 0) return [];
+    const now = new Date();
+    const minDateObj = parseIsoDateLocal(todayStr) || now;
+    minDateObj.setDate(minDateObj.getDate() - 21);
+    const minDateStr = formatIsoDateLocal(minDateObj);
+
+    return sessions
+      .filter(s => {
+        if (s.isClosed || s.teacherId !== currentTeacher.id) return false;
+        const cleanDate = (s.date || '').slice(0, 10);
+        if (!cleanDate || cleanDate < minDateStr || cleanDate > todayStr) return false;
+        const act = myActivities.find(a => a.id === s.activityId);
+        if (!act) return false;
+        return isClassSessionPast(act, cleanDate, now);
+      })
+      .map(s => ({
+        session: s,
+        activity: myActivities.find(a => a.id === s.activityId)!,
+        dateStr: (s.date || '').slice(0, 10)
+      }))
+      .sort((a, b) => b.dateStr.localeCompare(a.dateStr));
+  }, [sessions, currentTeacher?.id, myActivities, todayStr]);
   const actorClassRole: 'profesor' | 'administrador' =
     currentRole === UserRole.Admin ? 'administrador' : 'profesor';
 
@@ -2110,6 +2144,68 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
     return sourcePayments.find(matchesPeriodOrDate) || null;
   };
 
+  const classSessionStats = (() => {
+    let presentCount = 0;
+    let settledCount = 0;
+    let unpaidCount = 0;
+    let unpaidPresentCount = 0;
+    let collectedAmount = 0;
+
+    for (const student of enrolledStudentsInClass) {
+      const att = attendanceMap[student.id] || 'present';
+      if (att !== 'absent') {
+        presentCount += 1;
+      }
+
+      const enrollment = student.activities.find(a => a.activityId === activeClassActivity?.id);
+      const fee = activeClassActivity ? resolveEnrollmentFee(enrollment, activeClassActivity) : 0;
+      const payment = getStudentPaymentStatus(student.id);
+      const effectiveStatus: PaymentStatus =
+        optimisticMobilePayment[student.id] || payment?.status || 'pending';
+
+      if (
+        effectiveStatus === 'paid' ||
+        effectiveStatus === 'exempt' ||
+        effectiveStatus === 'cancelled'
+      ) {
+        settledCount += 1;
+        if (effectiveStatus === 'paid') {
+          collectedAmount += payment?.status === 'paid' ? payment.amount : fee;
+        }
+      } else {
+        unpaidCount += 1;
+        if (att !== 'absent') {
+          unpaidPresentCount += 1;
+        }
+        if (effectiveStatus === 'partial') {
+          collectedAmount += optimisticMobilePartialAmount[student.id] ?? payment?.amount ?? 0;
+        }
+      }
+    }
+
+    return {
+      totalCount: enrolledStudentsInClass.length,
+      presentCount,
+      settledCount,
+      unpaidCount,
+      unpaidPresentCount,
+      collectedAmount: Math.round(collectedAmount * 100) / 100
+    };
+  })();
+
+  const visibleClassStudents = showOnlyUnpaidStudents
+    ? enrolledStudentsInClass.filter(student => {
+        const payment = getStudentPaymentStatus(student.id);
+        const effectiveStatus: PaymentStatus =
+          optimisticMobilePayment[student.id] || payment?.status || 'pending';
+        return (
+          effectiveStatus !== 'paid' &&
+          effectiveStatus !== 'exempt' &&
+          effectiveStatus !== 'cancelled'
+        );
+      })
+    : enrolledStudentsInClass;
+
   const handleConfirmDialogAction = async () => {
     if (!confirmDialog || isCurrentClassClosed) return;
     setIsConfirmBusy(true);
@@ -2184,7 +2280,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
     }
 
     const effectiveIsPartial = isPartial && (fullAmount <= 0 || chosenAmount < fullAmount);
-    const chosenMethod = paymentMethodMap[studentId] || 'cash';
+    const chosenMethod = paymentMethodMap[studentId] || defaultClassMethod;
 
     setBusyPaymentKeys(prev => ({ ...prev, [studentId]: true }));
     try {
@@ -2352,7 +2448,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
       });
     }
 
-    const chosenMethod = overrideMethod || paymentMethodMap[studentId] || 'cash';
+    const chosenMethod = overrideMethod || paymentMethodMap[studentId] || defaultClassMethod;
     if (overrideMethod) {
       setPaymentMethodMap(prev => ({ ...prev, [studentId]: overrideMethod }));
     }
@@ -2502,7 +2598,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
 
     setMobilePartialAmountInput(String(defaultAmount));
     setMobilePartialMethodInput(
-      paymentMethodMap[studentId] || existingPayment?.paymentMethod || 'cash'
+      paymentMethodMap[studentId] || existingPayment?.paymentMethod || defaultClassMethod
     );
     setMobilePartialError(null);
     setMobilePartialModal({
@@ -2570,8 +2666,8 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
     setMobilePartialError(null);
   };
 
-  const handleCollectAllPresent = async () => {
-    if (!activeClassActivity || isCurrentClassClosed || isCollectingAllPresent) return;
+  const handleCollectAllPresent = async (): Promise<boolean> => {
+    if (!activeClassActivity || isCurrentClassClosed || isCollectingAllPresent) return false;
     setClassActionError(null);
     setSaveSuccessMsg(null);
     const activitySnapshot = activeClassActivity;
@@ -2604,7 +2700,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
     if (pendingTargets.length === 0) {
       setSaveSuccessMsg(t('teacherPortal.classControl.noPendingToCollect'));
       setTimeout(() => setSaveSuccessMsg(null), 3500);
-      return;
+      return true;
     }
 
     setIsCollectingAllPresent(true);
@@ -2616,7 +2712,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
         const enroll = student.activities.find(a => a.activityId === activitySnapshot.id);
         const fee = resolveEnrollmentFee(enroll, activitySnapshot);
         const fullFee = fee > 0 ? fee : 10;
-        const chosenMethod = paymentMethodMap[student.id] || 'cash';
+        const chosenMethod = paymentMethodMap[student.id] || defaultClassMethod;
         const effectiveAttendance = attendanceMap[student.id] || 'present';
 
         mobileDesiredStatusRef.current[student.id] = 'paid';
@@ -2733,12 +2829,14 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
 
       if (failedCount > 0) {
         setClassActionError(t('teacherPortal.messages.paymentSaveError'));
+        return false;
       } else if (collectedCount > 0) {
         setSaveSuccessMsg(
           t('teacherPortal.classControl.collectedAllSuccess', { count: collectedCount })
         );
         setTimeout(() => setSaveSuccessMsg(null), 4000);
       }
+      return true;
     } finally {
       setIsCollectingAllPresent(false);
     }
@@ -2835,6 +2933,26 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
     } finally {
       setIsClosingClass(false);
     }
+  };
+
+  const onRequestCloseClass = () => {
+    if (!activeClassActivity || !currentTeacher?.id || isCurrentClassClosed || isClosingClass) return;
+    if (classSessionStats.unpaidPresentCount > 0) {
+      setIsCloseConfirmModalOpen(true);
+      return;
+    }
+    void handleCloseClass();
+  };
+
+  const handleCollectPresentAndCloseClass = async () => {
+    if (isClosingClass || isCollectingAllPresent) return;
+    const collectedOk = await handleCollectAllPresent();
+    if (!collectedOk) {
+      setIsCloseConfirmModalOpen(false);
+      return;
+    }
+    setIsCloseConfirmModalOpen(false);
+    await handleCloseClass();
   };
 
   const openReopenClassModal = () => {
@@ -3028,15 +3146,27 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
         </div>
       </div>
 
-      {/* Banner de solicitudes de inscripción pendientes en los talleres del monitor */}
+      {/* Banner de solicitudes de inscripción pendientes en los talleres del monitor (colapsado por defecto) */}
       {myPendingRequests.length > 0 && (
-        <div className="rounded-2xl border border-amber-500/35 bg-amber-50/80 dark:bg-amber-950/25 p-4 shadow-xs space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="rounded-2xl border border-amber-500/35 bg-amber-50/80 dark:bg-amber-950/25 p-3.5 sm:p-4 shadow-xs space-y-2.5">
+          <button
+            type="button"
+            onClick={() => setIsPendingEnrollmentsBannerOpen(prev => !prev)}
+            aria-expanded={isPendingEnrollmentsBannerOpen}
+            className="w-full min-h-[44px] md:min-h-0 flex items-center justify-between gap-2 text-left rounded-lg hover:bg-amber-100/50 dark:hover:bg-amber-950/40 px-1 py-1 transition"
+          >
             <span className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
               <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
               <span>{t('teacherPortal.pendingBanner.title', { count: myPendingRequests.length })}</span>
             </span>
-          </div>
+            {isPendingEnrollmentsBannerOpen ? (
+              <ChevronUp className="h-4 w-4 text-amber-700 dark:text-amber-300 shrink-0" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-amber-700 dark:text-amber-300 shrink-0" />
+            )}
+          </button>
+          {isPendingEnrollmentsBannerOpen && (
+          <>
           {portalRequestError && (
             <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">{portalRequestError}</p>
           )}
@@ -3118,18 +3248,32 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
               })}
             </div>
           </div>
+          </>
+          )}
         </div>
       )}
 
-      {/* Banner de solicitudes de baja pendientes de revisión por el monitor */}
+      {/* Banner de solicitudes de baja pendientes de revisión por el monitor (colapsado por defecto) */}
       {myPendingDropRequests.length > 0 && (
-        <div className="rounded-2xl border border-rose-500/35 bg-rose-50/80 dark:bg-rose-950/25 p-4 shadow-xs space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="rounded-2xl border border-rose-500/35 bg-rose-50/80 dark:bg-rose-950/25 p-3.5 sm:p-4 shadow-xs space-y-2.5">
+          <button
+            type="button"
+            onClick={() => setIsPendingDropsBannerOpen(prev => !prev)}
+            aria-expanded={isPendingDropsBannerOpen}
+            className="w-full min-h-[44px] md:min-h-0 flex items-center justify-between gap-2 text-left rounded-lg hover:bg-rose-100/50 dark:hover:bg-rose-950/40 px-1 py-1 transition"
+          >
             <span className="text-xs font-bold text-rose-900 dark:text-rose-200 flex items-center gap-1.5">
               <AlertTriangle className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0" />
               <span>{t('teacherPortal.pendingBanner.dropsTitle', { count: myPendingDropRequests.length })}</span>
             </span>
-          </div>
+            {isPendingDropsBannerOpen ? (
+              <ChevronUp className="h-4 w-4 text-rose-700 dark:text-rose-300 shrink-0" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-rose-700 dark:text-rose-300 shrink-0" />
+            )}
+          </button>
+          {isPendingDropsBannerOpen && (
+          <>
           {portalRequestError && myPendingRequests.length === 0 && (
             <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">{portalRequestError}</p>
           )}
@@ -3232,17 +3376,19 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
               })}
             </div>
           </div>
+          </>
+          )}
         </div>
       )}
 
       {/* Banner de solicitudes de ausencia pendientes de confirmación (colapsado por defecto) */}
       {myPendingAbsenceRequests.length > 0 && (
-        <div className="rounded-2xl border border-sky-500/35 bg-sky-50/80 dark:bg-sky-950/25 p-4 shadow-xs space-y-2.5">
+        <div className="rounded-2xl border border-sky-500/35 bg-sky-50/80 dark:bg-sky-950/25 p-3.5 sm:p-4 shadow-xs space-y-2.5">
           <button
             type="button"
             onClick={() => setIsPendingAbsencesBannerOpen(prev => !prev)}
             aria-expanded={isPendingAbsencesBannerOpen}
-            className="w-full flex items-center justify-between gap-2 text-left rounded-lg hover:bg-sky-100/50 dark:hover:bg-sky-950/40 px-1 py-0.5 transition"
+            className="w-full min-h-[44px] md:min-h-0 flex items-center justify-between gap-2 text-left rounded-lg hover:bg-sky-100/50 dark:hover:bg-sky-950/40 px-1 py-1 transition"
           >
             <span className="text-xs font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
               <CalendarX2 className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
@@ -3368,10 +3514,15 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
         </div>
       )}
 
-      {/* Banner de mensajes sobre cuotas enviados por alumnos */}
+      {/* Banner de mensajes sobre cuotas enviados por alumnos (colapsado por defecto) */}
       {myPaymentMessages.length > 0 && (
-        <div className="rounded-2xl border border-indigo-500/35 bg-indigo-50/80 dark:bg-indigo-950/25 p-4 shadow-xs space-y-2.5">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="rounded-2xl border border-indigo-500/35 bg-indigo-50/80 dark:bg-indigo-950/25 p-3.5 sm:p-4 shadow-xs space-y-2.5">
+          <button
+            type="button"
+            onClick={() => setIsPendingPaymentMessagesBannerOpen(prev => !prev)}
+            aria-expanded={isPendingPaymentMessagesBannerOpen}
+            className="w-full min-h-[44px] md:min-h-0 flex items-center justify-between gap-2 text-left rounded-lg hover:bg-indigo-100/50 dark:hover:bg-indigo-950/40 px-1 py-1 transition"
+          >
             <span className="text-xs font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
               <MessageSquare className="h-4 w-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
               <span>
@@ -3384,12 +3535,21 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                     })}
               </span>
             </span>
+            {isPendingPaymentMessagesBannerOpen ? (
+              <ChevronUp className="h-4 w-4 text-indigo-700 dark:text-indigo-300 shrink-0" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-indigo-700 dark:text-indigo-300 shrink-0" />
+            )}
+          </button>
 
-            {myEvaluatedPaymentMessages.length > 0 && (
+          {isPendingPaymentMessagesBannerOpen && (
+          <>
+          {myEvaluatedPaymentMessages.length > 0 && (
+            <div className="flex justify-end">
               <button
                 type="button"
                 onClick={() => setShowEvaluatedPaymentMessages(prev => !prev)}
-                className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:underline"
+                className="min-h-[36px] md:min-h-0 px-2 py-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:underline"
               >
                 {showEvaluatedPaymentMessages
                   ? t('teacherPortal.paymentMessagesBanner.hideEvaluated')
@@ -3397,8 +3557,8 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                       count: myEvaluatedPaymentMessages.length
                     })}
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
           {myPendingPaymentMessages.length > 0 && (
             <div className="@container rounded-xl border border-indigo-500/25 bg-white dark:bg-slate-900 overflow-hidden">
@@ -3554,6 +3714,8 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
               </div>
             </div>
           )}
+          </>
+          )}
         </div>
       )}
 
@@ -3623,7 +3785,71 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
           PESTAÑA 1: CONTROL DE ASISTENCIA Y COBROS EN CLASE (HERRAMIENTA CLAVE)
           ========================================================================= */}
       {(currentRole === UserRole.Monitor || activeTab === 'class_control') && (
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
+          {unclosedPastSessions.length > 0 && (
+            <div className="rounded-2xl border border-amber-500/35 bg-amber-50/75 dark:bg-amber-950/25 px-3.5 py-2.5 shadow-xs space-y-2">
+              <button
+                type="button"
+                onClick={() => setIsUnclosedReminderOpen(prev => !prev)}
+                aria-expanded={isUnclosedReminderOpen}
+                className="w-full min-h-[44px] md:min-h-0 flex items-center justify-between gap-2 text-left rounded-lg hover:bg-amber-100/50 dark:hover:bg-amber-950/40 px-1 py-1 transition"
+              >
+                <span className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5 min-w-0">
+                  <Lock className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span className="truncate">
+                    {unclosedPastSessions.length === 1
+                      ? t('teacherPortal.classControl.unclosedReminder.titleOne', {
+                          count: unclosedPastSessions.length
+                        })
+                      : t('teacherPortal.classControl.unclosedReminder.titleMany', {
+                          count: unclosedPastSessions.length
+                        })}
+                  </span>
+                </span>
+                {isUnclosedReminderOpen ? (
+                  <ChevronUp className="h-4 w-4 text-amber-700 dark:text-amber-300 shrink-0" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-amber-700 dark:text-amber-300 shrink-0" />
+                )}
+              </button>
+
+              {isUnclosedReminderOpen && (
+                <div className="divide-y divide-amber-500/15 rounded-xl border border-amber-500/25 bg-white dark:bg-slate-900 overflow-hidden">
+                  {unclosedPastSessions.slice(0, 6).map(item => (
+                    <div
+                      key={item.session.id}
+                      className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-900 dark:text-white truncate">
+                          {item.activity.name}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                          {item.dateStr} · {t('teacherPortal.payoutTab.attendeesCount', { count: item.session.attendeesCount })}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          manualClassChoiceRef.current = true;
+                          lastDateAutoActivityRef.current = item.activity.id;
+                          setSelectedClassActivityId(item.activity.id);
+                          setSessionDate(item.dateStr);
+                          setIsWorkshopAccordionOpen(true);
+                          setIsCalendarOpen(false);
+                          setIsUnclosedReminderOpen(false);
+                        }}
+                        className="min-h-[44px] md:min-h-[34px] inline-flex items-center justify-center rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 transition shrink-0 active:scale-95 touch-manipulation"
+                      >
+                        {t('teacherPortal.classControl.unclosedReminder.reviewButton')}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Acordeón único de Selección de Taller/Clase, Fecha y Alumnos Inscritos */}
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
             {/* Cabecera clicable del Acordeón */}
@@ -3717,13 +3943,13 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                               ? t('teacherPortal.classControl.hideWorkshopInfoTooltip')
                               : t('teacherPortal.classControl.showWorkshopInfoTooltip')
                           }
-                          className={`inline-flex items-center justify-center h-6 w-6 rounded-full transition touch-manipulation active:scale-95 ${
+                          className={`inline-flex items-center justify-center h-11 w-11 md:h-7 md:w-7 rounded-full transition touch-manipulation active:scale-95 ${
                             isWorkshopInfoOpen
                               ? 'bg-indigo-600 text-white shadow-xs'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/50 dark:hover:text-indigo-300'
                           }`}
                         >
-                          <Info className="h-3.5 w-3.5" />
+                          <Info className="h-4 w-4 md:h-3.5 md:w-3.5" />
                         </button>
                       )}
                     </div>
@@ -3737,7 +3963,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                           manualClassChoiceRef.current = true;
                           setSelectedClassActivityId(e.target.value);
                         }}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[40px]"
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[44px] md:min-h-[40px]"
                       >
                         {myActivities.map(a => (
                           <option key={a.id} value={a.id}>
@@ -3776,7 +4002,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                               setIsCalendarOpen(false);
                             }
                           }}
-                          className="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[40px] tabular-nums"
+                          className="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[44px] md:min-h-[40px] tabular-nums"
                         >
                           {!isSelectedDateInClassDropdown && (
                             <option value="__unscheduled__" disabled>
@@ -3805,7 +4031,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                           aria-expanded={isCalendarOpen}
                           aria-label={t('teacherPortal.classControl.openCalendarAria')}
                           title={t('teacherPortal.classControl.openCalendarTooltip')}
-                          className={`inline-flex h-[40px] w-[42px] shrink-0 items-center justify-center rounded-xl border transition touch-manipulation active:scale-95 ${
+                          className={`inline-flex h-[44px] w-[44px] md:h-[40px] md:w-[42px] shrink-0 items-center justify-center rounded-xl border transition touch-manipulation active:scale-95 ${
                             isCalendarOpen
                               ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
                               : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
@@ -3947,7 +4173,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                         type="button"
                         onClick={() => onOpenEnrollStudent(activeClassActivity?.id)}
                         title={t('teacherPortal.classControl.enrollInClassButton')}
-                        className="w-full min-w-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-50/50 dark:bg-emerald-950/20 px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition min-h-[40px]"
+                        className="w-full min-w-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-50/50 dark:bg-emerald-950/20 px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition min-h-[44px] md:min-h-[40px]"
                       >
                         <UserPlus className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                         <span className="truncate">{t('teacherPortal.classControl.enrollInClassButton')}</span>
@@ -4286,6 +4512,104 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                         </div>
                       )}
 
+                      {enrolledStudentsInClass.length > 0 && (
+                        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/35 p-2.5 sm:px-3.5 sm:py-2.5 space-y-2.5">
+                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                            <span className="inline-flex items-center gap-1 rounded-lg bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 tabular-nums">
+                              <UserCheck className="h-3.5 w-3.5 shrink-0" />
+                              <span>
+                                {t('teacherPortal.classControl.summaryPresent', {
+                                  present: classSessionStats.presentCount,
+                                  total: classSessionStats.totalCount
+                                })}
+                              </span>
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                              <span>
+                                {t('teacherPortal.classControl.summaryPaid', {
+                                  paid: classSessionStats.settledCount,
+                                  total: classSessionStats.totalCount
+                                })}
+                              </span>
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[11px] font-extrabold text-slate-800 dark:text-slate-100 tabular-nums">
+                              <Banknote className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                              <span>
+                                {t('teacherPortal.classControl.summaryCollected', {
+                                  amount: Number.isInteger(classSessionStats.collectedAmount)
+                                    ? classSessionStats.collectedAmount.toFixed(0)
+                                    : classSessionStats.collectedAmount.toFixed(2)
+                                })}
+                              </span>
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="inline-flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                                {t('teacherPortal.classControl.quickMethodLabel')}
+                              </span>
+                              <div className="inline-flex rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5">
+                                <button
+                                  type="button"
+                                  disabled={isCurrentClassClosed}
+                                  onClick={() => setDefaultClassMethod('cash')}
+                                  className={`min-h-[38px] md:min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition touch-manipulation disabled:opacity-50 ${
+                                    defaultClassMethod === 'cash'
+                                      ? 'bg-emerald-600 text-white shadow-2xs'
+                                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                  }`}
+                                >
+                                  {t('teacherPortal.classControl.methodCash')}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isCurrentClassClosed}
+                                  onClick={() => setDefaultClassMethod('bizum')}
+                                  className={`min-h-[38px] md:min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition touch-manipulation disabled:opacity-50 ${
+                                    defaultClassMethod === 'bizum'
+                                      ? 'bg-indigo-600 text-white shadow-2xs'
+                                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                  }`}
+                                >
+                                  {t('teacherPortal.classControl.methodBizum')}
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="inline-flex rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5">
+                              <button
+                                type="button"
+                                onClick={() => setShowOnlyUnpaidStudents(false)}
+                                className={`min-h-[38px] md:min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition touch-manipulation tabular-nums ${
+                                  !showOnlyUnpaidStudents
+                                    ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-2xs'
+                                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                }`}
+                              >
+                                {t('teacherPortal.classControl.filterAll', {
+                                  count: classSessionStats.totalCount
+                                })}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setShowOnlyUnpaidStudents(true)}
+                                className={`min-h-[38px] md:min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition touch-manipulation tabular-nums ${
+                                  showOnlyUnpaidStudents
+                                    ? 'bg-amber-600 text-white shadow-2xs'
+                                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                }`}
+                              >
+                                {t('teacherPortal.classControl.filterUnpaidOnly', {
+                                  count: classSessionStats.unpaidCount
+                                })}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
                       {/* Lista de Alumnos para Asistencia & Cobro */}
                       <div className="@container space-y-1.5 @[760px]:space-y-0 @[760px]:rounded-2xl @[760px]:border @[760px]:border-slate-200 @[760px]:dark:border-slate-800 @[760px]:bg-white @[760px]:dark:bg-slate-900 @[760px]:overflow-hidden @[760px]:shadow-xs">
                         {enrolledStudentsInClass.length === 0 ? (
@@ -4299,20 +4623,21 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                         ) : (
                           <>
                             {/* Cabecera compacta solo para móvil con acciones rápidas colectivas */}
-                            <div className="@[760px]:hidden flex items-center justify-between pl-2.5 pr-[35px] py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                              <span className="truncate">
-                                {t('teacherPortal.classControl.mobileStudentHeader', { count: enrolledStudentsInClass.length })}
+                            <div className="@[760px]:hidden flex flex-wrap items-center justify-between gap-2 px-1 py-1">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                {t('teacherPortal.classControl.mobileStudentHeader', { count: visibleClassStudents.length })}
                               </span>
-                              <div className="flex items-center gap-1 shrink-0">
+                              <div className="flex items-center gap-1.5 shrink-0">
                                 <button
                                   type="button"
                                   disabled={isCurrentClassClosed}
                                   onClick={markAllPresent}
                                   title={t('teacherPortal.classControl.markAllPresentTitle')}
                                   aria-label={t('teacherPortal.classControl.markAllPresentTitle')}
-                                  className="h-7 w-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-0.5 text-[9px] font-extrabold uppercase tracking-tighter leading-none text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 active:scale-95 transition flex items-center justify-center touch-manipulation disabled:opacity-45 disabled:cursor-not-allowed"
+                                  className="min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 active:scale-95 transition inline-flex items-center justify-center gap-1.5 touch-manipulation disabled:opacity-45 disabled:cursor-not-allowed"
                                 >
-                                  {t('teacherPortal.classControl.markAllPresentShort')}
+                                  <UserCheck className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+                                  <span>{t('teacherPortal.classControl.markAllPresentShort')}</span>
                                 </button>
                                 <button
                                   type="button"
@@ -4320,27 +4645,44 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                                   onClick={() => void handleCollectAllPresent()}
                                   title={t('teacherPortal.classControl.collectAllPresentTitle')}
                                   aria-label={t('teacherPortal.classControl.collectAllPresentTitle')}
-                                  className="h-7 w-[44px] rounded-lg border border-emerald-600 bg-emerald-600 px-0.5 text-[9px] font-extrabold uppercase tracking-tighter leading-none text-white hover:bg-emerald-700 active:scale-95 transition shadow-xs flex items-center justify-center touch-manipulation disabled:opacity-45 disabled:cursor-not-allowed"
+                                  className="min-h-[44px] rounded-xl border border-emerald-600 bg-emerald-600 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-emerald-700 active:scale-95 transition shadow-xs inline-flex items-center justify-center gap-1.5 touch-manipulation disabled:opacity-45 disabled:cursor-not-allowed"
                                 >
                                   {isCollectingAllPresent ? (
-                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
                                   ) : (
-                                    t('teacherPortal.classControl.collectAllPresentShort')
+                                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                                   )}
+                                  <span>{t('teacherPortal.classControl.collectAllPresentShort')}</span>
                                 </button>
                               </div>
                             </div>
 
-                            {/* Cabecera de columnas para escritorio/tablet */}
-                            <div className="hidden @[760px]:grid @[760px]:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)_148px_minmax(0,1.4fr)_86px] items-center gap-3 px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                              <span>{t('common.columns.student')}</span>
-                              <span>{t('common.columns.notices')}</span>
-                              <span>{t('common.columns.attendance')}</span>
-                              <span>{t('common.columns.collection')}</span>
-                              <span className="text-right">{t('common.columns.action')}</span>
-                            </div>
+                            {visibleClassStudents.length === 0 ? (
+                              <div className="rounded-2xl border border-emerald-500/25 bg-emerald-50/40 dark:bg-emerald-950/15 @[760px]:border-0 p-6 text-center space-y-2.5">
+                                <CheckCircle2 className="h-7 w-7 mx-auto text-emerald-600 dark:text-emerald-400" />
+                                <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                                  {t('teacherPortal.classControl.filterAllPaidEmpty')}
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => setShowOnlyUnpaidStudents(false)}
+                                  className="min-h-[44px] md:min-h-[36px] inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                                >
+                                  {t('teacherPortal.classControl.showAllStudentsButton')}
+                                </button>
+                              </div>
+                            ) : (
+                              <>
+                                {/* Cabecera de columnas para escritorio/tablet */}
+                                <div className="hidden @[760px]:grid @[760px]:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)_148px_minmax(0,1.4fr)_86px] items-center gap-3 px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                  <span>{t('common.columns.student')}</span>
+                                  <span>{t('common.columns.notices')}</span>
+                                  <span>{t('common.columns.attendance')}</span>
+                                  <span>{t('common.columns.collection')}</span>
+                                  <span className="text-right">{t('common.columns.action')}</span>
+                                </div>
 
-                            {enrolledStudentsInClass.map(student => {
+                                {visibleClassStudents.map(student => {
                               const enrollment = student.activities.find(a => a.activityId === activeClassActivity.id);
                               const studentFee = resolveEnrollmentFee(enrollment, activeClassActivity);
 
@@ -4366,27 +4708,39 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                               );
                               const isPartialOpen = partialInputOpen[student.id] || false;
                               const partialAmt = partialAmountMap[student.id] ?? Math.round(studentFee / 2);
-                              const selectedMethod = paymentMethodMap[student.id] || 'cash';
+                              const selectedMethod = paymentMethodMap[student.id] || defaultClassMethod;
 
                               const mobilePartialPreviewAmt =
                                 optimisticMobilePartialAmount[student.id] ?? payment?.amount;
 
                               return (
                                 <React.Fragment key={student.id}>
-                                  {/* MÓVIL / ESTRECHO (< 760px): Versión compacta con chevron ajustado */}
+                                  {/* MÓVIL / ESTRECHO (< 760px): Tarjeta ergonómica de 2 filas con etiquetas legibles y objetivos táctiles >= 44px */}
                                   {(() => {
                                     const isDetailsExpanded = Boolean(expandedMobileStudents[student.id]);
+                                    const feeText =
+                                      mobilePaymentState === 'partial' &&
+                                      mobilePartialPreviewAmt !== undefined &&
+                                      mobilePartialPreviewAmt > 0
+                                        ? ` (${Number.isInteger(mobilePartialPreviewAmt) ? mobilePartialPreviewAmt.toFixed(0) : mobilePartialPreviewAmt.toFixed(2)}€)`
+                                        : studentFee > 0 &&
+                                          (mobilePaymentState === 'pending' ||
+                                            mobilePaymentState === 'overdue' ||
+                                            mobilePaymentState === 'paid')
+                                        ? ` · ${Number.isInteger(studentFee) ? studentFee.toFixed(0) : studentFee.toFixed(2)}€`
+                                        : '';
+
                                     return (
                                       <div
-                                        className={`@[760px]:hidden rounded-xl border px-2.5 py-2 shadow-xs transition-colors ${
+                                        className={`@[760px]:hidden rounded-2xl border p-3 shadow-xs transition-colors ${
                                           isAbsent
-                                            ? 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 opacity-75'
+                                            ? 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 opacity-80'
                                             : mobilePaymentMeta.rowClass
                                         }`}
                                       >
-                                        {/* Fila superior: Nombre + iconos a la izquierda | P + PE + chevron compacto a la derecha */}
-                                        <div className="flex items-center justify-between gap-1.5">
-                                          <div className="min-w-0 flex-1 flex items-center gap-1">
+                                        {/* Fila 1: Nombre completo + avisos de ausencia/cuota + botón expandir (44x44px) */}
+                                        <div className="flex items-center justify-between gap-2">
+                                          <div className="min-w-0 flex-1 flex items-center gap-1.5">
                                             <StudentNameButton
                                               name={student.name}
                                               phone={student.phone}
@@ -4398,22 +4752,6 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                                                   : 'text-slate-900 dark:text-white'
                                               }`}
                                             />
-
-                                            {mobilePaymentState === 'partial' &&
-                                            mobilePartialPreviewAmt !== undefined &&
-                                            mobilePartialPreviewAmt > 0 ? (
-                                              <button
-                                                type="button"
-                                                disabled={isCurrentClassClosed}
-                                                onClick={() => openMobilePartialModal(student.id, student.name, studentFee)}
-                                                title={t('teacherPortal.classControl.mobilePartialModal.title')}
-                                                className="rounded-md bg-amber-500/15 hover:bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800 dark:text-amber-300 shrink-0 touch-manipulation active:scale-95 transition disabled:opacity-55 disabled:cursor-not-allowed"
-                                              >
-                                                {Number.isInteger(mobilePartialPreviewAmt)
-                                                  ? `${mobilePartialPreviewAmt.toFixed(0)}€`
-                                                  : `${mobilePartialPreviewAmt.toFixed(2)}€`}
-                                              </button>
-                                            ) : null}
 
                                             {reportedAbsence &&
                                               (reportedAbsence.status === 'approved' ? (
@@ -4427,9 +4765,9 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                                                       : t('teacherPortal.classControl.confirmedAbsenceTooltip')
                                                   }
                                                   aria-label={t('teacherPortal.classControl.confirmedAbsenceBadge')}
-                                                  className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 shrink-0"
+                                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 shrink-0"
                                                 >
-                                                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                                                  <CheckCircle2 className="h-4 w-4 shrink-0" />
                                                 </span>
                                               ) : (
                                                 <button
@@ -4453,12 +4791,12 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                                                   aria-label={t('teacherPortal.classControl.confirmReportedAbsenceAria', {
                                                     student: student.name
                                                   })}
-                                                  className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 hover:border-amber-500/55 active:scale-95 transition cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-wait"
+                                                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 hover:border-amber-500/55 active:scale-95 transition cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-wait"
                                                 >
                                                   {confirmingAbsenceId === reportedAbsence.id ? (
-                                                    <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                                                    <Loader2 className="h-4 w-4 animate-spin shrink-0" />
                                                   ) : (
-                                                    <CalendarX2 className="h-3.5 w-3.5 shrink-0" />
+                                                    <CalendarX2 className="h-4 w-4 shrink-0" />
                                                   )}
                                                 </button>
                                               ))}
@@ -4468,100 +4806,147 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                                                 type="button"
                                                 onClick={() => openEvaluatePaymentMessageModal(pendingFeeMessage)}
                                                 title={t('teacherPortal.paymentMessagesBanner.evaluateButton')}
-                                                className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/25 shrink-0"
+                                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/25 shrink-0"
                                               >
-                                                <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                                                <MessageSquare className="h-4 w-4 shrink-0" />
                                               </button>
                                             )}
                                           </div>
 
-                                          <div className="flex items-center gap-1 shrink-0">
-                                            <button
-                                              type="button"
-                                              disabled={isCurrentClassClosed}
-                                              onClick={() => toggleMobileAttendance(student.id)}
-                                              aria-label={t('teacherPortal.classControl.attendanceAria', {
-                                                student: student.name,
-                                                status: isAbsent
-                                                  ? t('teacherPortal.classControl.attendanceAbsentFull')
-                                                  : t('teacherPortal.classControl.attendancePresentFull')
-                                              })}
-                                              className={`h-9 min-w-[40px] rounded-xl text-xs font-black tracking-wide transition active:scale-90 touch-manipulation select-none flex items-center justify-center border disabled:opacity-55 disabled:cursor-not-allowed ${
-                                                isAbsent
-                                                  ? 'bg-rose-500 text-white border-rose-500 shadow-xs'
-                                                  : 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                                              }`}
-                                            >
+                                          <button
+                                            type="button"
+                                            onClick={() => toggleMobileStudentDetails(student.id)}
+                                            aria-expanded={isDetailsExpanded}
+                                            aria-label={
+                                              isDetailsExpanded
+                                                ? t('teacherPortal.classControl.accordionToggleCollapse')
+                                                : t('teacherPortal.classControl.accordionToggleExpand')
+                                            }
+                                            className="h-11 w-11 -mr-1.5 rounded-xl text-slate-400 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition active:scale-95 touch-manipulation select-none flex items-center justify-center shrink-0"
+                                          >
+                                            {isDetailsExpanded ? (
+                                              <ChevronUp className="h-4 w-4" />
+                                            ) : (
+                                              <ChevronDown className="h-4 w-4" />
+                                            )}
+                                          </button>
+                                        </div>
+
+                                        {/* Fila 2: Botones anchos de acción para el pulgar (Asistencia + Estado de cobro) */}
+                                        <div className="mt-2 grid grid-cols-2 gap-2">
+                                          <button
+                                            type="button"
+                                            disabled={isCurrentClassClosed}
+                                            onClick={() => toggleMobileAttendance(student.id)}
+                                            aria-label={t('teacherPortal.classControl.attendanceAria', {
+                                              student: student.name,
+                                              status: isAbsent
+                                                ? t('teacherPortal.classControl.attendanceAbsentFull')
+                                                : t('teacherPortal.classControl.attendancePresentFull')
+                                            })}
+                                            className={`min-h-[44px] w-full rounded-xl px-3 text-xs font-extrabold transition active:scale-[0.98] touch-manipulation select-none inline-flex items-center justify-center gap-1.5 border disabled:opacity-55 disabled:cursor-not-allowed ${
+                                              isAbsent
+                                                ? 'bg-rose-500 text-white border-rose-500 shadow-xs'
+                                                : 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                                            }`}
+                                          >
+                                            {isAbsent ? (
+                                              <X className="h-3.5 w-3.5 shrink-0" />
+                                            ) : (
+                                              <Check className="h-3.5 w-3.5 shrink-0" />
+                                            )}
+                                            <span className="truncate">
                                               {isAbsent
                                                 ? t('teacherPortal.classControl.shortAbsent')
                                                 : t('teacherPortal.classControl.shortPresent')}
-                                            </button>
+                                            </span>
+                                          </button>
 
-                                            <button
-                                              type="button"
-                                              disabled={isCurrentClassClosed}
-                                              onClick={() => handleToggleMobilePaid(student.id, student.name, studentFee)}
-                                              title={t('teacherPortal.classControl.mobileTogglePaidTitle')}
-                                              aria-label={t('teacherPortal.classControl.paymentAria', {
-                                                student: student.name,
-                                                status: mobilePaymentMeta.fullLabel
-                                              })}
-                                              className={`h-9 min-w-[44px] rounded-xl text-xs font-black tracking-wide transition active:scale-90 touch-manipulation select-none flex items-center justify-center border disabled:opacity-55 disabled:cursor-not-allowed ${mobilePaymentMeta.buttonClass}`}
-                                            >
+                                          <button
+                                            type="button"
+                                            disabled={isCurrentClassClosed}
+                                            onClick={() => handleToggleMobilePaid(student.id, student.name, studentFee)}
+                                            title={t('teacherPortal.classControl.mobileTogglePaidTitle')}
+                                            aria-label={t('teacherPortal.classControl.paymentAria', {
+                                              student: student.name,
+                                              status: mobilePaymentMeta.fullLabel
+                                            })}
+                                            className={`min-h-[44px] w-full rounded-xl px-3 text-xs font-extrabold transition active:scale-[0.98] touch-manipulation select-none inline-flex items-center justify-center border tabular-nums disabled:opacity-55 disabled:cursor-not-allowed ${mobilePaymentMeta.buttonClass}`}
+                                          >
+                                            <span className="truncate">
                                               {mobilePaymentMeta.code}
-                                            </button>
-
-                                            <button
-                                              type="button"
-                                              onClick={() => toggleMobileStudentDetails(student.id)}
-                                              aria-expanded={isDetailsExpanded}
-                                              aria-label={
-                                                isDetailsExpanded
-                                                  ? t('teacherPortal.classControl.accordionToggleCollapse')
-                                                  : t('teacherPortal.classControl.accordionToggleExpand')
-                                              }
-                                              className="h-9 w-6 -mr-1 rounded-lg text-slate-400 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition active:scale-90 touch-manipulation select-none flex items-center justify-center"
-                                            >
-                                              {isDetailsExpanded ? (
-                                                <ChevronUp className="h-3.5 w-3.5" />
-                                              ) : (
-                                                <ChevronDown className="h-3.5 w-3.5" />
-                                              )}
-                                            </button>
-                                          </div>
+                                              {feeText}
+                                            </span>
+                                          </button>
                                         </div>
 
-                                        {/* Fila inferior colapsable: Motivo de ausencia y ajustes de cobro */}
-                                        {isDetailsExpanded && (
-                                          <div className="mt-2 pt-2 border-t border-slate-200/70 dark:border-slate-800/80 flex items-center justify-between gap-1.5">
-                                            <div className="min-w-0 flex-1 text-left">
-                                              {reportedAbsence?.reason ? (
-                                                <p className="text-[10px] font-medium text-amber-700 dark:text-amber-300 italic truncate">
-                                                  {t('teacherPortal.classControl.reportedAbsenceReason', {
-                                                    reason: reportedAbsence.reason
-                                                  })}
-                                                </p>
-                                              ) : (
-                                                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                                                  {t('teacherPortal.classControl.mobileMoreOptionsTitle')}
-                                                </span>
-                                              )}
-                                            </div>
+                                        {/* Fila inferior colapsable: Motivo de ausencia, recordatorio WhatsApp y ajustes de cobro */}
+                                        {isDetailsExpanded && (() => {
+                                          const canSendFeeReminder =
+                                            (mobilePaymentState === 'pending' ||
+                                              mobilePaymentState === 'overdue' ||
+                                              mobilePaymentState === 'partial') &&
+                                            Boolean(student.phone);
+                                          const feeReminderAmount = (studentFee > 0 ? studentFee : 10).toFixed(2);
+                                          const waReminderHref = canSendFeeReminder
+                                            ? buildWhatsappHref(
+                                                student.phone,
+                                                t('teacherPortal.classControl.whatsappReminderMessage', {
+                                                  student: student.name,
+                                                  activity: activeClassActivity?.name || '',
+                                                  amount: feeReminderAmount
+                                                })
+                                              )
+                                            : null;
 
-                                            <button
-                                              type="button"
-                                              disabled={isCurrentClassClosed}
-                                              onClick={() => openMobilePartialModal(student.id, student.name, studentFee)}
-                                              title={t('teacherPortal.classControl.mobileMoreOptionsTitle')}
-                                              aria-label={t('teacherPortal.classControl.mobileMoreOptionsAria', {
-                                                student: student.name
-                                              })}
-                                              className="h-9 w-9 shrink-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition active:scale-90 touch-manipulation select-none flex items-center justify-center disabled:opacity-55 disabled:cursor-not-allowed"
-                                            >
-                                              <SlidersHorizontal className="h-4 w-4" />
-                                            </button>
-                                          </div>
-                                        )}
+                                          return (
+                                            <div className="mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-slate-800/80 flex items-center justify-between gap-2">
+                                              <div className="min-w-0 flex-1 text-left">
+                                                {reportedAbsence?.reason ? (
+                                                  <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300 italic break-words">
+                                                    {t('teacherPortal.classControl.reportedAbsenceReason', {
+                                                      reason: reportedAbsence.reason
+                                                    })}
+                                                  </p>
+                                                ) : (
+                                                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                                    {t('teacherPortal.classControl.mobileMoreOptionsTitle')}
+                                                  </span>
+                                                )}
+                                              </div>
+
+                                              <div className="flex items-center gap-1.5 shrink-0">
+                                                {waReminderHref && (
+                                                  <a
+                                                    href={waReminderHref}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    aria-label={t('teacherPortal.classControl.whatsappStudent', {
+                                                      student: student.name
+                                                    })}
+                                                    className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition active:scale-95 touch-manipulation select-none"
+                                                  >
+                                                    <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                                                    <span>{t('teacherPortal.classControl.whatsappReminderButton')}</span>
+                                                  </a>
+                                                )}
+
+                                                <button
+                                                  type="button"
+                                                  disabled={isCurrentClassClosed}
+                                                  onClick={() => openMobilePartialModal(student.id, student.name, studentFee)}
+                                                  title={t('teacherPortal.classControl.mobileMoreOptionsTitle')}
+                                                  aria-label={t('teacherPortal.classControl.mobileMoreOptionsAria', {
+                                                    student: student.name
+                                                  })}
+                                                  className="h-11 w-11 shrink-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition active:scale-95 touch-manipulation select-none flex items-center justify-center disabled:opacity-55 disabled:cursor-not-allowed"
+                                                >
+                                                  <SlidersHorizontal className="h-4 w-4" />
+                                                </button>
+                                              </div>
+                                            </div>
+                                          );
+                                        })()}
                                       </div>
                                     );
                                   })()}
@@ -4918,8 +5303,10 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                                     )}
                                   </div>
                                 </React.Fragment>
-                              );
-                            })}
+                                );
+                              })}
+                              </>
+                            )}
                           </>
                         )}
                       </div>
@@ -4939,13 +5326,13 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                               isSessionTopicDirtyRef.current = true;
                               setSessionTopic(e.target.value);
                             }}
-                            className="flex-1 min-w-[180px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[40px] shadow-xs disabled:opacity-65 disabled:cursor-not-allowed"
+                            className="flex-1 min-w-[180px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[44px] md:min-h-[40px] shadow-xs disabled:opacity-65 disabled:cursor-not-allowed"
                           />
                           <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
                             {!isCurrentClassClosed && (
                               <button
                                 type="submit"
-                                className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 shadow-xs transition min-h-[40px] shrink-0 active:scale-95 touch-manipulation"
+                                className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 shadow-xs transition min-h-[44px] md:min-h-[40px] shrink-0 active:scale-95 touch-manipulation"
                               >
                                 {t('teacherPortal.classControl.save')}
                               </button>
@@ -4954,7 +5341,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                               <button
                                 type="button"
                                 onClick={openReopenClassModal}
-                                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/30 px-3.5 py-2 text-xs font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/50 shadow-xs transition min-h-[40px] shrink-0 active:scale-95 touch-manipulation"
+                                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/30 px-3.5 py-2 text-xs font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/50 shadow-xs transition min-h-[44px] md:min-h-[40px] shrink-0 active:scale-95 touch-manipulation"
                               >
                                 <Unlock className="h-3.5 w-3.5 shrink-0" />
                                 <span>{t('teacherPortal.classControl.reopenClassButton')}</span>
@@ -4963,8 +5350,8 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                               <button
                                 type="button"
                                 disabled={isClosingClass}
-                                onClick={() => void handleCloseClass()}
-                                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 shadow-xs transition min-h-[40px] shrink-0 active:scale-95 touch-manipulation disabled:opacity-50"
+                                onClick={onRequestCloseClass}
+                                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 shadow-xs transition min-h-[44px] md:min-h-[40px] shrink-0 active:scale-95 touch-manipulation disabled:opacity-50"
                               >
                                 {isClosingClass ? (
                                   <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
@@ -5441,7 +5828,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                   setMobilePartialError(null);
                 }}
                 aria-label={t('teacherPortal.classControl.mobilePartialModal.cancel')}
-                className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 touch-manipulation active:scale-95 transition"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 touch-manipulation active:scale-95 transition shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -5451,7 +5838,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
               <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 {t('teacherPortal.classControl.mobilePartialModal.quickSwitchLabel')}
               </span>
-              <div className="grid grid-cols-5 gap-1.5">
+              <div className="flex flex-wrap gap-1.5">
                 {(['pending', 'paid', 'overdue', 'exempt', 'cancelled'] as PaymentStatus[]).map(st => {
                   const meta = getMobilePaymentMeta(st);
                   const isActive = mobilePartialModal.currentStatus === st;
@@ -5472,7 +5859,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                         setMobilePartialError(null);
                       }}
                       title={meta.fullLabel}
-                      className={`min-h-[40px] px-2 rounded-xl text-xs font-black border transition touch-manipulation active:scale-95 disabled:opacity-50 ${
+                      className={`flex-1 min-w-[calc(33%-0.25rem)] min-h-[44px] px-2.5 rounded-xl text-xs font-extrabold border transition touch-manipulation active:scale-95 disabled:opacity-50 ${
                         meta.buttonClass
                       } ${
                         isActive
@@ -5688,7 +6075,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                   type="button"
                   disabled={isEvaluatingPaymentMsg}
                   onClick={() => setEvaluatingPaymentMessage(null)}
-                  className="rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 md:p-1.5 inline-flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -5833,6 +6220,95 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
           </div>
         );
       })()}
+      {isCloseConfirmModalOpen && activeClassActivity && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => !isClosingClass && !isCollectingAllPresent && setIsCloseConfirmModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 p-0 sm:p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0">
+                  <AlertTriangle className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                    {t('teacherPortal.classControl.closeConfirmModal.title')}
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                    {t('teacherPortal.classControl.closeConfirmModal.subtitle', {
+                      activity: activeClassActivity.name,
+                      date: sessionDate
+                    })}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isClosingClass || isCollectingAllPresent}
+                onClick={() => setIsCloseConfirmModalOpen(false)}
+                className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 md:p-1.5 inline-flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-amber-500/30 bg-amber-50/70 dark:bg-amber-950/25 px-3.5 py-2.5 text-xs font-semibold text-amber-900 dark:text-amber-200 tabular-nums">
+              {t('teacherPortal.classControl.closeConfirmModal.unpaidPresentSummary', {
+                present: classSessionStats.presentCount,
+                total: classSessionStats.totalCount,
+                unpaid: classSessionStats.unpaidPresentCount
+              })}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={isClosingClass || isCollectingAllPresent}
+                onClick={() => void handleCollectPresentAndCloseClass()}
+                className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs active:scale-[0.99] touch-manipulation disabled:opacity-50"
+              >
+                {(isCollectingAllPresent || isClosingClass) && (
+                  <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                )}
+                <span>
+                  {t('teacherPortal.classControl.closeConfirmModal.collectAndClose', {
+                    count: classSessionStats.unpaidPresentCount
+                  })}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={isClosingClass || isCollectingAllPresent}
+                onClick={() => {
+                  setIsCloseConfirmModalOpen(false);
+                  void handleCloseClass();
+                }}
+                className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition active:scale-[0.99] touch-manipulation disabled:opacity-50"
+              >
+                <Lock className="h-3.5 w-3.5 shrink-0" />
+                <span>{t('teacherPortal.classControl.closeConfirmModal.closeAnyway')}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={isClosingClass || isCollectingAllPresent}
+                onClick={() => setIsCloseConfirmModalOpen(false)}
+                className="min-h-[44px] w-full inline-flex items-center justify-center rounded-xl px-4 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition touch-manipulation"
+              >
+                {t('teacherPortal.classControl.closeConfirmModal.cancel')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <QuickSessionModal
         isOpen={Boolean(quickPayoutSessionTarget)}
         onClose={() => setQuickPayoutSessionTarget(null)}
