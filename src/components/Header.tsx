@@ -167,7 +167,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
       <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between gap-2 sm:gap-4">
+        <div className="flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-4">
           
           {/* 1. Logo & Marca Triskell */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -202,24 +202,28 @@ export const Header: React.FC<HeaderProps> = ({
             } items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-0.5 sm:p-1 shadow-xs shrink-0`}
           >
             <button
+              type="button"
               onClick={goToPrevPeriod}
               title={t('header.prevMonth')}
-              className="rounded-lg p-1 text-slate-500 hover:bg-white dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition"
+              aria-label={t('header.prevMonth')}
+              className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-white dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition touch-manipulation"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
 
             <div className="flex items-center gap-1 px-1.5 sm:px-2">
               <Calendar className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap text-center">
+              <span className="text-xs font-bold tabular-nums text-slate-800 dark:text-slate-200 whitespace-nowrap text-center">
                 {formatPeriodName(selectedPeriod)}
               </span>
             </div>
 
             <button
+              type="button"
               onClick={goToNextPeriod}
               title={t('header.nextMonth')}
-              className="rounded-lg p-1 text-slate-500 hover:bg-white dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition"
+              aria-label={t('header.nextMonth')}
+              className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-white dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition touch-manipulation"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -241,52 +245,52 @@ export const Header: React.FC<HeaderProps> = ({
                 {showNewMenu && (
                   <div
                     onMouseLeave={() => setShowNewMenu(false)}
-                    className="absolute right-0 mt-2 w-52 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1.5 shadow-xl z-50 text-xs"
+                    className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1.5 shadow-xl z-50 text-xs"
                   >
                     <button
                       onClick={() => { setShowNewMenu(false); onOpenRecordPayment(); }}
-                      className="w-full text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 hover:text-emerald-700 flex items-center gap-2"
+                      className="w-full text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 hover:text-emerald-700 flex items-center gap-2.5"
                     >
-                      <span>💳</span>
+                      <CreditCard className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span className="font-medium">{t('header.menuRecordPayment')}</span>
                     </button>
                     {currentRole === UserRole.Admin && (
                       <button
                         onClick={() => { setShowNewMenu(false); onOpenAddStudent(); }}
-                        className="w-full text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 hover:text-emerald-700 flex items-center gap-2"
+                        className="w-full text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 hover:text-emerald-700 flex items-center gap-2.5"
                       >
-                        <span>👤</span>
+                        <UserPlus className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                         <span className="font-medium">{t('header.menuEnrollStudent')}</span>
                       </button>
                     )}
                     <button
                       onClick={() => { setShowNewMenu(false); onOpenAddSession(); }}
-                      className="w-full text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 hover:text-emerald-700 flex items-center gap-2"
+                      className="w-full text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 hover:text-emerald-700 flex items-center gap-2.5"
                     >
-                      <span>📅</span>
+                      <Calendar className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span className="font-medium">{t('header.menuAddSession')}</span>
                     </button>
                     {currentRole === UserRole.Admin && (
                       <>
                         <button
                           onClick={() => { setShowNewMenu(false); onOpenAddExpense(); }}
-                          className="w-full text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 hover:text-emerald-700 flex items-center gap-2"
+                          className="w-full text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 hover:text-emerald-700 flex items-center gap-2.5"
                         >
-                          <span>🧾</span>
+                          <Receipt className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                           <span className="font-medium">{t('header.menuAddExpense')}</span>
                         </button>
                         <button
                           onClick={() => { setShowNewMenu(false); onOpenAddTeacher(); }}
-                          className="w-full text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 hover:text-emerald-700 flex items-center gap-2 border-t border-slate-100 dark:border-slate-800"
+                          className="w-full text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 hover:text-emerald-700 flex items-center gap-2.5 border-t border-slate-100 dark:border-slate-800"
                         >
-                          <span>🎓</span>
+                          <GraduationCap className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                           <span className="font-medium">{t('header.menuAddTeacher')}</span>
                         </button>
                         <button
                           onClick={() => { setShowNewMenu(false); onOpenUserManagement(true); }}
-                          className="w-full text-left rounded-lg px-3 py-2 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 flex items-center gap-2 border-t border-indigo-100 dark:border-indigo-900/60 font-semibold"
+                          className="w-full text-left rounded-lg px-3 py-2 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 flex items-center gap-2.5 border-t border-indigo-100 dark:border-indigo-900/60 font-semibold"
                         >
-                          <span>🛡️</span>
+                          <Shield className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                           <span>{t('header.menuAddUser')}</span>
                         </button>
                       </>
@@ -394,17 +398,15 @@ export const Header: React.FC<HeaderProps> = ({
                 type="button"
                 onClick={toggleMobileMenu}
                 title={t('header.moreOptions')}
+                aria-label={t('header.moreOptions')}
                 aria-expanded={showMobileMenu}
-                className={`relative rounded-xl border p-2 transition ${
-                  isAdminMobileExtraTabActive
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border transition touch-manipulation ${
+                  isAdminMobileExtraTabActive || showMobileMenu
                     ? 'border-emerald-500/60 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
                     : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
-                <MoreVertical className="h-4 w-4" />
-                {isAdminMobileExtraTabActive && (
-                  <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />
-                )}
+                <MoreVertical className="h-4.5 w-4.5" />
               </button>
 
               {showMobileMenu && (
@@ -414,13 +416,13 @@ export const Header: React.FC<HeaderProps> = ({
                     onClick={closeMobileMenu}
                     aria-hidden="true"
                   />
-                  <div className="absolute right-0 mt-2 w-64 max-h-[82vh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1.5 shadow-xl z-50 text-xs flex flex-col gap-0.5">
+                  <div className="absolute right-0 mt-2 w-64 max-h-[82dvh] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1.5 shadow-xl z-50 text-xs flex flex-col gap-0.5">
                     {/* ===================================================== */}
                     {/* 1. ROL: ADMINISTRADOR                                 */}
                     {/* ===================================================== */}
                     {currentRole === UserRole.Admin && (
                       <>
-                        <div className="px-3 pt-1 pb-0.5 font-bold text-slate-400 uppercase tracking-wider text-[10px]">
+                        <div className="px-3 pt-1.5 pb-1 font-bold text-slate-400 uppercase tracking-wider text-[10px]">
                           {t('header.sectionsTitle')}
                         </div>
                         {[
@@ -437,7 +439,7 @@ export const Header: React.FC<HeaderProps> = ({
                               key={item.id}
                               type="button"
                               onClick={() => navigateFromMobileMenu(item.id)}
-                              className={`w-full text-left rounded-lg px-3 py-2 flex items-center gap-2.5 transition ${
+                              className={`w-full min-h-[44px] text-left rounded-lg px-3 py-2 flex items-center gap-2.5 transition touch-manipulation ${
                                 isActive
                                   ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold'
                                   : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
@@ -455,7 +457,7 @@ export const Header: React.FC<HeaderProps> = ({
                         <button
                           type="button"
                           onClick={() => toggleMobileSubmenu('portals')}
-                          className="w-full rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-2 font-semibold"
+                          className="w-full min-h-[44px] rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-2 font-semibold touch-manipulation"
                         >
                           <span className="flex items-center gap-2.5">
                             <Building className="h-4 w-4 text-slate-500 dark:text-slate-400" />
@@ -480,7 +482,7 @@ export const Header: React.FC<HeaderProps> = ({
                                   key={item.id}
                                   type="button"
                                   onClick={() => navigateFromMobileMenu(item.id)}
-                                  className={`w-full text-left rounded-lg px-3 py-1.5 flex items-center gap-2 transition ${
+                                  className={`w-full min-h-[42px] text-left rounded-lg px-3 py-2 flex items-center gap-2 transition touch-manipulation ${
                                     isActive
                                       ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold'
                                       : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
@@ -498,7 +500,7 @@ export const Header: React.FC<HeaderProps> = ({
                         <button
                           type="button"
                           onClick={() => toggleMobileSubmenu('new')}
-                          className="w-full rounded-lg px-3 py-2 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 flex items-center justify-between gap-2 font-semibold"
+                          className="w-full min-h-[44px] rounded-lg px-3 py-2 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 flex items-center justify-between gap-2 font-semibold touch-manipulation"
                         >
                           <span className="flex items-center gap-2.5">
                             <Plus className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
@@ -515,7 +517,7 @@ export const Header: React.FC<HeaderProps> = ({
                             <button
                               type="button"
                               onClick={() => { closeMobileMenu(); onOpenRecordPayment(); }}
-                              className="w-full text-left rounded-lg px-3 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium"
+                              className="w-full min-h-[42px] text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium touch-manipulation"
                             >
                               <CreditCard className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                               <span>{t('header.menuRecordPayment')}</span>
@@ -523,7 +525,7 @@ export const Header: React.FC<HeaderProps> = ({
                             <button
                               type="button"
                               onClick={() => { closeMobileMenu(); onOpenAddStudent(); }}
-                              className="w-full text-left rounded-lg px-3 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium"
+                              className="w-full min-h-[42px] text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium touch-manipulation"
                             >
                               <UserPlus className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                               <span>{t('header.menuEnrollStudent')}</span>
@@ -531,7 +533,7 @@ export const Header: React.FC<HeaderProps> = ({
                             <button
                               type="button"
                               onClick={() => { closeMobileMenu(); onOpenAddSession(); }}
-                              className="w-full text-left rounded-lg px-3 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium"
+                              className="w-full min-h-[42px] text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium touch-manipulation"
                             >
                               <Calendar className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                               <span>{t('header.menuAddSession')}</span>
@@ -539,7 +541,7 @@ export const Header: React.FC<HeaderProps> = ({
                             <button
                               type="button"
                               onClick={() => { closeMobileMenu(); onOpenAddExpense(); }}
-                              className="w-full text-left rounded-lg px-3 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium"
+                              className="w-full min-h-[42px] text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium touch-manipulation"
                             >
                               <Receipt className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                               <span>{t('header.menuAddExpense')}</span>
@@ -547,7 +549,7 @@ export const Header: React.FC<HeaderProps> = ({
                             <button
                               type="button"
                               onClick={() => { closeMobileMenu(); onOpenAddTeacher(); }}
-                              className="w-full text-left rounded-lg px-3 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium"
+                              className="w-full min-h-[42px] text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium touch-manipulation"
                             >
                               <GraduationCap className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                               <span>{t('header.menuAddTeacher')}</span>
@@ -555,7 +557,7 @@ export const Header: React.FC<HeaderProps> = ({
                             <button
                               type="button"
                               onClick={() => { closeMobileMenu(); onOpenUserManagement(true); }}
-                              className="w-full text-left rounded-lg px-3 py-1.5 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 flex items-center gap-2 font-semibold"
+                              className="w-full min-h-[42px] text-left rounded-lg px-3 py-2 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 flex items-center gap-2 font-semibold touch-manipulation"
                             >
                               <Shield className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                               <span>{t('header.menuAddUser')}</span>
@@ -567,7 +569,7 @@ export const Header: React.FC<HeaderProps> = ({
                         <button
                           type="button"
                           onClick={() => toggleMobileSubmenu('export')}
-                          className="w-full rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-2 font-semibold"
+                          className="w-full min-h-[44px] rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-2 font-semibold touch-manipulation"
                         >
                           <span className="flex items-center gap-2.5">
                             <Download className="h-4 w-4 text-slate-500 dark:text-slate-400" />
@@ -584,28 +586,28 @@ export const Header: React.FC<HeaderProps> = ({
                             <button
                               type="button"
                               onClick={() => { exportToCSV('payments'); closeMobileMenu(); }}
-                              className="w-full text-left rounded-lg px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium"
+                              className="w-full min-h-[42px] text-left rounded-lg px-3 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium touch-manipulation"
                             >
                               {t('header.exportPayments', { period: selectedPeriod })}
                             </button>
                             <button
                               type="button"
                               onClick={() => { exportToCSV('students'); closeMobileMenu(); }}
-                              className="w-full text-left rounded-lg px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium"
+                              className="w-full min-h-[42px] text-left rounded-lg px-3 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium touch-manipulation"
                             >
                               {t('header.exportStudents')}
                             </button>
                             <button
                               type="button"
                               onClick={() => { exportToCSV('expenses'); closeMobileMenu(); }}
-                              className="w-full text-left rounded-lg px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium"
+                              className="w-full min-h-[42px] text-left rounded-lg px-3 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium touch-manipulation"
                             >
                               {t('header.exportExpenses')}
                             </button>
                             <button
                               type="button"
                               onClick={() => { exportToCSV('teachers'); closeMobileMenu(); }}
-                              className="w-full text-left rounded-lg px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium"
+                              className="w-full min-h-[42px] text-left rounded-lg px-3 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium touch-manipulation"
                             >
                               {t('header.exportTeachers')}
                             </button>
@@ -623,7 +625,7 @@ export const Header: React.FC<HeaderProps> = ({
                         <button
                           type="button"
                           onClick={() => toggleMobileSubmenu('sections')}
-                          className="w-full rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-2 font-semibold"
+                          className="w-full min-h-[44px] rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-2 font-semibold touch-manipulation"
                         >
                           <span className="flex items-center gap-2.5">
                             <LayoutDashboard className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
@@ -652,7 +654,7 @@ export const Header: React.FC<HeaderProps> = ({
                                   key={item.id}
                                   type="button"
                                   onClick={() => navigateFromMobileMenu(item.id)}
-                                  className={`w-full text-left rounded-lg px-3 py-1.5 flex items-center justify-between gap-2 transition ${
+                                  className={`w-full min-h-[42px] text-left rounded-lg px-3 py-2 flex items-center justify-between gap-2 transition touch-manipulation ${
                                     isActive
                                       ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-bold'
                                       : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
@@ -663,8 +665,8 @@ export const Header: React.FC<HeaderProps> = ({
                                     <span className="truncate">{item.label}</span>
                                   </span>
                                   {item.badge > 0 && (
-                                    <span className="rounded-full bg-amber-500 px-1.5 py-0.2 text-[10px] font-black text-white shrink-0">
-                                      {item.badge}
+                                    <span className="text-[11px] font-bold tabular-nums text-amber-600 dark:text-amber-400 shrink-0">
+                                      · {item.badge}
                                     </span>
                                   )}
                                 </button>
@@ -677,7 +679,7 @@ export const Header: React.FC<HeaderProps> = ({
                         <button
                           type="button"
                           onClick={() => toggleMobileSubmenu('new')}
-                          className="w-full rounded-lg px-3 py-2 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 flex items-center justify-between gap-2 font-semibold"
+                          className="w-full min-h-[44px] rounded-lg px-3 py-2 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 flex items-center justify-between gap-2 font-semibold touch-manipulation"
                         >
                           <span className="flex items-center gap-2.5">
                             <Plus className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
@@ -694,7 +696,7 @@ export const Header: React.FC<HeaderProps> = ({
                             <button
                               type="button"
                               onClick={() => { closeMobileMenu(); onOpenRecordPayment(); }}
-                              className="w-full text-left rounded-lg px-3 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium"
+                              className="w-full min-h-[42px] text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium touch-manipulation"
                             >
                               <CreditCard className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                               <span>{t('header.menuRecordPayment')}</span>
@@ -702,7 +704,7 @@ export const Header: React.FC<HeaderProps> = ({
                             <button
                               type="button"
                               onClick={() => { closeMobileMenu(); onOpenAddSession(); }}
-                              className="w-full text-left rounded-lg px-3 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium"
+                              className="w-full min-h-[42px] text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium touch-manipulation"
                             >
                               <Calendar className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                               <span>{t('header.menuAddSession')}</span>
@@ -721,7 +723,7 @@ export const Header: React.FC<HeaderProps> = ({
                         <button
                           type="button"
                           onClick={() => toggleMobileSubmenu('sections')}
-                          className="w-full rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-2 font-semibold"
+                          className="w-full min-h-[44px] rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-2 font-semibold touch-manipulation"
                         >
                           <span className="flex items-center gap-2.5">
                             <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
@@ -751,7 +753,7 @@ export const Header: React.FC<HeaderProps> = ({
                                   key={item.id}
                                   type="button"
                                   onClick={() => navigateFromMobileMenu(item.id)}
-                                  className={`w-full text-left rounded-lg px-3 py-1.5 flex items-center justify-between gap-2 transition ${
+                                  className={`w-full min-h-[42px] text-left rounded-lg px-3 py-2 flex items-center justify-between gap-2 transition touch-manipulation ${
                                     isActive
                                       ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold'
                                       : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
@@ -762,8 +764,8 @@ export const Header: React.FC<HeaderProps> = ({
                                     <span className="truncate">{item.label}</span>
                                   </span>
                                   {item.badge > 0 && (
-                                    <span className="rounded-full bg-amber-500 px-1.5 py-0.2 text-[10px] font-black text-white shrink-0">
-                                      {item.badge}
+                                    <span className="text-[11px] font-bold tabular-nums text-amber-600 dark:text-amber-400 shrink-0">
+                                      · {item.badge}
                                     </span>
                                   )}
                                 </button>
@@ -776,7 +778,7 @@ export const Header: React.FC<HeaderProps> = ({
                         <button
                           type="button"
                           onClick={() => toggleMobileSubmenu('new')}
-                          className="w-full rounded-lg px-3 py-2 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 flex items-center justify-between gap-2 font-semibold"
+                          className="w-full min-h-[44px] rounded-lg px-3 py-2 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 flex items-center justify-between gap-2 font-semibold touch-manipulation"
                         >
                           <span className="flex items-center gap-2.5">
                             <Plus className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
@@ -793,7 +795,7 @@ export const Header: React.FC<HeaderProps> = ({
                             <button
                               type="button"
                               onClick={() => { closeMobileMenu(); onOpenRecordPayment(); }}
-                              className="w-full text-left rounded-lg px-3 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium"
+                              className="w-full min-h-[42px] text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium touch-manipulation"
                             >
                               <CreditCard className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                               <span>{t('header.menuRecordPayment')}</span>
@@ -801,7 +803,7 @@ export const Header: React.FC<HeaderProps> = ({
                             <button
                               type="button"
                               onClick={() => { closeMobileMenu(); onOpenAddSession(); }}
-                              className="w-full text-left rounded-lg px-3 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium"
+                              className="w-full min-h-[42px] text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 font-medium touch-manipulation"
                             >
                               <Calendar className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                               <span>{t('header.menuAddSession')}</span>
@@ -816,7 +818,7 @@ export const Header: React.FC<HeaderProps> = ({
                     {/* ===================================================== */}
                     {currentRole === UserRole.Alumno && (
                       <>
-                        <div className="px-3 pt-1 pb-0.5 font-bold text-slate-400 uppercase tracking-wider text-[10px]">
+                        <div className="px-3 pt-1.5 pb-1 font-bold text-slate-400 uppercase tracking-wider text-[10px]">
                           {t('header.sectionsTitle')}
                         </div>
                         {[
@@ -832,7 +834,7 @@ export const Header: React.FC<HeaderProps> = ({
                               key={item.id}
                               type="button"
                               onClick={() => navigateFromMobileMenu(item.id)}
-                              className={`w-full text-left rounded-lg px-3 py-2 flex items-center gap-2.5 transition ${
+                              className={`w-full min-h-[44px] text-left rounded-lg px-3 py-2 flex items-center gap-2.5 transition touch-manipulation ${
                                 isActive
                                   ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold'
                                   : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
@@ -851,7 +853,7 @@ export const Header: React.FC<HeaderProps> = ({
                     {/* ===================================================== */}
                     {currentRole === UserRole.Socio && (
                       <>
-                        <div className="px-3 pt-1 pb-0.5 font-bold text-slate-400 uppercase tracking-wider text-[10px]">
+                        <div className="px-3 pt-1.5 pb-1 font-bold text-slate-400 uppercase tracking-wider text-[10px]">
                           {t('header.sectionsTitle')}
                         </div>
                         {[
@@ -869,7 +871,7 @@ export const Header: React.FC<HeaderProps> = ({
                               key={item.id}
                               type="button"
                               onClick={() => navigateFromMobileMenu(item.id)}
-                              className={`w-full text-left rounded-lg px-3 py-2 flex items-center gap-2.5 transition ${
+                              className={`w-full min-h-[44px] text-left rounded-lg px-3 py-2 flex items-center gap-2.5 transition touch-manipulation ${
                                 isActive
                                   ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold'
                                   : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
@@ -892,7 +894,7 @@ export const Header: React.FC<HeaderProps> = ({
                         <button
                           type="button"
                           onClick={() => toggleMobileSubmenu('perspective')}
-                          className="w-full rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-2 font-semibold"
+                          className="w-full min-h-[44px] rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-2 font-semibold touch-manipulation"
                         >
                           <span className="flex items-center gap-2.5">
                             <Crown className="h-4 w-4 text-amber-500" />
@@ -910,7 +912,7 @@ export const Header: React.FC<HeaderProps> = ({
                               <button
                                 type="button"
                                 onClick={() => { setCurrentRole(UserRole.Admin); closeMobileMenu(); }}
-                                className={`w-full text-left rounded-lg px-3 py-1.5 flex items-center gap-2 transition ${
+                                className={`w-full min-h-[42px] text-left rounded-lg px-3 py-2 flex items-center gap-2 transition touch-manipulation ${
                                   currentRole === UserRole.Admin
                                     ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold'
                                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
@@ -924,7 +926,7 @@ export const Header: React.FC<HeaderProps> = ({
                               <button
                                 type="button"
                                 onClick={() => { setCurrentRole(UserRole.Hibrido); closeMobileMenu(); }}
-                                className={`w-full text-left rounded-lg px-3 py-1.5 flex items-center gap-2 transition ${
+                                className={`w-full min-h-[42px] text-left rounded-lg px-3 py-2 flex items-center gap-2 transition touch-manipulation ${
                                   currentRole === UserRole.Hibrido
                                     ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold'
                                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
@@ -937,7 +939,7 @@ export const Header: React.FC<HeaderProps> = ({
                             <button
                               type="button"
                               onClick={() => { setCurrentRole(UserRole.Monitor); closeMobileMenu(); }}
-                              className={`w-full text-left rounded-lg px-3 py-1.5 flex items-center gap-2 transition ${
+                              className={`w-full min-h-[42px] text-left rounded-lg px-3 py-2 flex items-center gap-2 transition touch-manipulation ${
                                 currentRole === UserRole.Monitor
                                   ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-bold'
                                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
@@ -949,7 +951,7 @@ export const Header: React.FC<HeaderProps> = ({
                             <button
                               type="button"
                               onClick={() => { setCurrentRole(UserRole.Alumno); closeMobileMenu(); }}
-                              className={`w-full text-left rounded-lg px-3 py-1.5 flex items-center gap-2 transition ${
+                              className={`w-full min-h-[42px] text-left rounded-lg px-3 py-2 flex items-center gap-2 transition touch-manipulation ${
                                 currentRole === UserRole.Alumno
                                   ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold'
                                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
@@ -970,7 +972,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <button
                       type="button"
                       onClick={() => { toggleDarkMode(); closeMobileMenu(); }}
-                      className="w-full text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 font-semibold"
+                      className="w-full min-h-[44px] text-left rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 font-semibold touch-manipulation"
                     >
                       {isDarkMode ? (
                         <Sun className="h-4 w-4 text-amber-400 shrink-0" />
@@ -1023,8 +1025,10 @@ export const Header: React.FC<HeaderProps> = ({
                     <span>{tab.label}</span>
                     {tab.badge > 0 && (
                       <span
-                        className={`rounded-full px-1.5 py-0.2 text-[10px] font-black ${
-                          isActive ? 'bg-white text-emerald-700' : 'bg-amber-500 text-white'
+                        className={`rounded-full px-1.5 py-0.2 text-[10px] font-black tabular-nums ${
+                          isActive
+                            ? 'bg-white text-emerald-700'
+                            : 'bg-amber-500 text-white'
                         }`}
                       >
                         {tab.badge}
@@ -1063,7 +1067,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <span>{tab.label}</span>
                     {tab.badge > 0 && (
                       <span
-                        className={`rounded-full px-1.5 py-0.2 text-[10px] font-black ${
+                        className={`rounded-full px-1.5 py-0.2 text-[10px] font-black tabular-nums ${
                           isActive ? 'bg-white text-indigo-700' : 'bg-amber-500 text-white'
                         }`}
                       >
@@ -1162,8 +1166,10 @@ export const Header: React.FC<HeaderProps> = ({
                     <span>{tab.label}</span>
                     {tab.badge > 0 && (
                       <span
-                        className={`rounded-full px-1.5 py-0.2 text-[10px] font-black ${
-                          isActive ? 'bg-white text-emerald-700' : 'bg-amber-500 text-white'
+                        className={`rounded-full px-1.5 py-0.2 text-[10px] font-black tabular-nums ${
+                          isActive
+                            ? 'bg-white text-emerald-700'
+                            : 'bg-amber-500 text-white'
                         }`}
                       >
                         {tab.badge}

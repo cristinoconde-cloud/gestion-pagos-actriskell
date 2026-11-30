@@ -337,7 +337,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                         aria-label={t('addActivityModal.priceMonthlyLabel')}
                         value={defaultPriceMonthly}
                         onChange={e => setDefaultPriceMonthly(Number(e.target.value))}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pr-8 pl-2.5 py-1.5 text-sm font-bold text-slate-900 dark:text-white focus:outline-emerald-500 text-right disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:text-slate-400 disabled:cursor-not-allowed"
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pr-8 pl-2.5 py-2 sm:py-1.5 text-base sm:text-sm font-bold tabular-nums text-slate-900 dark:text-white focus:outline-emerald-500 text-right disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:text-slate-400 disabled:cursor-not-allowed"
                       />
                       <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400 pointer-events-none">
                         {t('addActivityModal.priceMonthlyUnit')}
@@ -407,7 +407,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                         aria-label={t('addActivityModal.pricePerClassLabel')}
                         value={defaultPricePerClass}
                         onChange={e => setDefaultPricePerClass(Number(e.target.value))}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pr-8 pl-2.5 py-1.5 text-sm font-bold text-slate-900 dark:text-white focus:outline-emerald-500 text-right disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:text-slate-400 disabled:cursor-not-allowed"
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pr-8 pl-2.5 py-2 sm:py-1.5 text-base sm:text-sm font-bold tabular-nums text-slate-900 dark:text-white focus:outline-emerald-500 text-right disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:text-slate-400 disabled:cursor-not-allowed"
                       />
                       <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400 pointer-events-none">
                         {t('addActivityModal.pricePerClassUnit')}
@@ -420,7 +420,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
 
             {/* Configuración de Bizum para este taller */}
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 p-3.5 space-y-3">
-              <label className="flex items-center gap-2.5 cursor-pointer select-none">
+              <label className="flex items-center gap-2.5 min-h-[44px] sm:min-h-0 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={bizumEnabled}
@@ -432,10 +432,10 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                       setIsBizumConceptCustom(false);
                     }
                   }}
-                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0"
                 />
                 <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <Smartphone className="h-3.5 w-3.5 text-emerald-600" />
+                  <Smartphone className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                   {t('addActivityModal.bizumEnableCheckbox')}
                 </span>
               </label>
@@ -452,7 +452,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                       placeholder={t('addActivityModal.bizumPhonePlaceholder')}
                       value={bizumPhone}
                       onChange={e => setBizumPhone(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-base sm:text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-200"
                     />
                   </div>
 
@@ -469,14 +469,14 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                         setBizumConcept(val);
                         setIsBizumConceptCustom(val.trim() !== '' && val !== buildDefaultBizumConcept(name));
                       }}
-                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-800 dark:text-slate-200"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-base sm:text-xs text-slate-800 dark:text-slate-200"
                     />
                   </div>
                 </div>
               )}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   {t('addActivityModal.roomLabel')}
@@ -486,7 +486,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                   placeholder={t('addActivityModal.roomPlaceholder')}
                   value={room}
                   onChange={e => setRoom(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
                 />
               </div>
               <div>
@@ -498,7 +498,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                   placeholder={t('addActivityModal.schedulePlaceholder')}
                   value={scheduleText}
                   onChange={e => setScheduleText(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
                 />
               </div>
             </div>
@@ -512,7 +512,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                 placeholder={t('addActivityModal.descriptionPlaceholder')}
                 value={description}
                 onChange={e => setDescription(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
               />
             </div>
 
@@ -533,7 +533,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                     type="button"
                     disabled={isRestrictedTeacher}
                     onClick={() => !isRestrictedTeacher && setIsActiveWorkshop(true)}
-                    className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                    className={`min-h-[42px] sm:min-h-0 rounded-xl px-3 py-2 sm:py-1.5 text-xs font-bold transition ${
                       isRestrictedTeacher ? 'opacity-60 cursor-not-allowed ' : ''
                     }${
                       isActiveWorkshop
@@ -547,7 +547,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                     type="button"
                     disabled={isRestrictedTeacher}
                     onClick={() => !isRestrictedTeacher && setIsActiveWorkshop(false)}
-                    className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                    className={`min-h-[42px] sm:min-h-0 rounded-xl px-3 py-2 sm:py-1.5 text-xs font-bold transition ${
                       isRestrictedTeacher ? 'opacity-60 cursor-not-allowed ' : ''
                     }${
                       !isActiveWorkshop

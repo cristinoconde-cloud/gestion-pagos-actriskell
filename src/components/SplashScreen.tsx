@@ -48,20 +48,20 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       }`}
     >
       {/* Círculos decorativos de fondo */}
-      <div className="absolute h-96 w-96 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none animate-pulse" />
+      <div className="absolute h-96 w-96 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none animate-pulse motion-reduce:animate-none" />
       <div className="absolute h-64 w-64 rounded-full bg-teal-500/10 blur-2xl pointer-events-none" />
 
       {/* Contenedor Central con Logo Centrado */}
       <div className="relative flex flex-col items-center text-center px-6">
         {/* Logo Triskel Céltico con brillo y animación */}
         <div className="relative mb-6">
-          <div className="absolute -inset-4 rounded-3xl bg-gradient-to-r from-emerald-500 to-teal-400 opacity-40 blur-xl animate-pulse" />
+          <div className="absolute -inset-4 rounded-3xl bg-gradient-to-r from-emerald-500 to-teal-400 opacity-40 blur-xl animate-pulse motion-reduce:animate-none" />
           <div className="relative flex h-50 w-50 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-500 via-emerald-600 to-emerald-800 text-white shadow-2xl shadow-emerald-500/40 border border-emerald-400/30">
             {/* Imagen del logo con la animación de giro continuo */}
             <img 
               src="/logo.png" 
               alt={t('splash.logoAlt')} 
-              className="h-full w-full object-contain animate-[spin_12s_linear_infinite]"
+              className="h-full w-full object-contain animate-[spin_12s_linear_infinite] motion-reduce:animate-none"
             />
           </div>
         </div>
@@ -76,9 +76,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
         {/* Indicador de carga suave */}
         <div className="mt-8 flex items-center gap-2">
-          <div className="h-2 w-2 rounded-full bg-emerald-400 animate-bounce [animation-delay:-0.3s]" />
-          <div className="h-2 w-2 rounded-full bg-emerald-400 animate-bounce [animation-delay:-0.15s]" />
-          <div className="h-2 w-2 rounded-full bg-emerald-400 animate-bounce" />
+          <div className="h-2 w-2 rounded-full bg-emerald-400 animate-bounce motion-reduce:animate-none [animation-delay:-0.3s]" />
+          <div className="h-2 w-2 rounded-full bg-emerald-400 animate-bounce motion-reduce:animate-none [animation-delay:-0.15s]" />
+          <div className="h-2 w-2 rounded-full bg-emerald-400 animate-bounce motion-reduce:animate-none" />
         </div>
         <span className="mt-3 text-[11px] font-medium text-slate-400">
           {t('splash.loadingSession')}

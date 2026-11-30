@@ -314,7 +314,7 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                   placeholder={t('addStudentModal.memberNumberPlaceholder')}
                   value={memberNumber}
                   onChange={e => setMemberNumber(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-mono text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm font-mono tabular-nums text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
                 />
               </div>
               <div>
@@ -325,7 +325,7 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                   type="date"
                   value={startDate}
                   onChange={e => setStartDate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm tabular-nums text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
                 />
               </div>
               <div>
@@ -336,7 +336,7 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                   type="date"
                   value={endDate}
                   onChange={e => setEndDate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm tabular-nums text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
                 />
               </div>
             </div>
@@ -345,14 +345,14 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
             {studentToEdit && (
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/30 p-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">
                     <History className="h-3.5 w-3.5 text-emerald-600" />
                     <span>{t('addStudentModal.history.title', { count: studentHistory.length })}</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowAddCycle(v => !v)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600/10 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600/20 transition"
+                    className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-lg bg-emerald-600/10 px-2.5 py-1.5 sm:py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600/20 transition"
                   >
                     <Plus className="h-3 w-3" />
                     <span>{showAddCycle ? t('addStudentModal.history.close') : t('addStudentModal.history.addCycle')}</span>
@@ -369,7 +369,7 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                             e.target.value as 'active' | 'inactive' | 'pending_validation' | 'trial'
                           )
                         }
-                        className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 font-semibold"
+                        className="min-h-[40px] sm:min-h-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 text-base sm:text-xs font-semibold"
                       >
                         <option value="active">{t('addStudentModal.history.cycleStatuses.active')}</option>
                         <option value="inactive">{t('addStudentModal.history.cycleStatuses.inactive')}</option>
@@ -379,7 +379,7 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                       <select
                         value={cycleMemberType}
                         onChange={e => setCycleMemberType(e.target.value as MemberType)}
-                        className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 font-semibold"
+                        className="min-h-[40px] sm:min-h-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 text-base sm:text-xs font-semibold"
                       >
                         <option value="socio">{t('addStudentModal.memberTypes.socio')}</option>
                         <option value="alumno_no_socio">{t('addStudentModal.memberTypes.alumno_no_socio')}</option>
@@ -391,14 +391,14 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                         type="date"
                         value={cycleStart}
                         onChange={e => setCycleStart(e.target.value)}
-                        className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5"
+                        className="min-h-[40px] sm:min-h-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 text-base sm:text-xs tabular-nums"
                       />
                       <input
                         type="date"
                         value={cycleEnd}
                         onChange={e => setCycleEnd(e.target.value)}
                         placeholder={t('addStudentModal.history.endDatePlaceholder')}
-                        className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5"
+                        className="min-h-[40px] sm:min-h-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 text-base sm:text-xs tabular-nums"
                       />
                     </div>
                     <div className="flex gap-2">
@@ -407,13 +407,13 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                         placeholder={t('addStudentModal.history.notesPlaceholder')}
                         value={cycleNotes}
                         onChange={e => setCycleNotes(e.target.value)}
-                        className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5"
+                        className="flex-1 min-h-[40px] sm:min-h-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 text-base sm:text-xs"
                       />
                       <button
                         type="button"
                         disabled={isAddingCycle}
                         onClick={handleAddCycle}
-                        className="rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                        className="min-h-[40px] sm:min-h-0 rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
                       >
                         {isAddingCycle ? t('addStudentModal.history.saving') : t('addStudentModal.history.save')}
                       </button>
@@ -431,12 +431,12 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                       <div key={h.id} className="py-1.5 flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <span
-                            className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-bold mr-1.5 ${
+                            className={`font-bold mr-1.5 ${
                               h.status === 'active'
-                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                ? 'text-emerald-700 dark:text-emerald-300'
                                 : h.status === 'inactive'
-                                ? 'bg-slate-500/15 text-slate-600 dark:text-slate-400'
-                                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                ? 'text-slate-500 dark:text-slate-400'
+                                : 'text-amber-700 dark:text-amber-300'
                             }`}
                           >
                             {h.status === 'active'
@@ -448,7 +448,7 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                               : t('addStudentModal.history.badges.pending_validation')}
                           </span>
                           <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                            {h.startDate} {h.endDate ? `→ ${h.endDate}` : t('addStudentModal.history.currentSuffix')}
+                            · {h.startDate} {h.endDate ? `→ ${h.endDate}` : t('addStudentModal.history.currentSuffix')}
                           </span>
                           {h.notes && (
                             <span className="block text-slate-500 dark:text-slate-400 truncate">
@@ -460,7 +460,8 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                           type="button"
                           onClick={() => setHistoryEntryToDeleteId(h.id)}
                           title={t('addStudentModal.history.deleteTooltip')}
-                          className="p-1 text-slate-400 hover:text-rose-600 shrink-0"
+                          aria-label={t('addStudentModal.history.deleteTooltip')}
+                          className="inline-flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-500/10 shrink-0 transition"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -476,23 +477,25 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 {t('addStudentModal.activitiesLabel')}
               </label>
-              <div className="space-y-2 border border-slate-200 dark:border-slate-800 rounded-xl p-3 bg-slate-50/50 dark:bg-slate-800/30">
+              <div className="divide-y divide-slate-200/80 dark:divide-slate-700/60 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/50 dark:bg-slate-800/30 overflow-hidden">
                 {activities.map(act => {
                   const isSelected = selectedActivityIds.includes(act.id);
                   return (
                     <div
                       key={act.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60"
+                      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2.5 transition ${
+                        isSelected ? 'bg-white dark:bg-slate-800/70' : ''
+                      }`}
                     >
-                      <label className="flex items-center gap-2.5 cursor-pointer text-xs font-medium text-slate-800 dark:text-slate-200 min-h-[32px]">
+                      <label className="flex items-center gap-2.5 cursor-pointer text-xs font-medium text-slate-800 dark:text-slate-200 min-h-[44px] sm:min-h-[32px] min-w-0">
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleActivity(act.id)}
-                          className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                          className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0"
                         />
-                        <span className="font-semibold">{act.name}</span>
-                        <span className="text-slate-400">
+                        <span className="font-semibold truncate">{act.name}</span>
+                        <span className="text-slate-400 tabular-nums shrink-0">
                           {act.billingMode === 'per_class'
                             ? t('addStudentModal.pricePerClass', { price: act.defaultPricePerClass })
                             : t('addStudentModal.pricePerMonth', { price: act.defaultPriceMonthly })}
@@ -500,7 +503,7 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                       </label>
 
                       {isSelected && (
-                        <div className="flex items-center gap-1.5 text-xs pl-6 sm:pl-0">
+                        <div className="flex items-center gap-1.5 text-xs pl-6 sm:pl-0 shrink-0">
                           <span className="text-slate-400 text-[11px]">{t('addStudentModal.rateLabel')}</span>
                           <div className="relative">
                             <input
@@ -520,9 +523,9 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                                   return copy;
                                 });
                               }}
-                              className="w-20 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pr-5 pl-2 py-1 text-xs text-right font-bold text-slate-900 dark:text-white"
+                              className="w-24 min-h-[40px] sm:min-h-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pr-6 pl-2 py-1 text-base sm:text-xs text-right font-bold tabular-nums text-slate-900 dark:text-white"
                             />
-                            <span className="absolute right-1.5 top-1 text-[11px] font-bold text-slate-400 pointer-events-none">€</span>
+                            <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400 pointer-events-none">€</span>
                           </div>
                         </div>
                       )}
@@ -541,7 +544,7 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                 placeholder={t('addStudentModal.notesPlaceholder')}
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
               />
             </div>
           </div>

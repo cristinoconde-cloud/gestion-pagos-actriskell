@@ -426,18 +426,18 @@ const MainAppContent: React.FC = () => {
                 <p className="mt-0.5 leading-relaxed">{dbError}</p>
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex w-full sm:w-auto items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsAuthModalOpen(true)}
-                className="rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold px-3 py-1.5 transition text-xs shadow-xs"
+                className="flex-1 sm:flex-none min-h-[44px] sm:min-h-0 inline-flex items-center justify-center rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold px-3.5 py-2 transition text-xs shadow-xs"
               >
                 {t('app.authenticateSupabase')}
               </button>
               <button
                 type="button"
                 onClick={clearDbError}
-                className="rounded-xl border border-rose-300 dark:border-rose-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-semibold px-3 py-1.5 transition text-xs hover:bg-rose-50"
+                className="flex-1 sm:flex-none min-h-[44px] sm:min-h-0 inline-flex items-center justify-center rounded-xl border border-rose-300 dark:border-rose-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-semibold px-3.5 py-2 transition text-xs hover:bg-rose-50"
               >
                 {t('app.close')}
               </button>

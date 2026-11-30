@@ -257,10 +257,10 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                     min="0"
                     value={amount}
                     onChange={e => setAmount(Number(e.target.value))}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-3 pr-7 py-2.5 text-base font-black text-slate-900 dark:text-white focus:outline-emerald-500 text-right"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-3 pr-7 py-2.5 text-base font-black tabular-nums text-slate-900 dark:text-white focus:outline-emerald-500 text-right"
                     required
                   />
-                  <span className="absolute right-2.5 top-3 text-xs font-bold text-slate-400 pointer-events-none">
+                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">
                     €
                   </span>
                 </div>
@@ -275,7 +275,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                   type="month"
                   value={periodMonth}
                   onChange={e => setPeriodMonth(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm font-semibold text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm font-semibold tabular-nums text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
                   required
                 />
               </div>
@@ -301,7 +301,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
             </div>
 
             {status === 'paid' && defaultAmt > 0 && Number(amount) > 0 && Number(amount) < defaultAmt && (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-50/70 dark:bg-amber-950/25 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-50/70 dark:bg-amber-950/25 px-3 py-2 text-xs text-amber-800 dark:text-amber-200 tabular-nums">
                 <span>
                   {t('recordPaymentModal.partialWarning', {
                     amount: Number(amount).toFixed(2),
@@ -311,7 +311,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setStatus('partial')}
-                  className="shrink-0 rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-700 transition whitespace-nowrap"
+                  className="shrink-0 min-h-[40px] sm:min-h-0 rounded-lg bg-amber-600 px-3 sm:px-2.5 py-1.5 sm:py-1 text-[11px] font-bold text-white hover:bg-amber-700 transition whitespace-nowrap"
                 >
                   {t('recordPaymentModal.markPartialButton')}
                 </button>
@@ -329,7 +329,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                     type="date"
                     value={paymentDate}
                     onChange={e => setPaymentDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm font-medium text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm font-medium tabular-nums text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
                   />
                 </div>
 
@@ -353,7 +353,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
 
             {/* Opción Clave: Pago en mano activo por defecto */}
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 p-3.5 space-y-2">
-              <label className="flex items-center gap-3 cursor-pointer select-none min-h-[32px]">
+              <label className="flex items-center gap-3 cursor-pointer select-none min-h-[44px] sm:min-h-[32px]">
                 <input
                   type="checkbox"
                   checked={collectedByTeacher}
@@ -376,7 +376,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                   <select
                     value={collectedByTeacherId}
                     onChange={e => setCollectedByTeacherId(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-xs font-semibold text-slate-800 dark:text-slate-200"
                   >
                     {!collectedByTeacherId && <option value="">—</option>}
                     {teachers.map(teacherItem => (
@@ -398,7 +398,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 placeholder={t('recordPaymentModal.notesPlaceholder')}
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
               />
             </div>
             {submitError && (

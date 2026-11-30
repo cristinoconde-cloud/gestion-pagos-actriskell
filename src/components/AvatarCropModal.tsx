@@ -189,9 +189,9 @@ export const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
             disabled={isProcessing}
             onClick={onCancel}
             aria-label={t('profile.personal.cropModal.cancel')}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition disabled:opacity-50"
+            className="inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition disabled:opacity-50 shrink-0 touch-manipulation"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5 md:h-4 md:w-4" />
           </button>
         </div>
 
@@ -288,9 +288,9 @@ export const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
               onClick={() => handleZoomChange(zoom - 0.15)}
               title={t('profile.personal.cropModal.zoomOutTooltip')}
               aria-label={t('profile.personal.cropModal.zoomOutTooltip')}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40"
+              className="inline-flex h-11 w-11 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40 touch-manipulation"
             >
-              <ZoomOut className="h-3.5 w-3.5" />
+              <ZoomOut className="h-4 w-4 md:h-3.5 md:w-3.5" />
             </button>
 
             <input
@@ -311,9 +311,9 @@ export const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
               onClick={() => handleZoomChange(zoom + 0.15)}
               title={t('profile.personal.cropModal.zoomInTooltip')}
               aria-label={t('profile.personal.cropModal.zoomInTooltip')}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40"
+              className="inline-flex h-11 w-11 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40 touch-manipulation"
             >
-              <ZoomIn className="h-3.5 w-3.5" />
+              <ZoomIn className="h-4 w-4 md:h-3.5 md:w-3.5" />
             </button>
           </div>
 
@@ -322,7 +322,7 @@ export const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
               type="button"
               disabled={isProcessing || (offset.x === 0 && offset.y === 0)}
               onClick={handleCenterOnly}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40"
+              className="flex-1 sm:flex-none min-h-[42px] md:min-h-0 inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40 touch-manipulation"
             >
               <Crosshair className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
               <span>{t('profile.personal.cropModal.centerButton')}</span>
@@ -332,7 +332,7 @@ export const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
               type="button"
               disabled={isProcessing || (zoom === 1 && offset.x === 0 && offset.y === 0)}
               onClick={handleResetAll}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40"
+              className="flex-1 sm:flex-none min-h-[42px] md:min-h-0 inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40 touch-manipulation"
             >
               <RotateCcw className="h-3 w-3" />
               <span>{t('profile.personal.cropModal.resetButton')}</span>
@@ -346,12 +346,12 @@ export const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
           <button
             type="button"
             disabled={isProcessing}
             onClick={onCancel}
-            className="rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
+            className="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50 touch-manipulation"
           >
             {t('profile.personal.cropModal.cancel')}
           </button>
@@ -360,7 +360,7 @@ export const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
             type="button"
             disabled={isProcessing || loadError || !naturalSize}
             onClick={handleConfirmClick}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
           >
             {isProcessing ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

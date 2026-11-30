@@ -233,7 +233,7 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
         onClick={handleOpen}
         aria-label={t('feedbackWidget.floatingAria')}
         title={t('feedbackWidget.floatingAria')}
-        className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-40 no-print inline-flex items-center gap-2 rounded-2xl bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 text-white px-3.5 py-2.5 text-xs font-bold shadow-lg shadow-slate-900/20 dark:shadow-emerald-900/30 border border-white/10 transition active:scale-95"
+        className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-40 no-print inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 text-white px-3.5 py-2.5 text-xs font-bold shadow-lg shadow-slate-900/20 dark:shadow-emerald-900/30 border border-white/10 transition active:scale-95 touch-manipulation"
       >
         <MessageSquarePlus className="h-4 w-4 text-emerald-400 dark:text-white shrink-0" />
         <span>{t('feedbackWidget.floatingButton')}</span>
@@ -271,9 +271,9 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
                 onClick={handleClose}
                 disabled={isSubmitting}
                 aria-label={t('feedbackWidget.closeAria')}
-                className="rounded-xl p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
+                className="inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50 shrink-0 touch-manipulation"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5 md:h-4 md:w-4" />
               </button>
             </div>
 
@@ -293,18 +293,13 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 text-left space-y-1.5">
+                <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 text-left space-y-1">
                   <div className="text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
                     {t('feedbackWidget.thankYouClassifiedLabel')}
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded-lg bg-white dark:bg-slate-900 px-2.5 py-1 font-bold text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700">
-                      {typeLabel}
-                    </span>
-                    <span className="rounded-lg bg-white dark:bg-slate-900 px-2.5 py-1 font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-                      {priorityLabel}
-                    </span>
-                  </div>
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                    {typeLabel} <span aria-hidden="true" className="text-slate-400 font-normal mx-1">·</span> {priorityLabel}
+                  </p>
                 </div>
 
                 {aiFallbackNotice && (
@@ -313,18 +308,18 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
                   </div>
                 )}
 
-                <div className="flex flex-col-reverse sm:flex-row items-center justify-center gap-2 pt-2">
+                <div className="flex flex-col-reverse sm:flex-row items-center justify-center gap-2 pt-2 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
                   <button
                     type="button"
                     onClick={handleResetForAnother}
-                    className="w-full sm:w-auto rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                    className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition touch-manipulation"
                   >
                     {t('feedbackWidget.sendAnother')}
                   </button>
                   <button
                     type="button"
                     onClick={handleClose}
-                    className="w-full sm:w-auto rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 text-xs font-bold transition shadow-xs"
+                    className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 text-xs font-bold transition shadow-xs touch-manipulation"
                   >
                     {t('feedbackWidget.done')}
                   </button>
@@ -333,7 +328,7 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
             ) : (
               /* Formulario informal */
               <form onSubmit={handleSubmit} className="p-5 space-y-4">
-                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-xl border border-slate-200/70 dark:border-slate-800">
+                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-xl">
                   <span>
                     {t('feedbackWidget.currentSectionLabel')}{' '}
                     <strong className="font-mono text-slate-700 dark:text-slate-200">{currentTab}</strong>
@@ -355,16 +350,15 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
                     rows={4}
                     maxLength={3000}
                     required
-                    autoFocus
                     disabled={isSubmitting}
                     value={rawText}
                     onChange={e => setRawText(e.target.value)}
                     placeholder={t('feedbackWidget.messagePlaceholder')}
-                    className="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-emerald-500 resize-y min-h-[110px]"
+                    className="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-base sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-emerald-500 resize-y min-h-[110px]"
                   />
                   <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
                     <span>{t('feedbackWidget.privacyNote')}</span>
-                    <span className="shrink-0 ml-2 font-mono">
+                    <span className="shrink-0 ml-2 font-mono tabular-nums">
                       {t('feedbackWidget.charCount', { count: rawText.length })}
                     </span>
                   </div>
@@ -377,19 +371,19 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
                   </div>
                 )}
 
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
                   <button
                     type="button"
                     onClick={handleClose}
                     disabled={isSubmitting}
-                    className="rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
+                    className="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 sm:border-transparent px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50 touch-manipulation"
                   >
                     {t('feedbackWidget.cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting || rawText.trim().length < 4}
-                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2.5 text-xs font-bold transition shadow-md shadow-emerald-600/20"
+                    className="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2.5 text-xs font-bold transition shadow-md shadow-emerald-600/20 touch-manipulation"
                   >
                     {isSubmitting ? (
                       <>

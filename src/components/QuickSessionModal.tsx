@@ -383,7 +383,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 sm:p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 p-0 sm:p-4 backdrop-blur-xs"
       onClick={() => {
         if (!isSubmitting) onClose();
       }}
@@ -393,11 +393,11 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
         aria-modal="true"
         aria-labelledby="quick-session-modal-title"
         onClick={e => e.stopPropagation()}
-        className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl"
+        className="w-full max-w-2xl max-h-[92dvh] sm:max-h-[90dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl"
       >
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs px-5 py-4">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs px-5 py-3.5 shrink-0">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <h3
                 id="quick-session-modal-title"
                 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate"
@@ -405,18 +405,18 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                 {activity.name}
               </h3>
               {isClosed ? (
-                <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
-                  <Lock className="h-3 w-3" />
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                  <Lock className="h-3 w-3 shrink-0" />
                   {t('quickSessionModal.statusClosed')}
                 </span>
               ) : matchingSession ? (
-                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                  <CheckCircle2 className="h-3 w-3" />
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                  <CheckCircle2 className="h-3 w-3 shrink-0" />
                   {t('quickSessionModal.statusOpen')}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                  <Clock className="h-3 w-3" />
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                  <Clock className="h-3 w-3 shrink-0" />
                   {t('quickSessionModal.statusUnregistered')}
                 </span>
               )}
@@ -431,13 +431,13 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
             disabled={isSubmitting}
             onClick={onClose}
             aria-label={t('quickSessionModal.close')}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 shrink-0"
+            className="flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 shrink-0 touch-manipulation active:scale-95"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-4">
           {/* Selector rápido de fecha */}
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -453,7 +453,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                 type="date"
                 value={selectedDate}
                 onChange={e => setSelectedDate(e.target.value)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-white"
+                className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-base sm:text-xs font-semibold tabular-nums text-slate-900 dark:text-white"
               />
             </div>
 
@@ -466,7 +466,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                       key={opt.dateStr}
                       type="button"
                       onClick={() => setSelectedDate(opt.dateStr)}
-                      className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                      className={`inline-flex min-h-[40px] sm:min-h-0 items-center gap-1.5 rounded-xl border px-3 sm:px-2.5 py-1.5 text-[11px] font-semibold tabular-nums transition touch-manipulation ${
                         isSelected
                           ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
                           : opt.isClosed
@@ -534,7 +534,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                     value={reopenReason}
                     onChange={e => setReopenReason(e.target.value)}
                     placeholder={t('quickSessionModal.reopenReasonPlaceholder')}
-                    className="w-full rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
+                    className="w-full rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 px-3 py-2 text-base sm:text-xs text-slate-900 dark:text-white"
                   />
                   <div className="flex justify-end gap-2">
                     <button
@@ -544,14 +544,14 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                         setReopenMode(false);
                         setReopenReason('');
                       }}
-                      className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                      className="min-h-[40px] sm:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200"
                     >
                       {t('quickSessionModal.cancel')}
                     </button>
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                      className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
                     >
                       {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Unlock className="h-3.5 w-3.5" />}
                       <span>{t('quickSessionModal.confirmReopen')}</span>
@@ -576,7 +576,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                 disabled={isClosed || isSubmitting}
                 value={durationMinutes}
                 onChange={e => setDurationMinutes(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white disabled:opacity-60"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-base sm:text-xs font-bold tabular-nums text-slate-900 dark:text-white disabled:opacity-60"
               />
             </div>
             <div className="sm:col-span-2">
@@ -589,7 +589,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                 value={topic}
                 onChange={e => setTopic(e.target.value)}
                 placeholder={t('quickSessionModal.topicPlaceholder')}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white disabled:opacity-60"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-base sm:text-xs text-slate-900 dark:text-white disabled:opacity-60"
               />
             </div>
           </div>
@@ -606,7 +606,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                 value={roomOverride}
                 onChange={e => setRoomOverride(e.target.value)}
                 placeholder={t('teacherPortal.classControl.roomOverridePlaceholder')}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white disabled:opacity-60"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-base sm:text-xs text-slate-900 dark:text-white disabled:opacity-60"
               />
             </div>
             <div>
@@ -619,7 +619,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                 value={sessionNotice}
                 onChange={e => setSessionNotice(e.target.value)}
                 placeholder={t('teacherPortal.classControl.sessionNoticePlaceholder')}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white disabled:opacity-60"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-base sm:text-xs text-slate-900 dark:text-white disabled:opacity-60"
               />
             </div>
           </div>
@@ -627,7 +627,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
           {/* Asistencia rápida */}
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/30 overflow-hidden">
             <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/50">
-              <span className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+              <span className="text-xs font-bold tabular-nums text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
                 <Users className="h-3.5 w-3.5 text-indigo-500" />
                 {t('quickSessionModal.attendanceHeader', {
                   present: presentCount,
@@ -645,7 +645,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                     });
                     setAttendanceMap(next);
                   }}
-                  className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
+                  className="min-h-[38px] sm:min-h-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 touch-manipulation"
                 >
                   {t('quickSessionModal.markAllPresent')}
                 </button>
@@ -666,13 +666,13 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                       key={st.id}
                       className="flex items-center justify-between gap-2 px-3.5 py-2 text-xs"
                     >
-                      <div className="min-w-0 flex items-center gap-2">
+                      <div className="min-w-0 flex items-center gap-1.5">
                         <span className="font-semibold text-slate-900 dark:text-white truncate">
                           {st.name}
                         </span>
                         {hasAbsenceNotice && (
-                          <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300 shrink-0">
-                            {t('quickSessionModal.absenceNoticedTag')}
+                          <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300 shrink-0">
+                            · {t('quickSessionModal.absenceNoticedTag')}
                           </span>
                         )}
                       </div>
@@ -683,7 +683,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                           onClick={() =>
                             setAttendanceMap(prev => ({ ...prev, [st.id]: 'present' }))
                           }
-                          className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition disabled:opacity-55 ${
+                          className={`inline-flex min-h-[42px] sm:min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition disabled:opacity-55 touch-manipulation ${
                             status !== 'absent'
                               ? 'border-emerald-600 bg-emerald-600 text-white'
                               : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
@@ -698,7 +698,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                           onClick={() =>
                             setAttendanceMap(prev => ({ ...prev, [st.id]: 'absent' }))
                           }
-                          className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition disabled:opacity-55 ${
+                          className={`inline-flex min-h-[42px] sm:min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition disabled:opacity-55 touch-manipulation ${
                             status === 'absent'
                               ? 'border-rose-600 bg-rose-600 text-white'
                               : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
@@ -716,7 +716,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
           </div>
         </div>
 
-        <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-xs px-5 py-3.5">
+        <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-xs px-5 py-3 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div>
             {onOpenClassControl && (
               <button
@@ -726,7 +726,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                   onOpenClassControl(activity.id, selectedDate);
                   onClose();
                 }}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-indigo-50/70 dark:bg-indigo-950/30 px-3 py-2 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100/70 transition"
+                className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-indigo-50/70 dark:bg-indigo-950/30 px-3 py-2 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100/70 transition touch-manipulation"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 <span>{t('quickSessionModal.goToClassControl')}</span>
@@ -739,7 +739,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="min-h-[42px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100"
+              className="min-h-[44px] sm:min-h-[40px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 touch-manipulation"
             >
               {t('quickSessionModal.close')}
             </button>
@@ -749,7 +749,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => void handleSaveOrOpenSession()}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition disabled:opacity-50"
+                  className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition disabled:opacity-50 touch-manipulation"
                 >
                   {isSubmitting ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -766,7 +766,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => void handleCloseSession()}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 transition disabled:opacity-50"
+                  className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 transition disabled:opacity-50 touch-manipulation"
                 >
                   {isSubmitting ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />

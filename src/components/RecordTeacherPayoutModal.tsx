@@ -99,7 +99,7 @@ export const RecordTeacherPayoutModal: React.FC<RecordTeacherPayoutModalProps> =
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-4">
             {/* Desglose de Cálculo */}
-            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/40 p-4 border border-slate-200/60 dark:border-slate-800 text-xs space-y-2.5">
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/40 p-4 border border-slate-200/60 dark:border-slate-800 text-xs space-y-2.5 tabular-nums">
               <div className="flex justify-between items-center text-slate-600 dark:text-slate-400">
                 <span>{t('recordTeacherPayoutModal.remunerationModel')}</span>
                 <span className="font-semibold text-slate-900 dark:text-white">
@@ -173,10 +173,10 @@ export const RecordTeacherPayoutModal: React.FC<RecordTeacherPayoutModalProps> =
                       setPayoutAmount(Number(e.target.value));
                       if (submitError) setSubmitError(null);
                     }}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pr-7 pl-3 py-2.5 text-base font-black text-slate-900 dark:text-white focus:outline-emerald-500 text-right"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pr-7 pl-3 py-2.5 text-base font-black tabular-nums text-slate-900 dark:text-white focus:outline-emerald-500 text-right"
                     required
                   />
-                  <span className="absolute right-2.5 top-3 text-xs font-bold text-slate-400 pointer-events-none">€</span>
+                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">€</span>
                 </div>
               </div>
 
@@ -212,7 +212,7 @@ export const RecordTeacherPayoutModal: React.FC<RecordTeacherPayoutModalProps> =
                 placeholder={t('recordTeacherPayoutModal.notesPlaceholder')}
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
               />
             </div>
             {submitError && (

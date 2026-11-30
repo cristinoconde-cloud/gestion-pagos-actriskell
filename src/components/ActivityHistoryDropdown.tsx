@@ -570,7 +570,7 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                           }}
                           aria-expanded={isDateExpanded}
                           aria-label={formatDisplayDate(group.date)}
-                          className="inline-flex h-7 w-7 items-center justify-center -ml-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0 touch-manipulation cursor-pointer"
+                          className="inline-flex h-9 w-9 md:h-7 md:w-7 items-center justify-center -ml-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0 touch-manipulation cursor-pointer"
                         >
                           {isDateExpanded ? (
                             <ChevronDown className="h-3.5 w-3.5" />
@@ -940,7 +940,7 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                                               min="0.01"
                                               value={partialAmountInput}
                                               onChange={e => setPartialAmountInput(e.target.value)}
-                                              className="w-24 min-h-[40px] md:min-h-[30px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-xs font-bold text-slate-900 dark:text-white text-right tabular-nums"
+                                              className="w-24 min-h-[40px] md:min-h-[30px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-base sm:text-xs font-bold text-slate-900 dark:text-white text-right tabular-nums"
                                               aria-label={t('activityHistory.partialAmountAria')}
                                             />
                                             <span className="text-[11px] font-bold text-slate-400 tabular-nums">
