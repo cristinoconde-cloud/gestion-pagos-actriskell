@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Bug,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   Eye,
   HelpCircle,
   Inbox,
@@ -126,8 +128,59 @@ export const AdminFeedbackView: React.FC = () => {
   const [priorityFilter, setPriorityFilter] = useState<'all' | FeedbackReportPriority>('all');
   const [typeFilter, setTypeFilter] = useState<'all' | FeedbackReportType>('all');
   const [reportPendingDelete, setReportPendingDelete] = useState<FeedbackReport | null>(null);
+  const [copiedReportId, setCopiedReportId] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   const isAdmin = currentRole === UserRole.Admin && currentUser?.role === UserRole.Admin;
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyPrompt = async (report: FeedbackReport) => {
+    const promptText = report.technical_summary?.trim() || report.raw_text?.trim() || '';
+    if (!promptText) return;
+
+    let copied = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(promptText);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+
+    if (!copied) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = promptText;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(textarea);
+      } catch {
+        copied = false;
+      }
+    }
+
+    if (copied) {
+      setCopiedReportId(report.id);
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedReportId(prev => (prev === report.id ? null : prev));
+      }, 2000);
+    }
+  };
 
   const loadReports = useCallback(async () => {
     const seq = ++fetchSeqRef.current;
@@ -541,12 +594,35 @@ export const AdminFeedbackView: React.FC = () => {
                       </span>
                     </div>
 
-                    {/* Resumen técnico extraído */}
-                    <div>
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">
-                        {t('adminFeedback.labels.technicalSummary')}
+                    {/* Prompt técnico listo para copiar en Google AI Studio */}
+                    <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-indigo-950/20 p-3">
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                          {t('adminFeedback.labels.technicalSummary')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyPrompt(report)}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition shrink-0 cursor-pointer ${
+                            copiedReportId === report.id
+                              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : 'border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100/70 dark:hover:bg-indigo-900/40'
+                          }`}
+                        >
+                          {copiedReportId === report.id ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 shrink-0" />
+                              <span>{t('adminFeedback.labels.copiedPrompt')}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5 shrink-0" />
+                              <span>{t('adminFeedback.labels.copyPrompt')}</span>
+                            </>
+                          )}
+                        </button>
                       </div>
-                      <p className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                      <p className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-white whitespace-pre-wrap leading-relaxed select-all">
                         {report.technical_summary}
                       </p>
                     </div>

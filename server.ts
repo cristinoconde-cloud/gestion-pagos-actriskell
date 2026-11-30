@@ -196,8 +196,8 @@ function normalizeClassification(raw: Partial<GeminiFeedbackClassification>): Ge
 
   const technicalSummary =
     typeof raw.technical_summary === 'string' && raw.technical_summary.trim().length > 0
-      ? raw.technical_summary.trim().slice(0, 600)
-      : 'Feedback recibido sin resumen técnico estructurado.';
+      ? raw.technical_summary.trim().slice(0, 1500)
+      : 'Revisa este reporte de feedback en la aplicación Triskell y corrige el comportamiento descrito manteniendo la coherencia visual y las traducciones.';
 
   return {
     type,
@@ -226,18 +226,28 @@ const TAB_TO_ALLOWED_MODULE: Record<string, (typeof ALLOWED_MODULES)[number]> = 
 
 function buildUnclassifiedFeedbackFallback(
   rawText: string,
-  currentTab: string
+  currentTab: string,
+  userRole?: string
 ): GeminiFeedbackClassification {
   const mappedModule =
     TAB_TO_ALLOWED_MODULE[currentTab] ||
     (ALLOWED_MODULES.includes(currentTab as (typeof ALLOWED_MODULES)[number])
       ? (currentTab as (typeof ALLOWED_MODULES)[number])
       : 'general');
-  const cleanSnippet = rawText.replace(/\s+/g, ' ').trim().slice(0, 260);
+  const cleanSnippet = rawText.replace(/\s+/g, ' ').trim().slice(0, 400);
+  const contextParts = [
+    currentTab ? `pestaña "${currentTab}"` : null,
+    userRole ? `rol "${userRole}"` : null
+  ]
+    .filter(Boolean)
+    .join(', ');
+
   return {
     type: 'other',
     priority: 'medium',
-    technical_summary: `[Sin análisis IA] ${cleanSnippet}`,
+    technical_summary: `[${mappedModule}] Implementa o corrige la siguiente incidencia reportada${
+      contextParts ? ` (${contextParts})` : ''
+    }: "${cleanSnippet}". Revisa los componentes del módulo "${mappedModule}", aplica la solución en TypeScript/Tailwind manteniendo el diseño actual y actualiza las traducciones en es/gl/en si cambia algún texto.`,
     affected_module: mappedModule
   };
 }
@@ -767,7 +777,7 @@ async function startServer() {
 
         const sharedSchemaConfig = {
           systemInstruction:
-            'Eres un ingeniero de producto analizando reportes informales y sugerencias de usuarios de una aplicación de gestión de asociación cultural (Triskell: pagos, talleres, inscripciones, calendario, portales de socio/alumno/monitor y administración). Clasifica el reporte de forma precisa y redacta un resumen técnico claro en español (1-2 frases accionables) identificando el módulo afectado y su prioridad real.',
+            'Eres un ingeniero de producto senior analizando reportes informales y sugerencias de usuarios de Triskell (app React + TypeScript + Tailwind + Supabase para gestión de asociación cultural: pagos, talleres, inscripciones, calendario, portales de socio/alumno/monitor y administración). Clasifica el reporte con precisión y redacta el campo technical_summary DIRECTAMENTE como un prompt completo, claro y listo para copiar y pegar en Google AI Studio Build (en español). El prompt debe empezar por [modulo_afectado], indicar brevemente el contexto (pantalla/pestaña y rol del usuario), explicar exactamente qué ocurre o qué se solicita y especificar los cambios técnicos o de UI/UX a implementar y criterios de aceptación, manteniendo TypeScript, Tailwind y las traducciones es/gl/en. Sin saludos ni texto de relleno.',
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -787,7 +797,7 @@ async function startServer() {
               technical_summary: {
                 type: Type.STRING,
                 description:
-                  'Resumen técnico conciso en español (1-2 frases) para el equipo de administración y desarrollo.'
+                  'Prompt técnico listo para copiar y pegar en Google AI Studio (en español, empezando por [modulo_afectado]) con el contexto, problema o mejora solicitada y los cambios concretos a implementar.'
               },
               affected_module: {
                 type: Type.STRING,
@@ -912,7 +922,7 @@ async function startServer() {
       }
 
       if (!structured) {
-        structured = buildUnclassifiedFeedbackFallback(rawText, currentTab);
+        structured = buildUnclassifiedFeedbackFallback(rawText, currentTab, userRole);
       }
 
       const insertPayload = {

@@ -1548,7 +1548,6 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
 
   // Acordeón del selector de taller/clase (incluye la lista de alumnos inscritos), calendario y registro fuera de horario
   const [isWorkshopAccordionOpen, setIsWorkshopAccordionOpen] = useState(true);
-  const [isClassSelectorsOpen, setIsClassSelectorsOpen] = useState(() => myActivities.length === 0);
   const [isWorkshopInfoOpen, setIsWorkshopInfoOpen] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [calendarViewMonth, setCalendarViewMonth] = useState<{ year: number; month: number }>(() => {
@@ -3987,50 +3986,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
             {/* Contenido del Acordeón: Selectores + Información + Lista de Alumnos */}
             {isWorkshopAccordionOpen && (
               <div className="border-t border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 space-y-3 sm:space-y-4">
-                {/* Barra móvil compacta para abrir/cerrar selectores y acceder directo a la lista de alumnos */}
-                <div className="md:hidden flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums">
-                      <Calendar className="h-3 w-3 text-indigo-500 shrink-0" />
-                      <span>{sessionDate}</span>
-                    </span>
-                    {activeClassActivity && (
-                      <button
-                        type="button"
-                        onClick={() => setIsWorkshopInfoOpen(prev => !prev)}
-                        aria-expanded={isWorkshopInfoOpen}
-                        aria-label={
-                          isWorkshopInfoOpen
-                            ? t('teacherPortal.classControl.hideWorkshopInfoAria')
-                            : t('teacherPortal.classControl.showWorkshopInfoAria')
-                        }
-                        className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition touch-manipulation active:scale-95 ${
-                          isWorkshopInfoOpen
-                            ? 'bg-indigo-600 text-white shadow-xs'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
-                        }`}
-                      >
-                        <Info className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setIsClassSelectorsOpen(prev => !prev)}
-                    aria-expanded={isClassSelectorsOpen}
-                    className={`min-h-[38px] inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold transition shrink-0 touch-manipulation active:scale-95 ${
-                      isClassSelectorsOpen
-                        ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300'
-                        : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-                    <span>{t('teacherPortal.classControl.changeClassCompact')}</span>
-                  </button>
-                </div>
-
-                <div className={`${isClassSelectorsOpen ? 'block' : 'hidden md:block'} space-y-3`}>
+                <div className="space-y-3">
                   {/* Fila 1: Desplegable de Taller + botón Info */}
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-1">
@@ -4053,7 +4009,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                               ? t('teacherPortal.classControl.hideWorkshopInfoTooltip')
                               : t('teacherPortal.classControl.showWorkshopInfoTooltip')
                           }
-                          className={`hidden md:inline-flex items-center justify-center h-7 w-7 rounded-full transition touch-manipulation active:scale-95 ${
+                          className={`inline-flex items-center justify-center h-8 w-8 md:h-7 md:w-7 rounded-full transition touch-manipulation active:scale-95 ${
                             isWorkshopInfoOpen
                               ? 'bg-indigo-600 text-white shadow-xs'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/50 dark:hover:text-indigo-300'
@@ -4389,7 +4345,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                 )}
 
                 {/* Divisor entre selectores y lista de alumnos / registro de clase no programada */}
-                <div className={`${isClassSelectorsOpen ? 'border-t border-slate-200 dark:border-slate-800 pt-3 sm:pt-4' : 'md:border-t md:border-slate-200 md:dark:border-slate-800 md:pt-4'} space-y-3`}>
+                <div className="border-t border-slate-200 dark:border-slate-800 pt-3 sm:pt-4 space-y-3">
                   {isUnscheduledSelectedDate && activeClassActivity ? (
                     <form
                       onSubmit={handleRegisterUnscheduledClass}

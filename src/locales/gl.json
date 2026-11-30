@@ -3686,7 +3686,9 @@
       "general": "Xeral"
     },
     "labels": {
-      "technicalSummary": "Resumo Técnico",
+      "technicalSummary": "Prompt para Google AI Studio",
+      "copyPrompt": "Copiar prompt",
+      "copiedPrompt": "Copiado",
       "rawMessage": "Mensaxe orixinal do usuario",
       "reportedBy": "Enviado por",
       "screenContext": "Lapela:",

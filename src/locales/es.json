@@ -3686,7 +3686,9 @@
       "general": "General"
     },
     "labels": {
-      "technicalSummary": "Resumen Técnico",
+      "technicalSummary": "Prompt para Google AI Studio",
+      "copyPrompt": "Copiar prompt",
+      "copiedPrompt": "Copiado",
       "rawMessage": "Mensaje original del usuario",
       "reportedBy": "Enviado por",
       "screenContext": "Pestaña:",

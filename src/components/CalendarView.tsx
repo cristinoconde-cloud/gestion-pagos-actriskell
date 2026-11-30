@@ -33,6 +33,7 @@ import {
   AlertTriangle,
   Loader2,
   Lock,
+  GraduationCap,
   X
 } from 'lucide-react';
 import { ActivityDetailModal } from './ActivityDetailModal';
@@ -719,9 +720,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenAddSession}
-                className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 text-xs font-bold transition shadow-xs active:scale-95 whitespace-nowrap"
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 text-[11px] sm:text-xs font-bold transition shadow-xs active:scale-95 whitespace-nowrap"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5 shrink-0" />
                 <span>{t('calendarView.addSessionButton')}</span>
               </button>
             )}
@@ -962,7 +963,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
             {eventsForSelectedDay.map(event => {
               const matchedActivity = event.activityId
                 ? activities.find(a => a.id === event.activityId)
@@ -1068,30 +1069,72 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       ? t('calendarView.manageSessionCardHint')
                       : undefined
                   }
-                  className={`min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-3 sm:p-4 flex flex-col justify-between gap-2 sm:gap-3 shadow-xs transition-all ${
+                  className={`min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs transition-all flex flex-col justify-between ${
                     canManageSession
-                      ? 'cursor-pointer hover:border-indigo-400 dark:hover:border-indigo-500/60 hover:bg-indigo-50/20 dark:hover:bg-indigo-950/20'
+                      ? 'cursor-pointer hover:border-indigo-400 dark:hover:border-indigo-500/60'
                       : 'hover:border-emerald-500/40'
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 mb-1.5 sm:mb-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 text-white px-2.5 py-1 text-xs font-black shadow-xs shrink-0">
-                        <Clock className="h-3.5 w-3.5 shrink-0" />
-                        <span>
-                          {event.startTime} - {event.endTime}
-                        </span>
-                      </span>
+                    {/* Nombre interactivo del taller + categoría arriba a la derecha + estado debajo (igual que Clases/Actividades) */}
+                    <div className="flex items-start justify-between gap-2">
+                      {matchedActivity ? (
+                        <h4 className="min-w-0 flex-1">
+                          <button
+                            type="button"
+                            onClick={e => {
+                              e.stopPropagation();
+                              setSelectedActivityForModal(matchedActivity);
+                            }}
+                            title={t('studentPortal.activityDataAria', { name: event.title })}
+                            aria-label={t('studentPortal.activityDataAria', { name: event.title })}
+                            className="inline-flex items-start min-w-0 max-w-full text-left text-base font-bold text-slate-900 dark:text-white leading-tight break-words hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline decoration-indigo-400/60 underline-offset-2 transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 rounded-sm"
+                          >
+                            {event.title}
+                          </button>
+                        </h4>
+                      ) : (
+                        <h4 className="min-w-0 flex-1 text-base font-bold text-slate-900 dark:text-white leading-tight break-words">
+                          {event.title}
+                        </h4>
+                      )}
 
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        {event.category && (
+                          <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                            {event.category}
+                          </span>
+                        )}
+
+                        {showRequestAction && status === 'approved' && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
+                            <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                            {t('activitiesView.alreadyEnrolled')}
+                          </span>
+                        )}
+
+                        {showRequestAction && status === 'pending_withdrawal' && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-800 dark:text-amber-300 whitespace-nowrap">
+                            <Clock className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                            {t('studentPortal.dropPendingBadge')}
+                          </span>
+                        )}
+
+                        {(currentRole === UserRole.Monitor || isUnion) && isAssignedToMe && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">
+                            <GraduationCap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                            {t('activitiesView.assignedBadge')}
+                          </span>
+                        )}
+
                         {canManageSession && (
                           <span
-                            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold border whitespace-nowrap ${
+                            className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold border whitespace-nowrap ${
                               matchingSessionForEvent?.isClosed
                                 ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30'
                                 : matchingSessionForEvent
                                 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                                : 'bg-slate-200/70 dark:bg-slate-700/70 text-slate-700 dark:text-slate-300 border-slate-300/70 dark:border-slate-600/70'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                             }`}
                           >
                             {matchingSessionForEvent?.isClosed && (
@@ -1106,113 +1149,80 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                             </span>
                           </span>
                         )}
-                        {showRequestAction && status === 'pending_withdrawal' && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 whitespace-nowrap">
-                            <Clock className="h-3 w-3 shrink-0" />
-                            <span>{t('studentPortal.dropPendingBadge')}</span>
-                          </span>
-                        )}
-                        {event.category && (
-                          <span className="hidden sm:inline-flex max-w-full rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold px-2 py-0.5 border border-emerald-500/20 uppercase tracking-wide">
-                            {event.category}
-                          </span>
-                        )}
                       </div>
                     </div>
 
-                    {matchedActivity ? (
-                      <h4>
-                        <button
-                          type="button"
-                          onClick={e => {
-                            e.stopPropagation();
-                            setSelectedActivityForModal(matchedActivity);
-                          }}
-                          title={t('studentPortal.activityDataAria', { name: event.title })}
-                          aria-label={t('studentPortal.activityDataAria', { name: event.title })}
-                          className="inline-flex items-start min-w-0 max-w-full text-left text-sm font-extrabold text-slate-900 dark:text-white leading-tight break-words hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline decoration-indigo-400/60 underline-offset-2 transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 rounded-sm"
-                        >
-                          {event.title}
-                        </button>
-                      </h4>
-                    ) : (
-                      <h4 className="text-sm font-extrabold text-slate-900 dark:text-white leading-tight break-words">
-                        {event.title}
-                      </h4>
-                    )}
-
-                    {event.description && (
-                      <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-3 whitespace-pre-line break-words">
-                        {event.description}
-                      </p>
-                    )}
-
-                    {(event.hasTeacherChange || event.hasRoomChange || event.sessionNotice) && (
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        {event.hasTeacherChange && (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                            <AlertTriangle className="h-3 w-3 shrink-0" />
-                            <span>
-                              {t('calendarView.teacherChangeBadge', {
-                                teacher: event.teacherName || t('calendarView.defaultTeacher')
-                              })}
-                            </span>
-                          </span>
-                        )}
-                        {event.hasRoomChange && (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                            <MapPin className="h-3 w-3 shrink-0" />
-                            <span>
-                              {t('calendarView.roomChangeBadge', {
-                                room: event.room || t('calendarView.defaultRoom')
-                              })}
-                            </span>
-                          </span>
-                        )}
-                        {event.sessionNotice && (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-indigo-500/25 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-800 dark:text-indigo-200">
-                            <Info className="h-3 w-3 shrink-0" />
-                            <span>
-                              {t('calendarView.sessionNoticeBadge', {
-                                notice: event.sessionNotice
-                              })}
-                            </span>
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Móvil: en vista global ("Todas") mostrar 1 línea compacta si no hubo cambio puntual; en "Mías" omitir datos fijos habituales */}
-                  {(!canFilterByMyClasses || calendarScope === 'all') &&
-                    !event.hasTeacherChange &&
-                    !event.hasRoomChange &&
-                    (event.teacherName || event.room) && (
-                      <p className="sm:hidden text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                        {[event.teacherName, event.room].filter(Boolean).join(' · ')}
-                      </p>
-                    )}
-
-                  {/* Metadatos escritorio / tablet (sm+) */}
-                  <div className="hidden sm:flex pt-2 border-t border-slate-200/70 dark:border-slate-800 flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex flex-wrap items-center gap-3 text-slate-600 dark:text-slate-300">
-                      {event.teacherName && (
-                        <div className="flex items-center gap-1">
-                          <User className="h-3.5 w-3.5 text-indigo-500" />
-                          <span className="font-semibold">{event.teacherName}</span>
+                    {/* Cuerpo compacto estilo Clases/Actividades: Sala (+ Monitor) y chip de horario */}
+                    <div className="mt-2.5 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                      {(event.room || event.teacherName) && (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+                          {event.room && (
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <MapPin className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
+                              <span className="truncate font-medium">{event.room}</span>
+                            </div>
+                          )}
+                          {event.teacherName && (
+                            <div className="flex items-center gap-1 min-w-0 text-slate-500 dark:text-slate-400">
+                              <User className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+                              <span className="truncate font-medium">{event.teacherName}</span>
+                            </div>
+                          )}
                         </div>
                       )}
-                      {event.room && (
-                        <div className="flex items-center gap-1">
-                          <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                          <span>{event.room}</span>
+
+                      <div className="flex items-start gap-1.5 min-w-0">
+                        <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                        <span
+                          className={`inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300 tabular-nums ${
+                            canManageSession
+                              ? 'border border-transparent hover:bg-indigo-100 hover:text-indigo-700 hover:border-indigo-300 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300 dark:hover:border-indigo-700 transition'
+                              : ''
+                          }`}
+                        >
+                          {event.startTime} - {event.endTime}
+                        </span>
+                      </div>
+
+                      {(event.hasTeacherChange || event.hasRoomChange || event.sessionNotice) && (
+                        <div className="pt-1 flex flex-wrap items-center gap-1.5">
+                          {event.hasTeacherChange && (
+                            <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                              <AlertTriangle className="h-3 w-3 shrink-0" />
+                              <span>
+                                {t('calendarView.teacherChangeBadge', {
+                                  teacher: event.teacherName || t('calendarView.defaultTeacher')
+                                })}
+                              </span>
+                            </span>
+                          )}
+                          {event.hasRoomChange && (
+                            <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                              <MapPin className="h-3 w-3 shrink-0" />
+                              <span>
+                                {t('calendarView.roomChangeBadge', {
+                                  room: event.room || t('calendarView.defaultRoom')
+                                })}
+                              </span>
+                            </span>
+                          )}
+                          {event.sessionNotice && (
+                            <span className="inline-flex items-center gap-1 rounded-md border border-indigo-500/25 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-800 dark:text-indigo-200">
+                              <Info className="h-3 w-3 shrink-0" />
+                              <span>
+                                {t('calendarView.sessionNoticeBadge', {
+                                  notice: event.sessionNotice
+                                })}
+                              </span>
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>
                   </div>
 
                   {showFooter && matchedActivity && (
-                    <div className="pt-2.5 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
+                    <div className="mt-3.5 border-t border-slate-100 dark:border-slate-800/80 pt-3 space-y-2">
                       {existingAbsenceForDay && (
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
                           <span
