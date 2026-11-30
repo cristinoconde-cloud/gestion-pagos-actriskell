@@ -217,6 +217,7 @@ export interface AcademyDataContextType {
   permanentlyDeleteNewsNote: (id: string) => Promise<{ success: boolean; error?: string }>;
   markNewsNoteRead: (noteId: string, isRead?: boolean) => Promise<void>;
 
+  isAutoClosePending: boolean;
   seedInitialDataToSupabase: () => Promise<void>;
   resetToInitialData: () => Promise<void>;
 }
@@ -2832,7 +2833,9 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   // Cierre automático de clases tras el retraso configurable en app_config
   const autoCloseInFlightRef = useRef(false);
+  const autoClosePendingResyncRef = useRef(false);
   const lastAutoCloseRunAtRef = useRef(0);
+  const [settledAutoCloseSyncVersion, setSettledAutoCloseSyncVersion] = useState(0);
   const autoCloseContextRef = useRef({
     appConfigs,
     sessions,
@@ -2840,7 +2843,8 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     students,
     currentUser,
     currentRole,
-    currentTeacherId
+    currentTeacherId,
+    dbSyncVersion
   });
   autoCloseContextRef.current = {
     appConfigs,
@@ -2849,22 +2853,38 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     students,
     currentUser,
     currentRole,
-    currentTeacherId
+    currentTeacherId,
+    dbSyncVersion
   };
 
   const autoCloseCfg = useMemo(() => parseClassAutoCloseConfig(appConfigs), [appConfigs]);
+  const isAutoClosePending =
+    Boolean(currentUser) &&
+    autoCloseCfg.enabled &&
+    dbSyncVersion > 0 &&
+    settledAutoCloseSyncVersion !== dbSyncVersion;
 
   useEffect(() => {
     if (dbSyncVersion === 0) return;
-    if (!autoCloseCfg.enabled) return;
+    if (!autoCloseCfg.enabled) {
+      setSettledAutoCloseSyncVersion(dbSyncVersion);
+      return;
+    }
     if (!currentUser) return;
 
     const runAutoClose = async () => {
-      if (autoCloseInFlightRef.current) return;
+      if (autoCloseInFlightRef.current) {
+        autoClosePendingResyncRef.current = true;
+        return;
+      }
 
       const ctx = autoCloseContextRef.current;
+      const syncVersionSnapshot = ctx.dbSyncVersion;
       const cfg = parseClassAutoCloseConfig(ctx.appConfigs);
-      if (!cfg.enabled || !ctx.currentUser) return;
+      if (!cfg.enabled || !ctx.currentUser) {
+        setSettledAutoCloseSyncVersion(syncVersionSnapshot);
+        return;
+      }
 
       const isAdminUser = ctx.currentUser.role === UserRole.Admin;
       const effectiveTeacherId =
@@ -2880,7 +2900,10 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           ctx.currentRole === UserRole.Monitor ||
           ctx.currentRole === UserRole.Hibrido);
 
-      if (!isAdminUser && !isTeacherUser) return;
+      if (!isAdminUser && !isTeacherUser) {
+        setSettledAutoCloseSyncVersion(syncVersionSnapshot);
+        return;
+      }
 
       const now = new Date();
       const nowIso = now.toISOString();
@@ -2912,7 +2935,10 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       });
 
       lastAutoCloseRunAtRef.current = Date.now();
-      if (openCandidates.length === 0 && overdueUnrecordedDrafts.length === 0) return;
+      if (openCandidates.length === 0 && overdueUnrecordedDrafts.length === 0) {
+        setSettledAutoCloseSyncVersion(syncVersionSnapshot);
+        return;
+      }
 
       autoCloseInFlightRef.current = true;
       const closedIdsConfirmed = new Set<string>();
@@ -2973,9 +2999,27 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         if (openCandidates.length > 0) {
           const candidateIds = openCandidates.map(c => c.id);
           const rpcAutoClose = await supabase.rpc('auto_close_expired_class_sessions');
+          let remainingIds = candidateIds;
+
           if (!rpcAutoClose.error) {
-            candidateIds.forEach(id => closedIdsConfirmed.add(id));
-          } else {
+            const { data: postRpcRows, error: checkErr } = await supabase
+              .from('class_sessions')
+              .select('id, is_closed')
+              .in('id', candidateIds);
+
+            if (!checkErr && Array.isArray(postRpcRows)) {
+              const closedByRpcSet = new Set<string>();
+              for (const row of postRpcRows) {
+                if (row.is_closed === true) {
+                  closedByRpcSet.add(row.id);
+                  closedIdsConfirmed.add(row.id);
+                }
+              }
+              remainingIds = candidateIds.filter(id => !closedByRpcSet.has(id));
+            }
+          }
+
+          if (remainingIds.length > 0) {
             let { error } = await supabase
               .from('class_sessions')
               .update({
@@ -2984,7 +3028,7 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 closed_by: 'automatica',
                 closed_by_user_id: null
               })
-              .in('id', candidateIds);
+              .in('id', remainingIds);
 
             if (error && isColumnOrCheckError(error)) {
               const midRes = await supabase
@@ -2994,7 +3038,7 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
                   closed_at: nowIso,
                   closed_by: 'automatica'
                 })
-                .in('id', candidateIds);
+                .in('id', remainingIds);
               error = midRes.error;
 
               if (error && isColumnOrCheckError(error)) {
@@ -3004,15 +3048,15 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
                     is_closed: true,
                     closed_at: nowIso
                   })
-                  .in('id', candidateIds);
+                  .in('id', remainingIds);
                 error = basicRes.error;
               }
             }
 
             if (!error) {
-              candidateIds.forEach(id => closedIdsConfirmed.add(id));
+              remainingIds.forEach(id => closedIdsConfirmed.add(id));
             } else {
-              for (const id of candidateIds) {
+              for (const id of remainingIds) {
                 const ok = await closeExistingRowWithFallback(id);
                 if (ok) closedIdsConfirmed.add(id);
               }
@@ -3137,6 +3181,11 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         console.warn('Auto-close error:', err);
       } finally {
         autoCloseInFlightRef.current = false;
+        setSettledAutoCloseSyncVersion(syncVersionSnapshot);
+        if (autoClosePendingResyncRef.current) {
+          autoClosePendingResyncRef.current = false;
+          void runAutoClose();
+        }
       }
     };
 
@@ -3922,6 +3971,7 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         restoreNewsNote,
         permanentlyDeleteNewsNote,
         markNewsNoteRead,
+        isAutoClosePending,
         seedInitialDataToSupabase,
         resetToInitialData
       }}

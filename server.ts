@@ -196,7 +196,7 @@ function normalizeClassification(raw: Partial<GeminiFeedbackClassification>): Ge
 
   const technicalSummary =
     typeof raw.technical_summary === 'string' && raw.technical_summary.trim().length > 0
-      ? raw.technical_summary.trim().slice(0, 1500)
+      ? raw.technical_summary.trim().slice(0, 10000)
       : 'Revisa este reporte de feedback en la aplicación Triskell y corrige el comportamiento descrito manteniendo la coherencia visual y las traducciones.';
 
   return {
@@ -234,7 +234,7 @@ function buildUnclassifiedFeedbackFallback(
     (ALLOWED_MODULES.includes(currentTab as (typeof ALLOWED_MODULES)[number])
       ? (currentTab as (typeof ALLOWED_MODULES)[number])
       : 'general');
-  const cleanSnippet = rawText.replace(/\s+/g, ' ').trim().slice(0, 400);
+  const cleanText = rawText.replace(/\s+/g, ' ').trim();
   const contextParts = [
     currentTab ? `pestaña "${currentTab}"` : null,
     userRole ? `rol "${userRole}"` : null
@@ -247,7 +247,7 @@ function buildUnclassifiedFeedbackFallback(
     priority: 'medium',
     technical_summary: `[${mappedModule}] Implementa o corrige la siguiente incidencia reportada${
       contextParts ? ` (${contextParts})` : ''
-    }: "${cleanSnippet}". Revisa los componentes del módulo "${mappedModule}", aplica la solución en TypeScript/Tailwind manteniendo el diseño actual y actualiza las traducciones en es/gl/en si cambia algún texto.`,
+    }: "${cleanText}". Revisa los componentes del módulo "${mappedModule}", aplica la solución en TypeScript/Tailwind manteniendo el diseño actual y actualiza las traducciones en es/gl/en si cambia algún texto.`,
     affected_module: mappedModule
   };
 }
@@ -777,7 +777,7 @@ async function startServer() {
 
         const sharedSchemaConfig = {
           systemInstruction:
-            'Eres un ingeniero de producto senior analizando reportes informales y sugerencias de usuarios de Triskell (app React + TypeScript + Tailwind + Supabase para gestión de asociación cultural: pagos, talleres, inscripciones, calendario, portales de socio/alumno/monitor y administración). Clasifica el reporte con precisión y redacta el campo technical_summary DIRECTAMENTE como un prompt completo, claro y listo para copiar y pegar en Google AI Studio Build (en español). El prompt debe empezar por [modulo_afectado], indicar brevemente el contexto (pantalla/pestaña y rol del usuario), explicar exactamente qué ocurre o qué se solicita y especificar los cambios técnicos o de UI/UX a implementar y criterios de aceptación, manteniendo TypeScript, Tailwind y las traducciones es/gl/en. Sin saludos ni texto de relleno.',
+            'Eres un ingeniero de producto senior analizando reportes informales y sugerencias de usuarios de Triskell (app React + TypeScript + Tailwind + Supabase para gestión de asociación cultural: pagos, talleres, inscripciones, calendario, portales de socio/alumno/monitor y administración). Clasifica el reporte con precisión y redacta el campo technical_summary DIRECTAMENTE como un prompt completo, conciso (2 a 5 frases) y listo para copiar y pegar en Google AI Studio Build (en español). El prompt debe empezar por [modulo_afectado], indicar brevemente el contexto (pantalla/pestaña y rol del usuario), explicar exactamente qué ocurre o qué se solicita y especificar los cambios técnicos o de UI/UX a implementar y criterios de aceptación, manteniendo TypeScript, Tailwind y las traducciones es/gl/en. Sin saludos ni texto de relleno.',
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -851,7 +851,7 @@ async function startServer() {
           {
             model: 'gemini-4-hydrogen',
             thinkingLevel: ThinkingLevel.LOW,
-            timeoutMs: 15000,
+            timeoutMs: 25000,
             backoffBeforeMs: 0
           },
           {
@@ -859,12 +859,6 @@ async function startServer() {
             thinkingLevel: ThinkingLevel.MINIMAL,
             timeoutMs: 18000,
             backoffBeforeMs: 400
-          },
-          {
-            model: 'gemini-3.1-flash-lite',
-            thinkingLevel: ThinkingLevel.MINIMAL,
-            timeoutMs: 15000,
-            backoffBeforeMs: 800
           }
         ];
 
@@ -890,7 +884,7 @@ async function startServer() {
               break;
             }
             const nextAttempt = attemptSequence[i + 1];
-            console.warn(
+            console.info(
               `${attempt.model} transient error/timeout, retrying with ${nextAttempt.model}:`,
               err?.message || err
             );

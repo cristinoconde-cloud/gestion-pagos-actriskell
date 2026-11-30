@@ -76,7 +76,7 @@ export interface FinanceContextType {
     id: string,
     updates: Partial<PaymentRecord>
   ) => Promise<{ success: boolean; error?: string }>;
-  deletePayment: (id: string) => Promise<void>;
+  deletePayment: (id: string) => Promise<{ success: boolean; error?: string }>;
   markPaymentPaid: (
     id: string,
     method?: PaymentMethod
@@ -364,7 +364,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     const realId = await resolveRealPaymentId(id);
     if (realId.startsWith('temp-pay-')) {
-      return;
+      return { success: true };
     }
 
     commitPayments(prev => prev.filter(p => p.id !== realId));
@@ -374,7 +374,14 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           r =>
             r.paymentId === id ||
             r.paymentId === realId ||
-            (mappedId ? r.paymentId === mappedId : false)
+            (mappedId ? r.paymentId === mappedId : false) ||
+            Boolean(
+              previous &&
+                s.activityId === previous.activityId &&
+                previous.paymentDate &&
+                s.date?.slice(0, 10) === previous.paymentDate.slice(0, 10) &&
+                r.studentId === previous.studentId
+            )
         );
         if (!hasLinkedRecord) return s;
         return {
@@ -382,7 +389,14 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           attendanceRecords: s.attendanceRecords?.map(r =>
             r.paymentId === id ||
             r.paymentId === realId ||
-            (mappedId ? r.paymentId === mappedId : false)
+            (mappedId ? r.paymentId === mappedId : false) ||
+            Boolean(
+              previous &&
+                s.activityId === previous.activityId &&
+                previous.paymentDate &&
+                s.date?.slice(0, 10) === previous.paymentDate.slice(0, 10) &&
+                r.studentId === previous.studentId
+            )
               ? { ...r, paid: false, paidAmount: 0, paymentId: undefined }
               : r
           )
@@ -398,15 +412,56 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } catch {
       // Ignorar si no existe vínculo o la política aplica solo a pagos
     }
-    const { error } = await supabase.from('payments').delete().eq('id', realId);
-    if (error) {
-      if (previous) {
-        const restored = { ...previous, id: realId };
-        commitPayments(prev => (prev.some(p => p.id === realId) ? prev : [restored, ...prev]));
-      }
-      handleSupabaseError(t('appContext.actions.deletePayment'), error);
-      return;
+
+    const { data: deletedRows, error } = await supabase
+      .from('payments')
+      .delete()
+      .eq('id', realId)
+      .select('id');
+
+    if (!error && Array.isArray(deletedRows) && deletedRows.length > 0) {
+      return { success: true };
     }
+
+    // Si RLS impide DELETE físico (p.ej. monitor sin rol admin), intentar revertir vía UPDATE (permitido por payments_update)
+    const { data: updatedRows, error: revertError } = await supabase
+      .from('payments')
+      .update({
+        status: 'pending',
+        amount: 0,
+        payment_date: null,
+        notes: null
+      })
+      .eq('id', realId)
+      .select('id');
+
+    if (!revertError && Array.isArray(updatedRows) && updatedRows.length > 0) {
+      if (previous) {
+        const revertedPayment: PaymentRecord = {
+          ...previous,
+          id: realId,
+          status: 'pending',
+          amount: 0,
+          paymentDate: undefined,
+          notes: ''
+        };
+        commitPayments(prev =>
+          prev.some(p => p.id === realId)
+            ? prev.map(p => (p.id === realId ? revertedPayment : p))
+            : [revertedPayment, ...prev]
+        );
+      }
+      return { success: true };
+    }
+
+    if (previous) {
+      const restored = { ...previous, id: realId };
+      commitPayments(prev => (prev.some(p => p.id === realId) ? prev : [restored, ...prev]));
+    }
+    const finalError =
+      revertError || error || new Error(t('appContext.actions.deletePayment'));
+    const errMsg = handleSupabaseError(t('appContext.actions.deletePayment'), finalError);
+    return { success: false, error: errMsg || finalError.message };
   };
 
   const markPaymentPaid: FinanceContextType['markPaymentPaid'] = async (id, method) => {

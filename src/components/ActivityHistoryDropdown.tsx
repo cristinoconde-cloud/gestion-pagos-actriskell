@@ -487,15 +487,20 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
     studentId: string,
     payment: PaymentRecord,
     isClosed: boolean
-  ) => {
-    if (isReadOnly || isClosed) return;
+  ): Promise<boolean> => {
+    if (isReadOnly || isClosed) return false;
     const key = `paydel:${dateStr}:${studentId}`;
     setBusyKey(key);
     setLocalError(null);
     try {
-      await deletePayment(payment.id);
+      const res = await deletePayment(payment.id);
+      if (!res.success) {
+        setLocalError(res.error || t('appContext.actions.deletePayment'));
+        return false;
+      }
       setActivePaymentEditorKey(null);
       setShowPartialInputKey(null);
+      return true;
     } finally {
       setBusyKey(null);
     }
@@ -1007,13 +1012,15 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
           if (!paymentPendingRemoval || isConfirmingRemove) return;
           setIsConfirmingRemove(true);
           try {
-            await handleRemovePayment(
+            const ok = await handleRemovePayment(
               paymentPendingRemoval.dateStr,
               paymentPendingRemoval.studentId,
               paymentPendingRemoval.payment,
               paymentPendingRemoval.isClosed
             );
-            setPaymentPendingRemoval(null);
+            if (ok) {
+              setPaymentPendingRemoval(null);
+            }
           } finally {
             setIsConfirmingRemove(false);
           }

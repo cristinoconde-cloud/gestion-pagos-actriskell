@@ -141,8 +141,41 @@ export const AdminFeedbackView: React.FC = () => {
     };
   }, []);
 
+  const getDisplayPromptText = (report: FeedbackReport): string => {
+    const rawSummary = report.technical_summary?.trim() || '';
+    const rawMessage = report.raw_text?.replace(/\s+/g, ' ').trim() || '';
+    if (!rawSummary) return rawMessage;
+
+    const mod = report.affected_module || 'general';
+    const legacyPrefix = `[${mod}] `;
+    if (
+      rawMessage &&
+      rawSummary.startsWith(legacyPrefix) &&
+      !rawSummary.startsWith(`${legacyPrefix}Implementa o corrige`)
+    ) {
+      const summaryBody = rawSummary.slice(legacyPrefix.length).trim();
+      if (
+        summaryBody.length >= 120 &&
+        rawMessage.length > summaryBody.length &&
+        rawMessage.startsWith(summaryBody)
+      ) {
+        const contextParts = [
+          report.current_tab ? `pestaña "${report.current_tab}"` : null,
+          report.user_role ? `rol "${report.user_role}"` : null
+        ]
+          .filter(Boolean)
+          .join(', ');
+        return `[${mod}] Implementa o corrige la siguiente incidencia reportada${
+          contextParts ? ` (${contextParts})` : ''
+        }: "${rawMessage}". Revisa los componentes del módulo "${mod}", aplica la solución en TypeScript/Tailwind manteniendo el diseño actual y actualiza las traducciones en es/gl/en si cambia algún texto.`;
+      }
+    }
+
+    return rawSummary;
+  };
+
   const handleCopyPrompt = async (report: FeedbackReport) => {
-    const promptText = report.technical_summary?.trim() || report.raw_text?.trim() || '';
+    const promptText = getDisplayPromptText(report);
     if (!promptText) return;
 
     let copied = false;
@@ -622,8 +655,8 @@ export const AdminFeedbackView: React.FC = () => {
                           )}
                         </button>
                       </div>
-                      <p className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-white whitespace-pre-wrap leading-relaxed select-all">
-                        {report.technical_summary}
+                      <p className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-white whitespace-pre-wrap break-words leading-relaxed select-all">
+                        {getDisplayPromptText(report)}
                       </p>
                     </div>
 

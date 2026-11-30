@@ -84,7 +84,8 @@ export function isStaticHostWithoutBackend(): boolean {
 
 export function classifyFeedbackLocally(
   rawText: string,
-  currentTab: string
+  currentTab: string,
+  userRole?: string
 ): {
   type: FeedbackReportType;
   priority: FeedbackReportPriority;
@@ -120,8 +121,16 @@ export function classifyFeedbackLocally(
   }
 
   const affected_module = TAB_TO_MODULE_MAP[currentTab] || 'general';
-  const cleanSnippet = rawText.replace(/\s+/g, ' ').trim().slice(0, 260);
-  const technical_summary = `[${affected_module}] ${cleanSnippet}`;
+  const cleanText = rawText.replace(/\s+/g, ' ').trim();
+  const contextParts = [
+    currentTab ? `pestaña "${currentTab}"` : null,
+    userRole ? `rol "${userRole}"` : null
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const technical_summary = `[${affected_module}] Implementa o corrige la siguiente incidencia reportada${
+    contextParts ? ` (${contextParts})` : ''
+  }: "${cleanText}". Revisa los componentes del módulo "${affected_module}", aplica la solución en TypeScript/Tailwind manteniendo el diseño actual y actualiza las traducciones en es/gl/en si cambia algún texto.`;
 
   return {
     type,
@@ -162,7 +171,7 @@ export async function submitFeedbackDirectToSupabase(params: {
   }
 
   const normalizedRole = normalizeFeedbackUserRole(params.userRole);
-  const classified = classifyFeedbackLocally(params.rawText, params.currentTab);
+  const classified = classifyFeedbackLocally(params.rawText, params.currentTab, normalizedRole);
 
   const buildPayload = (roleValue: string) => ({
     user_id: userId,
