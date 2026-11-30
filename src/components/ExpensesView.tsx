@@ -52,12 +52,12 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({ onOpenAddExpense }) 
   return (
     <div className="space-y-6">
       {/* Cabecera & Total */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs">
         <div>
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             {t('expenses.eyebrow', { period: selectedPeriod })}
           </span>
-          <h2 className="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">
+          <h2 className="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 tabular-nums">
             {t('expenses.totalTitle', { amount: totalPeriodExpenses.toFixed(2) })}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -67,18 +67,18 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({ onOpenAddExpense }) 
 
         <button
           onClick={onOpenAddExpense}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs self-start sm:self-auto"
+          className="w-full sm:w-auto min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs whitespace-nowrap"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4 shrink-0" />
           <span>{t('expenses.newExpenseButton')}</span>
         </button>
       </div>
 
       {/* Filtro por categoría */}
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap text-xs">
         <button
           onClick={() => setSelectedCategory('all')}
-          className={`rounded-xl px-3 py-1.5 font-medium transition ${
+          className={`min-h-[40px] sm:min-h-0 shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 font-medium transition ${
             selectedCategory === 'all'
               ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold'
               : 'border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -93,7 +93,7 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({ onOpenAddExpense }) 
             <button
               key={key}
               onClick={() => setSelectedCategory(key)}
-              className={`rounded-xl px-3 py-1.5 font-medium transition ${
+              className={`min-h-[40px] sm:min-h-0 shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 font-medium transition tabular-nums ${
                 selectedCategory === key
                   ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold'
                   : 'border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -105,9 +105,66 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({ onOpenAddExpense }) 
         })}
       </div>
 
-      {/* Tabla de Gastos */}
+      {/* Lista móvil + Tabla de Gastos en escritorio */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Vista Móvil (sm:hidden) */}
+        <div className="sm:hidden divide-y divide-slate-100 dark:divide-slate-800/80">
+          {filteredExpenses.length === 0 ? (
+            <div className="py-10 px-4 text-center text-xs text-slate-400">
+              {t('expenses.table.empty')}
+            </div>
+          ) : (
+            filteredExpenses.map(e => (
+              <div key={e.id} className="p-3.5 space-y-1.5">
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="font-bold text-sm text-slate-900 dark:text-white break-words">
+                      {e.title}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                      <span className="inline-flex items-center gap-1 font-medium text-slate-700 dark:text-slate-300">
+                        {categoryIcons[e.category]}
+                        <span>{categoryNames[e.category] || e.category}</span>
+                      </span>
+                      <span className="text-slate-300 dark:text-slate-600">·</span>
+                      <span className="tabular-nums">{e.date}</span>
+                      <span className="text-slate-300 dark:text-slate-600">·</span>
+                      <span>{getPaymentMethodLabel(e.paymentMethod, t)}</span>
+                      {e.invoiceNumber && (
+                        <>
+                          <span className="text-slate-300 dark:text-slate-600">·</span>
+                          <span className="font-mono">{e.invoiceNumber}</span>
+                        </>
+                      )}
+                    </div>
+                    {e.notes && (
+                      <div className="text-[11px] text-slate-400 break-words">
+                        {e.notes}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span className="font-black text-sm text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                      {e.amount.toFixed(2)} €
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPendingDeleteExpense(e)}
+                      aria-label={t('expenses.confirmDelete', { title: e.title })}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-800 transition"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Tabla Escritorio (hidden sm:block) */}
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/60 text-[10px] uppercase font-bold text-slate-400 border-b border-slate-200/80 dark:border-slate-800">
               <tr>
@@ -147,11 +204,11 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({ onOpenAddExpense }) 
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="font-extrabold text-sm text-slate-900 dark:text-white">
+                      <span className="font-extrabold text-sm text-slate-900 dark:text-white tabular-nums">
                         {e.amount.toFixed(2)} €
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-slate-500">
+                    <td className="py-3 px-4 text-slate-500 tabular-nums">
                       {e.date}
                     </td>
                     <td className="py-3 px-4 font-medium">
