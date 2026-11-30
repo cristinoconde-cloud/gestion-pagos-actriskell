@@ -58,9 +58,8 @@ export const SocioPortalView: React.FC<SocioPortalViewProps> = ({
           {t('socioPortal.restrictedDescPart1')}{' '}
           <code className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono font-bold">
             {t('common.roles.socio')}
-          </code>{' '}
-          {t('socioPortal.restrictedDescPart2')}{' '}
-          <code className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono">public.profiles</code>.
+          </code>
+          {t('socioPortal.restrictedDescPart2') ? ` ${t('socioPortal.restrictedDescPart2')}` : '.'}
         </p>
         {onNavigateHome && (
           <button

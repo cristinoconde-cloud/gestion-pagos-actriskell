@@ -986,40 +986,38 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
 
       {/* Filtros y Buscador (Restringido únicamente a los talleres del profesor) */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-xs space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5">
-              <Filter className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-              <select
-                value={activityFilter}
-                onChange={e => setActivityFilter(e.target.value)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-indigo-500"
-              >
-                <option value="all">{t('teacherStudents.allMyWorkshops')}</option>
-                {activitiesAvailableInScope.map(act => (
-                  <option key={act.id} value={act.id}>
-                    {act.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2 w-full lg:w-auto">
+            <Filter className="h-4 w-4 text-slate-400 shrink-0" />
+            <select
+              value={activityFilter}
+              onChange={e => setActivityFilter(e.target.value)}
+              className="w-full lg:w-auto min-h-[42px] md:min-h-[38px] rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-indigo-500"
+            >
+              <option value="all">{t('teacherStudents.allMyWorkshops')}</option>
+              {activitiesAvailableInScope.map(act => (
+                <option key={act.id} value={act.id}>
+                  {act.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Buscador */}
           <div className="relative w-full lg:w-72">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder={t('teacherStudents.searchPlaceholder')}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-9 pr-8 py-2 text-xs text-slate-900 dark:text-white focus:outline-indigo-500"
+              className="w-full min-h-[42px] md:min-h-[38px] rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-9 pr-9 py-2 text-xs text-slate-900 dark:text-white focus:outline-indigo-500"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1028,7 +1026,7 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
         </div>
 
         {/* Chips de estado en 2 filas (2 columnas) */}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {[
             { id: 'all' as const, label: t('teacherStudents.statusChips.all') },
             { id: 'pending_requests' as const, label: t('teacherStudents.statusChips.pending_requests') },
@@ -1039,7 +1037,7 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
               key={chip.id}
               type="button"
               onClick={() => setStatusFilter(chip.id)}
-              className={`w-full rounded-xl px-3 py-1.5 text-xs font-bold transition text-center truncate ${
+              className={`w-full min-h-[40px] md:min-h-[34px] rounded-xl px-3 py-1.5 text-xs font-bold transition text-center truncate ${
                 statusFilter === chip.id
                   ? 'bg-slate-900 dark:bg-indigo-600 text-white shadow-xs'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -1076,9 +1074,9 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
                 key={student.id}
                 className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3"
               >
-                {/* Cabecera del alumno */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0 flex-1 text-left">
+                {/* Cabecera del alumno en fila única limpia */}
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1 text-left">
                     <button
                       type="button"
                       onClick={() => openStudentPaymentManager()}
@@ -1088,24 +1086,25 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
                     >
                       {student.name.charAt(0).toUpperCase()}
                     </button>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div>
-                        <StudentNameButton
-                          name={student.name}
-                          phone={student.phone}
-                          email={student.email}
-                          className="font-bold text-sm text-slate-900 dark:text-white truncate"
-                        />
-                      </div>
+                    <div className="min-w-0 flex-1">
+                      <StudentNameButton
+                        name={student.name}
+                        phone={student.phone}
+                        email={student.email}
+                        className="font-bold text-sm text-slate-900 dark:text-white truncate"
+                      />
                       {(isPendingSocio || student.status === 'trial') && (
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[11px] font-semibold">
                           {isPendingSocio && (
-                            <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                            <span className="text-amber-700 dark:text-amber-300">
                               {t('teacherStudents.badgePendingSocio')}
                             </span>
                           )}
+                          {isPendingSocio && student.status === 'trial' && (
+                            <span aria-hidden="true" className="text-slate-400">·</span>
+                          )}
                           {student.status === 'trial' && (
-                            <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                            <span className="text-sky-700 dark:text-sky-300">
                               {t('teacherStudents.badgeTrial')}
                             </span>
                           )}
@@ -1114,25 +1113,23 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Acciones rápidas: Cobros */}
+                  {/* Acción rápida: Cuotas y cobros */}
                   {canManageScopedPayments && (
-                    <div className="flex items-center justify-end gap-2 pt-2 sm:pt-0 border-t border-slate-100 dark:border-slate-800/70 sm:border-t-0 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => openStudentPaymentManager()}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-50/80 dark:bg-emerald-950/30 px-2.5 sm:px-3 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 transition active:scale-95 whitespace-nowrap"
-                        title={t('teacherStudents.openPaymentManagerAria', { name: student.name })}
-                      >
-                        <CreditCard className="h-3.5 w-3.5 shrink-0" />
-                        <span>{t('teacherStudents.managePaymentsButton')}</span>
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openStudentPaymentManager()}
+                      className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-50/80 dark:bg-emerald-950/30 px-2.5 sm:px-3 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 transition active:scale-95 whitespace-nowrap shrink-0"
+                      title={t('teacherStudents.openPaymentManagerAria', { name: student.name })}
+                    >
+                      <CreditCard className="h-3.5 w-3.5 shrink-0" />
+                      <span>{t('teacherStudents.managePaymentsButton')}</span>
+                    </button>
                   )}
                 </div>
 
                 {/* Actividades confirmadas del alumno con mes / fecha de clase */}
                 {enrollments.length > 0 && (
-                  <div className="@container rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 overflow-hidden">
+                  <div className="@container border-t border-slate-100 dark:border-slate-800 pt-1 @[720px]:pt-0 @[720px]:border-t-0 @[720px]:rounded-xl @[720px]:border @[720px]:border-slate-200/80 @[720px]:dark:border-slate-800 @[720px]:bg-slate-50/60 @[720px]:dark:bg-slate-800/30 overflow-hidden">
                     <div className="hidden @[720px]:grid @[720px]:grid-cols-[minmax(0,1.3fr)_100px_86px_minmax(0,1.2fr)_160px_36px] items-center gap-2.5 px-3 py-1.5 bg-slate-100/80 dark:bg-slate-800/70 border-b border-slate-200/80 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                       <span>{t('common.columns.workshop')}</span>
                       <span>{t('common.columns.teacher')}</span>
@@ -1153,105 +1150,38 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
                             item.student.id === student.id && item.activity.id === enr.activity.id
                         );
 
+                        const billingLabel =
+                          enr.billingMode === 'per_class'
+                            ? t('teacherStudents.billingPerClassShort')
+                            : t('teacherStudents.billingMonthlyShort');
+                        const feeUnitLabel =
+                          enr.billingMode === 'per_class'
+                            ? t('teacherStudents.unitPerClassShort')
+                            : t('teacherStudents.unitPerMonthShort');
+                        const dateSummaryText =
+                          enr.billingMode === 'monthly'
+                            ? t('teacherStudents.monthTag', { month: monthLabel })
+                            : primaryClassDate
+                            ? enr.uniqueClassDates.length > 1
+                              ? `${t('teacherStudents.latestClassTag', {
+                                  date: formatShortDate(primaryClassDate)
+                                })} · ${t('teacherStudents.classesCount', {
+                                  count: enr.uniqueClassDates.length
+                                })}`
+                              : t('teacherStudents.classDateTag', {
+                                  date: formatShortDate(primaryClassDate)
+                                })
+                            : t('teacherStudents.noClassRecorded', { month: monthLabel });
+
                         return (
-                          <div key={enr.activity.id} className="px-3 py-2.5 space-y-2 text-xs hover:bg-white/60 dark:hover:bg-slate-800/30 transition">
-                            <div className="grid grid-cols-1 @[720px]:grid-cols-[minmax(0,1.3fr)_100px_86px_minmax(0,1.2fr)_160px_36px] items-start @[720px]:items-center gap-2 @[720px]:gap-2.5">
-                              {/* Col 1: Taller */}
-                              <span className="inline-flex items-center gap-1 font-bold text-slate-800 dark:text-slate-200 break-words min-w-0">
-                                <Sparkles
-                                  className={`h-3.5 w-3.5 shrink-0 ${
-                                    enr.isMine
-                                      ? 'text-indigo-600 dark:text-indigo-400'
-                                      : 'text-emerald-600'
-                                  }`}
-                                />
-                                <span>{enr.activity.name}</span>
-                              </span>
-
-                              {/* Col 2 & 3 en móvil compactas, columnas propias en @[720px]+ */}
-                              <div className="flex flex-wrap items-center gap-1.5 @[720px]:contents">
-                                <div className="min-w-0">
-                                  {enr.isMine ? (
-                                    <span className="rounded-md bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">
-                                      {t('teacherStudents.yourClassBadge')}
-                                    </span>
-                                  ) : (
-                                    <span className="text-[11px] text-slate-600 dark:text-slate-300 break-words">
-                                      {enr.teacherName}
-                                    </span>
-                                  )}
-                                </div>
-
-                                <div>
-                                  <span className="rounded-md bg-slate-200/70 dark:bg-slate-700/70 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                                    {enr.billingMode === 'per_class'
-                                      ? t('teacherStudents.billingPerClassShort')
-                                      : t('teacherStudents.billingMonthlyShort')}
-                                  </span>
-                                </div>
-                              </div>
-
-                              {/* Col 4: Mes / Fecha(s) de clase */}
-                              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-400 min-w-0">
-                                <span className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 px-2 py-0.5 font-semibold text-slate-700 dark:text-slate-200">
-                                  <Calendar className="h-3 w-3 text-indigo-500 shrink-0" />
-                                  {enr.billingMode === 'monthly' ? (
-                                    <span>{t('teacherStudents.monthTag', { month: monthLabel })}</span>
-                                  ) : primaryClassDate ? (
-                                    <span>
-                                      {enr.uniqueClassDates.length > 1
-                                        ? `${t('teacherStudents.latestClassTag', {
-                                            date: formatShortDate(primaryClassDate)
-                                          })} · ${t('teacherStudents.classesCount', {
-                                            count: enr.uniqueClassDates.length
-                                          })}`
-                                        : t('teacherStudents.classDateTag', {
-                                            date: formatShortDate(primaryClassDate)
-                                          })}
-                                    </span>
-                                  ) : (
-                                    <span>
-                                      {t('teacherStudents.noClassRecorded', { month: monthLabel })}
-                                    </span>
-                                  )}
-                                </span>
-
-                                {enr.billingMode === 'monthly' && enr.latestPaymentDate && (
-                                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                                    {t('teacherStudents.paidDateTag', {
-                                      date: formatShortDate(enr.latestPaymentDate)
-                                    })}
-                                  </span>
-                                )}
-
-                                {enr.billingMode === 'per_class' && enr.receipts.length > 0 && (
-                                  <div className="inline-flex flex-wrap items-center gap-1">
-                                    {enr.receipts.slice(0, 3).map(rec => (
-                                      <span
-                                        key={rec.id}
-                                        className="rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300"
-                                      >
-                                        {formatCompactDayMonth(rec.paymentDate)} · {rec.amount.toFixed(0)}€
-                                      </span>
-                                    ))}
-                                    {enr.receipts.length > 3 && (
-                                      <span className="text-[10px] font-semibold text-slate-400">
-                                        +{enr.receipts.length - 3}
-                                      </span>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Col 5 & 6: Cuota/Estado + Acción quitar */}
-                              <div className="flex items-center justify-between @[720px]:contents gap-2">
-                                <div className="flex items-center @[720px]:justify-end gap-1.5 shrink-0">
-                                  <span className="text-[11px] font-bold tabular-nums text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                                    {enr.price}€/
-                                    {enr.billingMode === 'per_class'
-                                      ? t('teacherStudents.unitPerClassShort')
-                                      : t('teacherStudents.unitPerMonthShort')}
-                                  </span>
+                          <div key={enr.activity.id} className="py-2.5 @[720px]:px-3 space-y-2 text-xs @[720px]:hover:bg-white/60 @[720px]:dark:hover:bg-slate-800/30 transition">
+                            {/* Vista móvil: jerarquía limpia en 2-3 líneas sin sobrecarga de píldoras */}
+                            <div className="@[720px]:hidden space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <h4 className="font-bold text-[13px] text-slate-900 dark:text-white truncate min-w-0">
+                                  {enr.activity.name}
+                                </h4>
+                                <div className="flex items-center gap-1.5 shrink-0">
                                   {canManageScopedPayments ? (
                                     <button
                                       type="button"
@@ -1260,22 +1190,19 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
                                         name: student.name,
                                         activity: enr.activity.name
                                       })}
-                                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold whitespace-nowrap transition hover:opacity-85 active:scale-95 ${badge.className}`}
+                                      className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition hover:opacity-85 active:scale-95 ${badge.className}`}
                                     >
                                       <span>{badge.label}</span>
-                                      <CreditCard className="h-2.5 w-2.5 opacity-75" />
+                                      <CreditCard className="h-3 w-3 opacity-80 shrink-0" />
                                     </button>
                                   ) : (
                                     <span
-                                      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold whitespace-nowrap ${badge.className}`}
+                                      className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-[11px] font-bold whitespace-nowrap ${badge.className}`}
                                     >
                                       {badge.label}
                                     </span>
                                   )}
-                                </div>
-
-                                <div className="flex items-center justify-end shrink-0">
-                                  {enr.isMine ? (
+                                  {enr.isMine && (
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -1294,14 +1221,159 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
                                         name: student.name,
                                         activity: enr.activity.name
                                       })}
-                                      className="inline-flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition"
+                                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-rose-500/85 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition touch-manipulation"
                                     >
-                                      <UserMinus className="h-3.5 w-3.5" />
+                                      <UserMinus className="h-4 w-4" />
                                     </button>
-                                  ) : (
-                                    <span className="hidden @[720px]:inline text-[11px] text-slate-300 dark:text-slate-700">—</span>
                                   )}
                                 </div>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                                <span>{billingLabel}</span>
+                                <span aria-hidden="true">·</span>
+                                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                                  {enr.price}€/{feeUnitLabel}
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span>{dateSummaryText}</span>
+                              </div>
+
+                              {enr.billingMode === 'monthly' && enr.latestPaymentDate && (
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                  {t('teacherStudents.paidDateTag', {
+                                    date: formatShortDate(enr.latestPaymentDate)
+                                  })}
+                                </p>
+                              )}
+
+                              {enr.billingMode === 'per_class' && enr.receipts.length > 0 && (
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                  {enr.receipts
+                                    .slice(0, 3)
+                                    .map(rec => `${formatCompactDayMonth(rec.paymentDate)} (${rec.amount.toFixed(0)}€)`)
+                                    .join(' · ')}
+                                  {enr.receipts.length > 3 ? ` · +${enr.receipts.length - 3}` : ''}
+                                </p>
+                              )}
+                            </div>
+
+                            {/* Vista escritorio en columnas */}
+                            <div className="hidden @[720px]:grid @[720px]:grid-cols-[minmax(0,1.3fr)_100px_86px_minmax(0,1.2fr)_160px_36px] items-center gap-2.5">
+                              {/* Col 1: Taller */}
+                              <span className="inline-flex items-center gap-1 font-bold text-slate-800 dark:text-slate-200 break-words min-w-0">
+                                <Sparkles
+                                  className={`h-3.5 w-3.5 shrink-0 ${
+                                    enr.isMine
+                                      ? 'text-indigo-600 dark:text-indigo-400'
+                                      : 'text-emerald-600'
+                                  }`}
+                                />
+                                <span>{enr.activity.name}</span>
+                              </span>
+
+                              {/* Col 2: Profesor */}
+                              <div className="min-w-0">
+                                {enr.isMine ? (
+                                  <span className="rounded-md bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">
+                                    {t('teacherStudents.yourClassBadge')}
+                                  </span>
+                                ) : (
+                                  <span className="text-[11px] text-slate-600 dark:text-slate-300 break-words">
+                                    {enr.teacherName}
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Col 3: Modalidad */}
+                              <div>
+                                <span className="rounded-md bg-slate-200/70 dark:bg-slate-700/70 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                                  {billingLabel}
+                                </span>
+                              </div>
+
+                              {/* Col 4: Mes / Fecha(s) de clase */}
+                              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-400 min-w-0">
+                                <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                                  <Calendar className="h-3 w-3 text-indigo-500 shrink-0" />
+                                  <span>{dateSummaryText}</span>
+                                </span>
+
+                                {enr.billingMode === 'monthly' && enr.latestPaymentDate && (
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                    · {t('teacherStudents.paidDateTag', {
+                                      date: formatShortDate(enr.latestPaymentDate)
+                                    })}
+                                  </span>
+                                )}
+
+                                {enr.billingMode === 'per_class' && enr.receipts.length > 0 && (
+                                  <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+                                    ·{' '}
+                                    {enr.receipts
+                                      .slice(0, 3)
+                                      .map(rec => `${formatCompactDayMonth(rec.paymentDate)} (${rec.amount.toFixed(0)}€)`)
+                                      .join(', ')}
+                                    {enr.receipts.length > 3 ? ` +${enr.receipts.length - 3}` : ''}
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Col 5: Cuota/Estado */}
+                              <div className="flex items-center justify-end gap-1.5 shrink-0">
+                                <span className="text-[11px] font-bold tabular-nums text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                                  {enr.price}€/{feeUnitLabel}
+                                </span>
+                                {canManageScopedPayments ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openStudentPaymentManager(enr.activity.id)}
+                                    title={t('teacherStudents.manageWorkshopPaymentsTooltip', {
+                                      name: student.name,
+                                      activity: enr.activity.name
+                                    })}
+                                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold whitespace-nowrap transition hover:opacity-85 active:scale-95 ${badge.className}`}
+                                  >
+                                    <span>{badge.label}</span>
+                                    <CreditCard className="h-2.5 w-2.5 opacity-75" />
+                                  </button>
+                                ) : (
+                                  <span
+                                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold whitespace-nowrap ${badge.className}`}
+                                  >
+                                    {badge.label}
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Col 6: Acción quitar */}
+                              <div className="flex items-center justify-end shrink-0">
+                                {enr.isMine ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setPendingRemoval({
+                                        studentId: student.id,
+                                        studentName: student.name,
+                                        activityId: enr.activity.id,
+                                        activityName: enr.activity.name
+                                      })
+                                    }
+                                    title={t('teacherStudents.removeStudentTooltip', {
+                                      name: student.name,
+                                      activity: enr.activity.name
+                                    })}
+                                    aria-label={t('teacherStudents.removeStudentTooltip', {
+                                      name: student.name,
+                                      activity: enr.activity.name
+                                    })}
+                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition"
+                                  >
+                                    <UserMinus className="h-3.5 w-3.5" />
+                                  </button>
+                                ) : (
+                                  <span className="text-[11px] text-slate-300 dark:text-slate-700">—</span>
+                                )}
                               </div>
                             </div>
 

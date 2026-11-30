@@ -114,10 +114,14 @@ const MainAppContent: React.FC = () => {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const navigateTo = useCallback((path: string) => {
+  const navigateTo = useCallback((path: string, options?: { replace?: boolean }) => {
     const normalized = normalizePath(path);
     if (normalizePath(window.location.pathname) !== normalized) {
-      window.history.pushState({}, '', normalized);
+      if (options?.replace) {
+        window.history.replaceState({}, '', normalized);
+      } else {
+        window.history.pushState({}, '', normalized);
+      }
     }
     setCurrentPath(normalized);
     window.scrollTo(0, 0);
@@ -207,7 +211,7 @@ const MainAppContent: React.FC = () => {
       if (nextTab === 'socio-portal' && isStrictSocio) {
         navigateTo('/portal-socio');
       } else if (currentPath === '/portal-socio') {
-        navigateTo('/');
+        navigateTo('/', { replace: true });
       }
     },
     [isStrictSocio, currentPath, navigateTo]
@@ -291,19 +295,21 @@ const MainAppContent: React.FC = () => {
           : 'teacher-portal';
       setCurrentTab(defaultPortalTab);
       if (currentUser.role === UserRole.Socio) {
-        navigateTo('/portal-socio');
+        navigateTo('/portal-socio', { replace: currentPath === '/login' });
       } else if (currentPath === '/login' || currentPath === '/portal-socio') {
-        navigateTo('/');
+        navigateTo('/', { replace: true });
       }
     }
   }, [currentUser, currentPath, navigateTo]);
 
   useEffect(() => {
-    if (isAuthLoading || !currentUser) return;
+    if (isAuthLoading || !currentUser || !currentUser.access) return;
     if (currentPath === '/portal-socio' && isStrictSocio && currentTab !== 'socio-portal') {
       setCurrentTab('socio-portal');
+    } else if (currentPath === '/portal-socio' && !isStrictSocio) {
+      navigateTo('/', { replace: true });
     }
-  }, [isAuthLoading, currentUser, currentPath, isStrictSocio, currentTab]);
+  }, [isAuthLoading, currentUser, currentPath, isStrictSocio, currentTab, navigateTo]);
 
   // Handlers para abrir modales
   const handleOpenRecordPayment = (payment?: PaymentRecord) => {
@@ -375,7 +381,7 @@ const MainAppContent: React.FC = () => {
       return (
         <SignInScreen
           onNavigate={navigateTo}
-          onSuccess={() => navigateTo('/')}
+          onSuccess={() => navigateTo('/', { replace: true })}
         />
       );
     }
@@ -438,13 +444,7 @@ const MainAppContent: React.FC = () => {
             </div>
           </div>
         )}
-        {currentPath === '/portal-socio' && !isStrictSocio ? (
-          <SocioPortalView
-            onNavigateToTab={handleTabChange}
-            onNavigateHome={() => navigateTo('/')}
-          />
-        ) : (
-          <>
+        <>
             {currentTab === 'dashboard' && availableTabsForRole.includes('dashboard') && (
               <DashboardView
                 onOpenRecordPayment={handleOpenRecordPayment}
@@ -577,7 +577,6 @@ const MainAppContent: React.FC = () => {
               />
             )}
           </>
-        )}
       </main>
 
       {/* Pie de página sutil */}

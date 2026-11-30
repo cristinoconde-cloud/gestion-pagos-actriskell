@@ -1424,7 +1424,7 @@
   "socioPortal": {
     "restrictedTitle": "Restricted Access · Member Portal",
     "restrictedDescPart1": "This route and view are reserved exclusively for accounts with the role",
-    "restrictedDescPart2": "in",
+    "restrictedDescPart2": "",
     "backToPortal": "Back to my portal",
     "cancelSuccess": "Enrollment request cancelled.",
     "cancelErrorFallback": "Could not cancel the request.",

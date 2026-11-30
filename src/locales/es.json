@@ -1424,7 +1424,7 @@
   "socioPortal": {
     "restrictedTitle": "Acceso Restringido · Portal Socio",
     "restrictedDescPart1": "Esta ruta y vista están reservadas exclusivamente para cuentas con rol",
-    "restrictedDescPart2": "en",
+    "restrictedDescPart2": "",
     "backToPortal": "Volver a mi portal",
     "cancelSuccess": "Solicitud de inscripción cancelada.",
     "cancelErrorFallback": "No se pudo cancelar la solicitud.",
