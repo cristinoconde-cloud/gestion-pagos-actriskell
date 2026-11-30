@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Bug,
+  Calendar,
   Check,
   CheckCircle2,
   Clock,
@@ -265,26 +266,33 @@ export const AdminFeedbackView: React.FC = () => {
     setErrorMsg(null);
 
     const previous = reports;
+    const nowIso = new Date().toISOString();
     setReports(prev =>
       prev.map(r =>
         r.id === reportId
-          ? { ...r, status: nextStatus, updated_at: new Date().toISOString() }
+          ? { ...r, status: nextStatus, updated_at: nowIso }
           : r
       )
     );
 
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('feedback_reports')
         .update({
           status: nextStatus,
-          updated_at: new Date().toISOString()
+          updated_at: nowIso
         })
-        .eq('id', reportId);
+        .eq('id', reportId)
+        .select('updated_at')
+        .maybeSingle();
 
       if (error) {
         setReports(previous);
         setErrorMsg(`${error.message} (${error.code || 'RLS'})`);
+      } else if (data?.updated_at) {
+        setReports(prev =>
+          prev.map(r => (r.id === reportId ? { ...r, updated_at: data.updated_at } : r))
+        );
       }
     } catch (err: any) {
       setReports(previous);
@@ -313,17 +321,23 @@ export const AdminFeedbackView: React.FC = () => {
     );
 
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('feedback_reports')
         .update({
           priority: nextPriority,
           updated_at: nowIso
         })
-        .eq('id', reportId);
+        .eq('id', reportId)
+        .select('updated_at')
+        .maybeSingle();
 
       if (error) {
         setReports(previous);
         setErrorMsg(`${error.message} (${error.code || 'RLS'})`);
+      } else if (data?.updated_at) {
+        setReports(prev =>
+          prev.map(r => (r.id === reportId ? { ...r, updated_at: data.updated_at } : r))
+        );
       }
     } catch (err: any) {
       setReports(previous);
@@ -425,14 +439,17 @@ export const AdminFeedbackView: React.FC = () => {
     return translated === key ? moduleKey : translated;
   };
 
-  const formatTimestamp = (iso: string) => {
+  const formatTimestamp = (iso?: string | null) => {
+    if (!iso) return '—';
+    const parsed = new Date(iso);
+    if (Number.isNaN(parsed.getTime())) return iso;
     try {
       const intlLocale =
         language === 'en' ? 'en-GB' : language === 'gl' ? 'gl-ES' : 'es-ES';
       return new Intl.DateTimeFormat(intlLocale, {
         dateStyle: 'medium',
         timeStyle: 'short'
-      }).format(new Date(iso));
+      }).format(parsed);
     } catch {
       return iso;
     }
@@ -621,9 +638,28 @@ export const AdminFeedbackView: React.FC = () => {
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-mono font-semibold border border-indigo-200/60 dark:border-indigo-900/50">
                         {getModuleLabel(report.affected_module)}
                       </span>
+                    </div>
 
-                      <span className="text-slate-400 font-medium ml-auto sm:ml-0">
-                        {formatTimestamp(report.created_at)}
+                    {/* Fechas de creación y última actualización */}
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 px-2.5 py-1 text-slate-600 dark:text-slate-300">
+                        <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                        <span className="font-semibold text-slate-500 dark:text-slate-400">
+                          {t('adminFeedback.labels.createdAtLabel')}
+                        </span>
+                        <span className="font-bold text-slate-700 dark:text-slate-200">
+                          {formatTimestamp(report.created_at)}
+                        </span>
+                      </span>
+
+                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 px-2.5 py-1 text-slate-600 dark:text-slate-300">
+                        <Clock className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
+                        <span className="font-semibold text-slate-500 dark:text-slate-400">
+                          {t('adminFeedback.labels.updatedAtLabel')}
+                        </span>
+                        <span className="font-bold text-slate-700 dark:text-slate-200">
+                          {formatTimestamp(report.updated_at || report.created_at)}
+                        </span>
                       </span>
                     </div>
 

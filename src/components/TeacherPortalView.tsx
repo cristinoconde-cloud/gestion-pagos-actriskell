@@ -5368,8 +5368,8 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                                             : mobilePaymentMeta.rowClass
                                         }`}
                                       >
-                                        {/* Fila 1: Nombre completo + avisos de ausencia/cuota + WhatsApp directo si pendiente */}
-                                        <div className="flex items-center justify-between gap-2">
+                                        {/* Fila 1: Nombre completo + avisos de ausencia/cuota + espacio reservado para WhatsApp */}
+                                        <div className="flex min-h-8 items-center justify-between gap-2">
                                           <div className="min-w-0 flex-1 flex items-center gap-1.5">
                                             <StudentNameButton
                                               name={student.name}
@@ -5443,22 +5443,27 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                                             )}
                                           </div>
 
-                                          {waReminderHref && (
-                                            <a
-                                              href={waReminderHref}
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                              title={t('teacherPortal.classControl.whatsappStudent', {
-                                                student: student.name
-                                              })}
-                                              aria-label={t('teacherPortal.classControl.whatsappStudent', {
-                                                student: student.name
-                                              })}
-                                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition active:scale-95 shrink-0"
-                                            >
-                                              <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-                                            </a>
-                                          )}
+                                          <div
+                                            className="h-8 w-8 shrink-0 flex items-center justify-end"
+                                            aria-hidden={!waReminderHref}
+                                          >
+                                            {waReminderHref && (
+                                              <a
+                                                href={waReminderHref}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                title={t('teacherPortal.classControl.whatsappStudent', {
+                                                  student: student.name
+                                                })}
+                                                aria-label={t('teacherPortal.classControl.whatsappStudent', {
+                                                  student: student.name
+                                                })}
+                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition active:scale-95 shrink-0"
+                                              >
+                                                <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                                              </a>
+                                            )}
+                                          </div>
                                         </div>
 
                                         {reportedAbsence?.reason && (

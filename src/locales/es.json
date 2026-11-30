@@ -3721,6 +3721,8 @@
       "rawMessage": "Mensaje original del usuario",
       "reportedBy": "Enviado por",
       "screenContext": "Pestaña:",
+      "createdAtLabel": "Creado:",
+      "updatedAtLabel": "Última actualización:",
       "updatePriority": "Cambiar prioridad:",
       "updateStatus": "Cambiar estado:",
       "updating": "Actualizando...",

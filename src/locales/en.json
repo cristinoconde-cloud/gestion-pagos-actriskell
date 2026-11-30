@@ -3721,6 +3721,8 @@
       "rawMessage": "Original user message",
       "reportedBy": "Reported by",
       "screenContext": "Tab:",
+      "createdAtLabel": "Created:",
+      "updatedAtLabel": "Last updated:",
       "updatePriority": "Set priority:",
       "updateStatus": "Set status:",
       "updating": "Updating...",

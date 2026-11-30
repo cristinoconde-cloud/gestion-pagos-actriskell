@@ -226,10 +226,12 @@ export async function submitFeedbackDirectToSupabase(params: {
     if (!result.ok && (result.status === 401 || result.status === 403 || result.body?.code === '42501')) {
       const minimalResult = await postToRest(payload, false);
       if (minimalResult.ok) {
+        const nowIso = new Date().toISOString();
         const syntheticReport: FeedbackReport = {
           id: `local-${Date.now()}`,
           ...payload,
-          created_at: new Date().toISOString()
+          created_at: nowIso,
+          updated_at: nowIso
         };
         return { report: syntheticReport, status: 201 };
       }
@@ -250,10 +252,12 @@ export async function submitFeedbackDirectToSupabase(params: {
     }
 
     const row = Array.isArray(result.body) ? result.body[0] : result.body;
+    const nowIso = new Date().toISOString();
     const finalReport: FeedbackReport = (row as FeedbackReport) || {
       id: `local-${Date.now()}`,
       ...payload,
-      created_at: new Date().toISOString()
+      created_at: nowIso,
+      updated_at: nowIso
     };
     return { report: finalReport, status: 201 };
   } catch (err: any) {

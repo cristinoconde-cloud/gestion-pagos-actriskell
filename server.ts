@@ -948,11 +948,13 @@ async function startServer() {
           'Database insert timeout'
         );
         if (!insertOnly.error) {
+          const nowIso = new Date().toISOString();
           return res.status(201).json({
             report: {
               id: `saved-${Date.now()}`,
               ...insertPayload,
-              created_at: new Date().toISOString()
+              created_at: nowIso,
+              updated_at: nowIso
             },
             aiClassified,
             ...(aiWarning ? { aiWarning } : {})
