@@ -186,23 +186,25 @@ export const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
         aria-modal="true"
         aria-label={activity.name}
         onClick={onClose}
-        className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+        className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs"
       >
         <div
           onClick={e => e.stopPropagation()}
-          className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto"
+          className="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4 max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overscroll-contain"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-bold uppercase tracking-wider">
+                <span className="text-emerald-600 dark:text-emerald-400">
                   {t('studentPortal.modal.cardBadge')}
                 </span>
-                <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                <span className="text-slate-600 dark:text-slate-300">
                   {activity.category}
                 </span>
                 {canRequestDrop && isModalDropPending && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1 normal-case tracking-normal text-amber-700 dark:text-amber-300 whitespace-nowrap">
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                     <Clock className="h-3 w-3 shrink-0" />
                     <span>{t('studentPortal.dropPendingBadge')}</span>
                   </span>
@@ -294,7 +296,7 @@ export const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
                   <span className="text-[10px] text-slate-400 block">
                     {t('studentPortal.modal.bizumNumberLabel')}
                   </span>
-                  <strong className="text-slate-900 dark:text-white font-mono text-sm">
+                  <strong className="text-slate-900 dark:text-white font-mono text-sm tabular-nums">
                     {activity.bizum_phone || t('studentPortal.modal.askTeacher')}
                   </strong>
                 </div>
@@ -302,7 +304,7 @@ export const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleCopyBizum(activity.bizum_phone!)}
-                    className="inline-flex items-center gap-1 rounded-md bg-sky-100 dark:bg-sky-900/60 px-2 py-1 text-[11px] font-bold text-sky-700 dark:text-sky-300"
+                    className="inline-flex min-h-[38px] sm:min-h-0 items-center gap-1 rounded-lg bg-sky-100 dark:bg-sky-900/60 px-2.5 py-1.5 text-[11px] font-bold text-sky-700 dark:text-sky-300"
                   >
                     {copiedBizum ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                     <span>
@@ -329,14 +331,14 @@ export const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
                   <span className="text-[10px] text-slate-400 block">
                     {t('studentPortal.modal.bizumNumberLabel')}
                   </span>
-                  <strong className="text-slate-900 dark:text-white font-mono text-sm">
+                  <strong className="text-slate-900 dark:text-white font-mono text-sm tabular-nums">
                     {officialBizum.phone}
                   </strong>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleCopyBizum(officialBizum.phone)}
-                  className="inline-flex items-center gap-1 rounded-md bg-sky-100 dark:bg-sky-900/60 px-2 py-1 text-[11px] font-bold text-sky-700 dark:text-sky-300"
+                  className="inline-flex min-h-[38px] sm:min-h-0 items-center gap-1 rounded-lg bg-sky-100 dark:bg-sky-900/60 px-2.5 py-1.5 text-[11px] font-bold text-sky-700 dark:text-sky-300"
                 >
                   {copiedBizum ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                   <span>
@@ -348,101 +350,99 @@ export const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
           ) : null}
 
           {/* Datos de la sala, monitor y horarios */}
-          <div className="border-t border-slate-100 dark:border-slate-800 pt-3 text-xs">
-            <div className="grid grid-cols-2 gap-2.5 items-start">
-              <div className="flex flex-col gap-2.5 min-w-0">
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-800/40 p-2.5 border border-slate-200/60 dark:border-slate-800 min-w-0">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block leading-tight">
-                    {t('studentPortal.responsibleTeacher')}
-                  </span>
-                  <span className="font-semibold text-slate-900 dark:text-white mt-0.5 block truncate">
-                    {teacherItem?.name || t('activitiesView.noTeacher')}
-                  </span>
-                  {teacherItem?.phone && (
-                    <a
-                      href={buildTelHref(teacherItem.phone) || undefined}
-                      className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline mt-0.5 block truncate"
-                    >
-                      {teacherItem.phone}
-                    </a>
-                  )}
-                </div>
-
-                <div className="min-w-0">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1.5 leading-tight">
-                    {t('activitiesView.scheduleLabel')}
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {activity.schedule.length === 0 ? (
-                      <span className="text-[11px] text-slate-400">
-                        {t('studentPortal.noSchedule')}
-                      </span>
-                    ) : (
-                      activity.schedule.map((sch, i) => (
-                        <span
-                          key={i}
-                          className="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-300"
-                        >
-                          <Clock className="h-3 w-3 text-emerald-600 shrink-0" />
-                          <span>{sch}</span>
-                        </span>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-2.5 min-w-0">
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-800/40 p-2.5 border border-slate-200/60 dark:border-slate-800 min-w-0">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block leading-tight">
-                    {t('activitiesView.roomLabel')}
-                  </span>
-                  <span className="font-semibold text-slate-900 dark:text-white mt-0.5 block truncate">
-                    {activity.room || t('studentPortal.noRoom')}
-                  </span>
-                </div>
-
-                {resolvedStudent && canRequestDrop && isModalEnrolled && (
-                  isModalDropPending ? (
-                    <button
-                      type="button"
-                      disabled={isCancellingDrop}
-                      onClick={handleCancelDrop}
-                      title={t('studentPortal.cancelDropButton')}
-                      aria-label={t('studentPortal.cancelDropAria', { name: activity.name })}
-                      className="w-full min-h-[44px] md:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-500/15 px-2.5 py-2 text-xs font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-500/25 transition whitespace-nowrap active:scale-[0.99] disabled:opacity-50 cursor-pointer"
-                    >
-                      {isCancellingDrop ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-                      ) : (
-                        <X className="h-3.5 w-3.5 shrink-0" />
-                      )}
-                      <span className="truncate">{t('studentPortal.cancelDropButton')}</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDropReason('');
-                        setIsDropConfirmOpen(true);
-                      }}
-                      title={t('studentPortal.unenrollButton')}
-                      aria-label={t('studentPortal.unenrollAria', { name: activity.name })}
-                      className="w-full min-h-[44px] md:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-500/10 px-2.5 py-2 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white dark:hover:bg-rose-600 dark:hover:text-white transition whitespace-nowrap active:scale-[0.99] cursor-pointer"
-                    >
-                      <UserMinus className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{t('studentPortal.unenrollButton')}</span>
-                    </button>
-                  )
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-3 text-xs space-y-3">
+            <div className="grid grid-cols-2 gap-3 items-start">
+              <div className="min-w-0">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block leading-tight">
+                  {t('studentPortal.responsibleTeacher')}
+                </span>
+                <span className="font-semibold text-slate-900 dark:text-white mt-0.5 block truncate">
+                  {teacherItem?.name || t('activitiesView.noTeacher')}
+                </span>
+                {teacherItem?.phone && (
+                  <a
+                    href={buildTelHref(teacherItem.phone) || undefined}
+                    className="text-[11px] tabular-nums text-indigo-600 dark:text-indigo-400 hover:underline mt-0.5 block truncate"
+                  >
+                    {teacherItem.phone}
+                  </a>
                 )}
               </div>
+
+              <div className="min-w-0">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block leading-tight">
+                  {t('activitiesView.roomLabel')}
+                </span>
+                <span className="font-semibold text-slate-900 dark:text-white mt-0.5 block truncate">
+                  {activity.room || t('studentPortal.noRoom')}
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="min-w-0 flex-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1 leading-tight">
+                  {t('activitiesView.scheduleLabel')}
+                </span>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+                  {activity.schedule.length === 0 ? (
+                    <span className="text-[11px] text-slate-400">
+                      {t('studentPortal.noSchedule')}
+                    </span>
+                  ) : (
+                    activity.schedule.map((sch, i) => (
+                      <span
+                        key={i}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300"
+                      >
+                        <Clock className="h-3 w-3 text-emerald-600 shrink-0" />
+                        <span>{sch}</span>
+                      </span>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {resolvedStudent && canRequestDrop && isModalEnrolled && (
+                isModalDropPending ? (
+                  <button
+                    type="button"
+                    disabled={isCancellingDrop}
+                    onClick={handleCancelDrop}
+                    title={t('studentPortal.cancelDropButton')}
+                    aria-label={t('studentPortal.cancelDropAria', { name: activity.name })}
+                    className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-500/25 transition whitespace-nowrap active:scale-[0.99] disabled:opacity-50 cursor-pointer shrink-0"
+                  >
+                    {isCancellingDrop ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                    ) : (
+                      <X className="h-3.5 w-3.5 shrink-0" />
+                    )}
+                    <span className="truncate">{t('studentPortal.cancelDropButton')}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDropReason('');
+                      setIsDropConfirmOpen(true);
+                    }}
+                    title={t('studentPortal.unenrollButton')}
+                    aria-label={t('studentPortal.unenrollAria', { name: activity.name })}
+                    className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white dark:hover:bg-rose-600 dark:hover:text-white transition whitespace-nowrap active:scale-[0.99] cursor-pointer shrink-0"
+                  >
+                    <UserMinus className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{t('studentPortal.unenrollButton')}</span>
+                  </button>
+                )
+              )}
             </div>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="w-full min-h-[44px] md:min-h-0 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold py-2.5 text-xs transition cursor-pointer"
+            className="w-full min-h-[44px] rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold py-2.5 text-xs transition cursor-pointer"
           >
             {t('studentPortal.modal.closeCard')}
           </button>
@@ -460,11 +460,11 @@ export const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
               setDropReason('');
             }
           }}
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-slate-950/70 p-0 sm:p-4 backdrop-blur-xs"
         >
           <div
             onClick={e => e.stopPropagation()}
-            className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-4"
+            className="w-full max-w-sm rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 shadow-2xl space-y-4"
           >
             <div className="flex items-start gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
@@ -494,7 +494,7 @@ export const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
                 value={dropReason}
                 onChange={e => setDropReason(e.target.value)}
                 placeholder={t('studentPortal.unenrollModal.reasonPlaceholder')}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-amber-500 resize-none"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-base sm:text-xs text-slate-900 dark:text-white focus:outline-amber-500 resize-none"
               />
             </div>
 
@@ -506,7 +506,7 @@ export const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
                   setIsDropConfirmOpen(false);
                   setDropReason('');
                 }}
-                className="min-h-[44px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
+                className="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
               >
                 {t('studentPortal.unenrollModal.cancel')}
               </button>
@@ -514,7 +514,7 @@ export const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
                 type="button"
                 disabled={isSubmittingDrop}
                 onClick={handleConfirmDrop}
-                className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 transition disabled:opacity-60"
+                className="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 transition disabled:opacity-60"
               >
                 {isSubmittingDrop && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 <span>

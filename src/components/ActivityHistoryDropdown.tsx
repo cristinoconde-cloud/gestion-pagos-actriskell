@@ -513,17 +513,17 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
         type="button"
         onClick={() => setIsHistoryOpen(prev => !prev)}
         aria-expanded={isHistoryOpen}
-        className="w-full flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/50 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition touch-manipulation"
+        className="w-full min-h-[44px] md:min-h-0 flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/50 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition touch-manipulation"
       >
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0 flex-wrap text-left">
           <History className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
           <span className="truncate">{t('activityHistory.toggleTitle')}</span>
-          <span className="rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-600 dark:text-slate-300 shrink-0">
-            {dateGroups.length}
+          <span className="text-[11px] font-bold tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
+            · {dateGroups.length}
           </span>
           {totalPendingAbsences > 0 && (
-            <span className="rounded-md bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300 shrink-0">
-              {t('activityHistory.pendingAbsencesShort', { count: totalPendingAbsences })}
+            <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 shrink-0">
+              · {t('activityHistory.pendingAbsencesShort', { count: totalPendingAbsences })}
             </span>
           )}
         </div>
@@ -548,20 +548,20 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
               {t('activityHistory.emptyHistory')}
             </div>
           ) : (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {dateGroups.map(group => {
                 const isDateExpanded = Boolean(expandedDates[group.date]);
                 return (
                   <div
                     key={group.date}
-                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 overflow-hidden"
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
                   >
                     {/* Cabecera colapsable de la fecha (colapsada por defecto) */}
                     <div
                       onClick={() => toggleDate(group.date)}
-                      className="w-full px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition cursor-pointer"
+                      className="w-full px-3 py-2.5 bg-slate-50/75 dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition cursor-pointer"
                     >
-                      <div className="min-w-0 flex-1 flex items-center gap-2 flex-wrap text-left">
+                      <div className="min-w-0 flex items-center gap-1.5 flex-wrap text-left">
                         <button
                           type="button"
                           onClick={e => {
@@ -570,7 +570,7 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                           }}
                           aria-expanded={isDateExpanded}
                           aria-label={formatDisplayDate(group.date)}
-                          className="inline-flex items-center justify-center p-0.5 -ml-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0 touch-manipulation cursor-pointer"
+                          className="inline-flex h-9 w-9 md:h-7 md:w-7 items-center justify-center -ml-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0 touch-manipulation cursor-pointer"
                         >
                           {isDateExpanded ? (
                             <ChevronDown className="h-3.5 w-3.5" />
@@ -600,59 +600,62 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                         {group.isClosed && (
                           <span
                             title={t('activityHistory.sessionClosedTooltip')}
-                            className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300"
+                            className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300"
                           >
+                            <span aria-hidden="true">·</span>
                             <Lock className="h-2.5 w-2.5 shrink-0" />
                             <span>{t('activityHistory.closedBadge')}</span>
                           </span>
                         )}
                         {group.pendingAbsencesCount > 0 && (
-                          <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
-                            {t('activityHistory.pendingAbsencesShort', {
+                          <span className="text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                            · {t('activityHistory.pendingAbsencesShort', {
                               count: group.pendingAbsencesCount
                             })}
                           </span>
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-bold tabular-nums">
+                      <div className="flex items-center gap-2 shrink-0 pl-6 sm:pl-0 text-[11px] font-bold tabular-nums">
                         <span
                           title={t('activityHistory.presentCountTooltip')}
-                          className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-emerald-700 dark:text-emerald-300"
+                          className="text-emerald-700 dark:text-emerald-300"
                         >
                           {group.presentCount}P
                         </span>
+                        <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                         <span
                           title={t('activityHistory.absentCountTooltip')}
-                          className="rounded bg-rose-500/10 px-1.5 py-0.5 text-rose-700 dark:text-rose-300"
+                          className="text-rose-700 dark:text-rose-300"
                         >
                           {group.absentCount}A
                         </span>
+                        <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                         <span
                           title={t('activityHistory.paidCountTooltip')}
-                          className="rounded bg-indigo-500/10 px-1.5 py-0.5 text-indigo-700 dark:text-indigo-300"
+                          className="text-indigo-700 dark:text-indigo-300"
                         >
                           {group.paidCount}/{group.studentItems.length}€
                         </span>
                       </div>
                     </div>
 
-                    {/* Lista de alumnos dentro de la fecha */}
+                    {/* Lista de alumnos dentro de la fecha (plana, sin cajas anidadas) */}
                     {isDateExpanded && (
-                      <div className="border-t border-slate-200/80 dark:border-slate-800 p-2 space-y-1.5 bg-white/70 dark:bg-slate-900/50">
+                      <div className="@container border-t border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
                         {group.session?.topic && (
-                          <p className="px-1 text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          <p className="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/40 dark:bg-slate-800/20 text-[11px] text-slate-500 dark:text-slate-400 truncate">
                             {t('activityHistory.topicPrefix')} <strong>{group.session.topic}</strong>
                           </p>
                         )}
 
                         {group.studentItems.length === 0 ? (
-                          <p className="px-2 py-2 text-[11px] text-slate-400 italic">
+                          <p className="px-3 py-3 text-[11px] text-slate-400 italic">
                             {t('activityHistory.noStudentsForDate')}
                           </p>
                         ) : (
-                          <div className="@container rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-                            <div className="hidden @[440px]:grid @[440px]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_68px_68px_60px] items-center gap-1.5 px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[9.5px] font-bold uppercase tracking-normal text-slate-400 dark:text-slate-500">
+                          <>
+                            <div className="hidden @[680px]:grid @[680px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_76px_68px_60px] items-center gap-2 px-3 py-1.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                               <span className="truncate">{t('common.columns.student')}</span>
                               <span className="truncate">{t('common.columns.reason')}</span>
                               <span className="text-center truncate" title={t('common.columns.payment')}>{t('common.columns.payment')}</span>
@@ -702,11 +705,11 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                                 return (
                                   <div
                                     key={rowKey}
-                                    className="px-2.5 @[390px]:px-3 py-2 space-y-2 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition"
+                                    className="px-3 py-2.5 space-y-2 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition"
                                   >
-                                    <div className="grid grid-cols-[minmax(0,1fr)_auto] @[440px]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_68px_68px_60px] items-center gap-1.5">
-                                      {/* Nombre interactivo del alumno (y en móvil detalle debajo) */}
-                                      <div className="min-w-0">
+                                    <div className="grid grid-cols-[minmax(0,1fr)_auto] @[680px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_76px_68px_60px] items-center gap-2">
+                                      {/* Nombre interactivo del alumno + metadato limpio en móvil */}
+                                      <div className="min-w-0 space-y-0.5">
                                         <StudentNameButton
                                           name={item.studentName}
                                           phone={item.studentPhone}
@@ -719,24 +722,28 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                                               : 'text-slate-900 dark:text-white'
                                           }`}
                                         />
-                                        {abs?.reason && (
-                                          <span
-                                            title={abs.reason}
-                                            className="@[440px]:hidden text-[10px] text-slate-500 dark:text-slate-400 italic block break-words"
-                                          >
-                                            "{abs.reason}"
-                                          </span>
+                                        {(item.payment || abs?.reason) && (
+                                          <p className="@[680px]:hidden text-[11px] text-slate-500 dark:text-slate-400 break-words tabular-nums">
+                                            {[
+                                              item.payment
+                                                ? `${paymentMeta.label} · ${item.payment.amount.toFixed(2)}€`
+                                                : null,
+                                              abs?.reason ? `"${abs.reason}"` : null
+                                            ]
+                                              .filter(Boolean)
+                                              .join(' · ')}
+                                          </p>
                                         )}
                                       </div>
 
-                                      {/* Columna 2 (@[440px]+): Motivo / Estado pago */}
-                                      <div className="hidden @[440px]:block min-w-0 text-[10px] text-slate-500 dark:text-slate-400 break-words">
+                                      {/* Columna 2 (@[680px]+): Motivo / Estado pago */}
+                                      <div className="hidden @[680px]:block min-w-0 text-[11px] text-slate-500 dark:text-slate-400 break-words">
                                         {abs?.reason ? (
                                           <span title={abs.reason} className="italic block break-words">
                                             "{abs.reason}"
                                           </span>
                                         ) : item.payment ? (
-                                          <span className="font-medium text-slate-600 dark:text-slate-300">
+                                          <span className="font-medium text-slate-600 dark:text-slate-300 tabular-nums">
                                             {paymentMeta.label} · {item.payment.amount.toFixed(2)}€
                                           </span>
                                         ) : (
@@ -744,8 +751,8 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                                         )}
                                       </div>
 
-                                      {/* Botones de icono en 3 columnas alineadas en @[440px]+, grupo flex si es más estrecho */}
-                                      <div className="flex items-center gap-1 @[440px]:contents shrink-0">
+                                      {/* Botones de icono en 3 columnas alineadas en @[680px]+, grupo flex en móvil */}
+                                      <div className="flex items-center gap-1 @[680px]:contents shrink-0">
                                         {/* 1. Estado de Pago */}
                                         <div className="flex justify-center">
                                           <button
@@ -768,7 +775,7 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                                               item.payment ? ` (${item.payment.amount.toFixed(2)}€)` : ''
                                             }`}
                                             aria-label={`${item.studentName} - ${paymentMeta.label}`}
-                                            className={`inline-flex h-11 min-w-[44px] md:h-8 items-center justify-center gap-1 rounded-lg border px-1.5 text-[10px] font-black transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${paymentMeta.buttonClass}`}
+                                            className={`inline-flex h-10 min-w-[42px] md:h-8 items-center justify-center gap-1 rounded-lg border px-1.5 text-[10px] font-black transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation ${paymentMeta.buttonClass}`}
                                           >
                                             <Banknote className="h-3.5 w-3.5 shrink-0" />
                                             <span>{paymentMeta.code}</span>
@@ -794,7 +801,7 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                                             title={attendanceToggleTooltip}
                                             aria-pressed={isAttPresent}
                                             aria-label={`${item.studentName} - ${attendanceToggleTooltip}`}
-                                            className={`inline-flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-lg border transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${
+                                            className={`inline-flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-lg border transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation ${
                                               isAttPresent
                                                 ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700 shadow-xs'
                                                 : isAttAbsent
@@ -832,7 +839,7 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                                             title={absenceToggleTooltip}
                                             aria-pressed={isAbsencePending || isAbsenceApproved}
                                             aria-label={`${item.studentName} - ${absenceToggleTooltip}`}
-                                            className={`inline-flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-lg border transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${
+                                            className={`inline-flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-lg border transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation ${
                                               isAbsencePending
                                                 ? 'border-amber-500/50 bg-amber-500 text-white hover:bg-amber-600 shadow-xs'
                                                 : isAbsenceApproved
@@ -857,7 +864,7 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                                     {/* Selector rápido inline de estado de pago al pulsar el icono de pago */}
                                     {isPaymentEditorOpen && !group.isClosed && (
                                       <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                                        <div className="flex flex-wrap items-center gap-1">
+                                        <div className="flex flex-wrap items-center gap-1.5">
                                           {(
                                             [
                                               'paid',
@@ -891,7 +898,7 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                                                   });
                                                 }}
                                                 title={meta.label}
-                                                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold transition ${
+                                                className={`inline-flex min-h-[40px] md:min-h-[28px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] md:text-[10px] font-bold transition touch-manipulation ${
                                                   isCurrent ? 'ring-2 ring-indigo-500/60' : ''
                                                 } ${meta.buttonClass}`}
                                               >
@@ -917,7 +924,7 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                                                 }
                                               }}
                                               title={t('activityHistory.removeReceiptTooltip')}
-                                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 px-2 py-1 text-[10px] font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 transition ml-auto"
+                                              className="inline-flex min-h-[40px] md:min-h-[28px] items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 px-2.5 py-1 text-[11px] md:text-[10px] font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 transition ml-auto touch-manipulation"
                                             >
                                               <RotateCcw className="h-3 w-3" />
                                               <span>{t('activityHistory.unmarkShort')}</span>
@@ -933,10 +940,10 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                                               min="0.01"
                                               value={partialAmountInput}
                                               onChange={e => setPartialAmountInput(e.target.value)}
-                                              className="w-24 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-xs font-bold text-slate-900 dark:text-white text-right"
+                                              className="w-24 min-h-[40px] md:min-h-[30px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-base sm:text-xs font-bold text-slate-900 dark:text-white text-right tabular-nums"
                                               aria-label={t('activityHistory.partialAmountAria')}
                                             />
-                                            <span className="text-[11px] font-bold text-slate-400">
+                                            <span className="text-[11px] font-bold text-slate-400 tabular-nums">
                                               € / {item.expectedFee.toFixed(2)}€
                                             </span>
                                             <button
@@ -965,7 +972,7 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                                                   isClosed: group.isClosed
                                                 });
                                               }}
-                                              className="inline-flex min-h-[44px] md:min-h-0 md:h-7 items-center gap-1 rounded-lg bg-emerald-600 px-3 md:px-2.5 text-[11px] font-bold text-white hover:bg-emerald-700 transition ml-auto"
+                                              className="inline-flex min-h-[40px] md:min-h-0 md:h-7 items-center gap-1 rounded-lg bg-emerald-600 px-3 md:px-2.5 text-[11px] font-bold text-white hover:bg-emerald-700 transition ml-auto touch-manipulation"
                                             >
                                               <Check className="h-3 w-3" />
                                               <span>{t('activityHistory.saveShort')}</span>
@@ -978,7 +985,7 @@ export const ActivityHistoryDropdown: React.FC<ActivityHistoryDropdownProps> = (
                                 );
                               })}
                             </div>
-                          </div>
+                          </>
                         )}
                       </div>
                     )}

@@ -143,20 +143,20 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto shrink-0">
           <button
             onClick={() => onOpenAddSession()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            className="min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition whitespace-nowrap"
           >
-            <Calendar className="h-4 w-4" />
-            <span>{t('teachersView.addSessionShort')}</span>
+            <Calendar className="h-4 w-4 shrink-0" />
+            <span className="truncate">{t('teachersView.addSessionShort')}</span>
           </button>
           <button
             onClick={() => onOpenAddTeacher()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs"
+            className="min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs whitespace-nowrap"
           >
-            <Plus className="h-4 w-4" />
-            <span>{t('teachersView.addTeacherButton')}</span>
+            <Plus className="h-4 w-4 shrink-0" />
+            <span className="truncate">{t('teachersView.addTeacherButton')}</span>
           </button>
         </div>
       </div>
@@ -170,7 +170,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
           <button
             type="button"
             onClick={() => setActionError(null)}
-            className="p-1 rounded-lg hover:bg-black/5"
+            className="p-1.5 rounded-lg hover:bg-black/5 min-h-[36px] min-w-[36px] inline-flex items-center justify-center"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -178,10 +178,10 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
       )}
 
       {/* Sub-navegación interna */}
-      <div className="flex space-x-2 border-b border-slate-200 dark:border-slate-800 pb-2 text-xs font-semibold">
+      <div className="grid grid-cols-3 sm:flex gap-1.5 sm:gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 text-xs font-semibold">
         <button
           onClick={() => setActiveTab('roster')}
-          className={`rounded-lg px-3 py-1.5 transition ${
+          className={`min-h-[40px] sm:min-h-0 rounded-lg px-2 sm:px-3 py-1.5 transition truncate text-center ${
             activeTab === 'roster'
               ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
               : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -191,7 +191,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
         </button>
         <button
           onClick={() => setActiveTab('sessions')}
-          className={`rounded-lg px-3 py-1.5 transition ${
+          className={`min-h-[40px] sm:min-h-0 rounded-lg px-2 sm:px-3 py-1.5 transition truncate text-center ${
             activeTab === 'sessions'
               ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
               : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -201,7 +201,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
         </button>
         <button
           onClick={() => setActiveTab('payouts')}
-          className={`rounded-lg px-3 py-1.5 transition ${
+          className={`min-h-[40px] sm:min-h-0 rounded-lg px-2 sm:px-3 py-1.5 transition truncate text-center ${
             activeTab === 'payouts'
               ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
               : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -237,21 +237,21 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                         alt={teacher.name}
                         className="h-12 w-12 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shadow-xs shrink-0"
                       />
-                      <div className="min-w-0 space-y-1">
+                      <div className="min-w-0 space-y-0.5">
                         <div>
                           <StudentNameButton
                             name={teacher.name}
                             phone={teacher.phone}
                             email={teacher.email}
-                            className="font-bold text-slate-900 dark:text-white text-sm"
+                            className="font-bold text-slate-900 dark:text-white text-sm text-left"
                           />
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]">
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            className={`font-bold ${
                               teacher.active !== false && teacher.status !== 'inactive'
-                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                : 'bg-slate-500/15 text-slate-600 dark:text-slate-400'
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-slate-500 dark:text-slate-400'
                             }`}
                           >
                             {teacher.active !== false && teacher.status !== 'inactive'
@@ -259,19 +259,23 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                               : t('adminUsers.teachersTab.inactiveBadge')}
                           </span>
                           {teacher.memberType === 'monitor_no_socio' && (
-                            <span className="inline-flex items-center rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
-                              {t('adminUsers.memberType.nonMemberTeacher')}
-                            </span>
+                            <>
+                              <span className="text-slate-300 dark:text-slate-600">·</span>
+                              <span className="font-bold text-indigo-700 dark:text-indigo-300">
+                                {t('adminUsers.memberType.nonMemberTeacher')}
+                              </span>
+                            </>
                           )}
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-0.5 shrink-0">
                       <button
                         onClick={() => onOpenAddTeacher(teacher)}
                         title={t('teachersView.editTeacherTooltip')}
-                        className="rounded-lg p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        aria-label={t('teachersView.editTeacherTooltip')}
+                        className="inline-flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                       >
                         <Edit2 className="h-4 w-4" />
                       </button>
@@ -282,29 +286,31 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                           setTeacherToDelete(teacher);
                         }}
                         title={t('teachersView.deleteTeacherTooltip')}
-                        className="rounded-lg p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-800"
+                        aria-label={t('teachersView.deleteTeacherTooltip')}
+                        className="inline-flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-800"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
 
-                  {/* Etiqueta de esquema contractual */}
-                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                  {/* Tarifa contractual y actividad del mes en texto limpio */}
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] tabular-nums">
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400">
                       {schemeBadge}
                     </span>
-                    <span className="text-slate-500 dark:text-slate-400 text-[11px]">
+                    <span className="text-slate-300 dark:text-slate-600">·</span>
+                    <span className="text-slate-500 dark:text-slate-400">
                       {t('teachersView.classesThisMonth', { count: classesCount })}
                     </span>
-                    <span className="text-slate-400 text-[11px]">•</span>
-                    <span className="text-slate-500 dark:text-slate-400 text-[11px]">
+                    <span className="text-slate-300 dark:text-slate-600">·</span>
+                    <span className="text-slate-500 dark:text-slate-400">
                       {t('teachersView.studentsInGroups', { count: studentsCount })}
                     </span>
                   </div>
 
-                  {/* Cuadro de Liquidación Detallada */}
-                  <div className="mt-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 p-3.5 border border-slate-200/60 dark:border-slate-800 text-xs space-y-2">
+                  {/* Desglose de Liquidación plano (sin caja anidada) */}
+                  <div className="mt-3.5 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs space-y-1.5 tabular-nums">
                     <div className="flex justify-between items-center text-slate-600 dark:text-slate-400">
                       <span>{t('teachersView.totalEarnedLabel')}</span>
                       <span className="font-bold text-slate-900 dark:text-white">
@@ -326,7 +332,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                       </div>
                     )}
 
-                    <div className="flex justify-between items-center pt-2 border-t border-slate-200 dark:border-slate-700 font-bold">
+                    <div className="flex justify-between items-center pt-1.5 border-t border-slate-100 dark:border-slate-800/80 font-bold">
                       <span className="text-slate-900 dark:text-white">{t('teachersView.balancePendingLabel')}</span>
                       <span className="text-base text-emerald-600 dark:text-emerald-400">
                         {balanceToPay.toFixed(2)} €
@@ -336,20 +342,20 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                 </div>
 
                 {/* Botones de acción */}
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-3">
+                <div className="mt-3.5 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2.5">
                   <button
                     onClick={() => onOpenAddSession(teacher.id)}
-                    className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1"
+                    className="min-h-[44px] sm:min-h-[38px] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 inline-flex items-center gap-1.5 px-2 -ml-2 rounded-lg"
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="h-3.5 w-3.5 shrink-0" />
                     <span>{t('teachersView.addSessionAction')}</span>
                   </button>
 
                   <button
                     onClick={() => onOpenTeacherPayout(ts)}
-                    className="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs flex items-center gap-1.5"
+                    className="min-h-[44px] sm:min-h-[38px] rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                   >
-                    <Landmark className="h-3.5 w-3.5" />
+                    <Landmark className="h-3.5 w-3.5 shrink-0" />
                     <span>{t('teachersView.settleAction')}</span>
                   </button>
                 </div>
@@ -362,19 +368,152 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
       {/* Vista 2: Registro de Clases Impartidas */}
       {activeTab === 'sessions' && (
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
-          <div className="p-4 border-b border-slate-200/80 dark:border-slate-800 flex justify-between items-center">
+          <div className="p-4 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap justify-between items-center gap-2">
             <span className="text-xs font-bold text-slate-900 dark:text-white">
               {t('teachersView.sessionsLogTitle', { period: selectedPeriod })}
             </span>
             <button
               onClick={() => onOpenAddSession()}
-              className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-700 transition"
+              className="min-h-[38px] sm:min-h-0 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition"
             >
               {t('teachersView.newSessionButton')}
             </button>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Vista móvil (sm:hidden) */}
+          <div className="sm:hidden divide-y divide-slate-100 dark:divide-slate-800/80">
+            {periodSessions.length === 0 ? (
+              <div className="py-8 px-4 text-center text-xs text-slate-400">
+                {t('teachersView.sessionsTable.empty')}
+              </div>
+            ) : (
+              periodSessions.map(s => {
+                const teacher = teacherSummaries.find(item => item.teacher.id === s.teacherId)?.teacher;
+                const closedByRole = s.closedBy || 'profesor';
+                const closerBadgeText = t(
+                  `teachersView.sessionsTable.closedByShort.${closedByRole}` as
+                    | 'teachersView.sessionsTable.closedByShort.profesor'
+                    | 'teachersView.sessionsTable.closedByShort.automatica'
+                    | 'teachersView.sessionsTable.closedByShort.administrador'
+                );
+                const CloserIcon =
+                  closedByRole === 'automatica'
+                    ? Bot
+                    : closedByRole === 'administrador'
+                    ? ShieldCheck
+                    : UserCheck;
+
+                return (
+                  <div key={s.id} className="p-3.5 space-y-2 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                          <span className="font-bold text-slate-900 dark:text-white tabular-nums">
+                            {s.date}
+                          </span>
+                          <span className="text-slate-300 dark:text-slate-600">·</span>
+                          {teacher ? (
+                            <StudentNameButton
+                              name={teacher.name}
+                              phone={teacher.phone}
+                              email={teacher.email}
+                              className="font-semibold text-slate-800 dark:text-slate-200 text-left"
+                            />
+                          ) : (
+                            <span className="font-semibold text-slate-700 dark:text-slate-300">
+                              {t('teachersView.sessionsTable.defaultTeacher')}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                          <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                            {t('teachersView.sessionsTable.attendeesBadge', { count: s.attendeesCount })}
+                          </span>
+                          {' · '}
+                          <span>{t('teachersView.sessionsTable.durationBadge', { minutes: s.durationMinutes })}</span>
+                        </div>
+                      </div>
+
+                      <div className="shrink-0">
+                        {s.isClosed ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300 whitespace-nowrap">
+                            <Lock className="h-3 w-3 shrink-0" />
+                            <CloserIcon className="h-3 w-3 shrink-0" />
+                            <span>{t('teachersView.sessionsTable.closedBadge', { by: closerBadgeText })}</span>
+                          </span>
+                        ) : (
+                          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                            {t('teachersView.sessionsTable.openBadge')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <div className="min-w-0 flex-1 text-[11px] text-slate-600 dark:text-slate-300">
+                        <div className="truncate">
+                          {s.topic || t('teachersView.sessionsTable.defaultTopic')}
+                        </div>
+                        {!s.isClosed && s.reopenReason && (
+                          <div className="text-[10px] text-amber-600 dark:text-amber-400 truncate mt-0.5">
+                            {t('teachersView.sessionsTable.reopenedNote', { reason: s.reopenReason })}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {s.isClosed ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReopenReason('');
+                              setReopenError(null);
+                              setSessionToReopen(s);
+                            }}
+                            className="min-h-[40px] inline-flex items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
+                          >
+                            <Unlock className="h-3 w-3" />
+                            <span>{t('teachersView.sessionsTable.reopenButton')}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={sessionBusyId === s.id}
+                            onClick={() => void handleCloseSessionRow(s)}
+                            className="min-h-[40px] inline-flex items-center gap-1 rounded-xl bg-emerald-600/15 border border-emerald-500/30 px-3 py-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600/25 transition disabled:opacity-50"
+                          >
+                            <Lock className="h-3 w-3" />
+                            <span>{t('teachersView.sessionsTable.closeButton')}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={Boolean(s.isClosed)}
+                          onClick={() => {
+                            if (!s.isClosed) setSessionToDelete(s);
+                          }}
+                          title={
+                            s.isClosed
+                              ? t('teachersView.sessionsTable.readOnlyDeleteTooltip')
+                              : undefined
+                          }
+                          className={`inline-flex h-10 w-10 items-center justify-center rounded-xl transition ${
+                            s.isClosed
+                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                              : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/60 text-[10px] uppercase font-bold text-slate-400 border-b border-slate-200/80 dark:border-slate-800">
                 <tr>
@@ -428,8 +567,8 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                             t('teachersView.sessionsTable.defaultTeacher')
                           )}
                         </td>
-                        <td className="py-2.5 px-4">
-                          <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                        <td className="py-2.5 px-4 tabular-nums">
+                          <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                             {t('teachersView.sessionsTable.attendeesBadge', { count: s.attendeesCount })}
                           </span>
                         </td>
@@ -448,13 +587,13 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                         </td>
                         <td className="py-2.5 px-4">
                           {s.isClosed ? (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300 whitespace-nowrap">
                               <Lock className="h-3 w-3 shrink-0" />
                               <CloserIcon className="h-3 w-3 shrink-0" />
                               <span>{t('teachersView.sessionsTable.closedBadge', { by: closerBadgeText })}</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
                               {t('teachersView.sessionsTable.openBadge')}
                             </span>
                           )}
@@ -525,7 +664,56 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
             </span>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Vista móvil (sm:hidden) */}
+          <div className="sm:hidden divide-y divide-slate-100 dark:divide-slate-800/80">
+            {periodPayouts.length === 0 ? (
+              <div className="py-8 px-4 text-center text-xs text-slate-400">
+                {t('teachersView.payoutsTable.empty')}
+              </div>
+            ) : (
+              periodPayouts.map(p => {
+                const teacher = teacherSummaries.find(item => item.teacher.id === p.teacherId)?.teacher;
+                return (
+                  <div key={p.id} className="p-3.5 flex items-center justify-between gap-3 text-xs">
+                    <div className="min-w-0 space-y-0.5">
+                      {teacher ? (
+                        <StudentNameButton
+                          name={teacher.name}
+                          phone={teacher.phone}
+                          email={teacher.email}
+                          className="font-bold text-slate-900 dark:text-white text-left"
+                        />
+                      ) : (
+                        <div className="font-bold text-slate-900 dark:text-white">
+                          {t('teachersView.payoutsTable.defaultTeacher')}
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span className="font-mono font-medium text-indigo-600 dark:text-indigo-400">
+                          {p.id}
+                        </span>
+                        <span className="text-slate-300 dark:text-slate-600">·</span>
+                        <span className="tabular-nums">{p.settledDate}</span>
+                        <span className="text-slate-300 dark:text-slate-600">·</span>
+                        <span>{getPaymentMethodLabel(p.paymentMethod, t)}</span>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0 tabular-nums">
+                      <div className="font-black text-sm text-slate-900 dark:text-white">
+                        {p.totalSettled.toFixed(2)} €
+                      </div>
+                      <span className="inline-flex items-center gap-1 font-bold text-emerald-600 dark:text-emerald-400 text-[11px]">
+                        <CheckCircle2 className="h-3 w-3" />
+                        {t('teachersView.payoutsTable.statusTransferred')}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/60 text-[10px] uppercase font-bold text-slate-400 border-b border-slate-200/80 dark:border-slate-800">
                 <tr>
@@ -564,10 +752,10 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                             t('teachersView.payoutsTable.defaultTeacher')
                           )}
                         </td>
-                        <td className="py-2.5 px-4 font-extrabold text-sm text-slate-900 dark:text-white">
+                        <td className="py-2.5 px-4 font-extrabold text-sm text-slate-900 dark:text-white tabular-nums">
                           {p.totalSettled.toFixed(2)} €
                         </td>
-                        <td className="py-2.5 px-4 text-slate-500">
+                        <td className="py-2.5 px-4 text-slate-500 tabular-nums">
                           {p.settledDate}
                         </td>
                         <td className="py-2.5 px-4 font-medium">
@@ -610,7 +798,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                 type="button"
                 disabled={isDeletingTeacher}
                 onClick={() => setTeacherToDelete(null)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="min-h-[44px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 {t('teachersView.deleteModal.cancel')}
               </button>
@@ -618,7 +806,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                 type="button"
                 disabled={isDeletingTeacher}
                 onClick={handleConfirmDeleteTeacher}
-                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                className="min-h-[44px] md:min-h-0 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
               >
                 {isDeletingTeacher ? t('teachersView.deleteModal.deleting') : t('teachersView.deleteModal.confirmButton')}
               </button>
@@ -651,7 +839,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                 type="button"
                 disabled={isReopeningSession}
                 onClick={() => setSessionToReopen(null)}
-                className="rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -684,14 +872,14 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                 type="button"
                 disabled={isReopeningSession}
                 onClick={() => setSessionToReopen(null)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="min-h-[44px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 {t('teachersView.reopenModal.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={isReopeningSession || !reopenReason.trim()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                className="min-h-[44px] md:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
               >
                 {isReopeningSession && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 <span>

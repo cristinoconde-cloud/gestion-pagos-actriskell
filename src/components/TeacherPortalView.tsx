@@ -458,25 +458,25 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
 
   return (
     <div className="space-y-5">
-      {/* Barra de Acciones del Monitor (Crear taller, Inscribir, Nuevo alumno) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
-        <div>
+      {/* Barra de Acciones del Monitor (Crear taller, Inscribir) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="min-w-0">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             {t('teacherPortal.workshopsSection.title', { count: myActivities.length })}
           </h3>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 mt-0.5">
             {t('teacherPortal.workshopsSection.subtitle')}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
           {onOpenEnrollStudent && (
             <button
               type="button"
               onClick={() => onOpenEnrollStudent()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-50/60 dark:bg-emerald-950/20 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition min-h-[40px]"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-50/60 dark:bg-emerald-950/20 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition min-h-[44px] md:min-h-[38px]"
             >
-              <UserCheck className="h-4 w-4" />
+              <UserCheck className="h-4 w-4 shrink-0" />
               <span>{t('teacherPortal.workshopsSection.enrollStudent')}</span>
             </button>
           )}
@@ -485,9 +485,9 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
             <button
               type="button"
               onClick={() => onOpenAddActivity()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 shadow-xs transition min-h-[40px]"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 shadow-xs transition min-h-[44px] md:min-h-[38px]"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4 shrink-0" />
               <span>{t('teacherPortal.workshopsSection.createNewWorkshop')}</span>
             </button>
           )}
@@ -539,104 +539,54 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
                 if (a.status !== b.status) return a.status === 'pending' ? -1 : 1;
                 return b.sessionDate.localeCompare(a.sessionDate);
               });
+            const billingLabel =
+              act.billingMode === 'per_class'
+                ? t('teacherPortal.workshopsSection.billingPerClass')
+                : t('teacherPortal.workshopsSection.billingMonthly');
+            const rateText =
+              act.billingMode === 'per_class'
+                ? t('activitiesView.ratePerClassOnly', {
+                    perClass: act.defaultPricePerClass
+                  })
+                : t('activitiesView.rateMonthlyOnly', {
+                    monthly: act.defaultPriceMonthly
+                  });
+
             return (
               <div
                 key={act.id}
-                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs space-y-3 sm:space-y-4"
+                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3"
               >
-                {/* Distribución unificada móvil y escritorio (2x2 + barra inferior Tarifas / Editar) */}
-                <div>
-                  {/* Fila 1: Badges + Título | Alumnado inscrito */}
-                  <div className="grid grid-cols-2 gap-3 items-start">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-md bg-indigo-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
-                          {act.category}
-                        </span>
-                        <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
-                          {act.billingMode === 'per_class'
-                            ? t('teacherPortal.workshopsSection.billingPerClass')
-                            : t('teacherPortal.workshopsSection.billingMonthly')}
-                        </span>
-                      </div>
-                      <h4 className="mt-1.5 text-base font-bold text-slate-900 dark:text-white leading-tight break-words">
+                {/* Cabecera limpia en una fila: Título + Botón Editar */}
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="min-w-0 flex-1">
+                      <h4 className="text-base font-bold text-slate-900 dark:text-white leading-tight break-words">
                         {act.name}
                       </h4>
-                    </div>
-
-                    <div className="rounded-xl bg-slate-50 dark:bg-slate-800/40 p-2.5 border border-slate-200/60 dark:border-slate-800 min-w-0">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block leading-tight">
-                        {t('teacherPortal.workshopsSection.studentsLabel')}
-                      </span>
-                      <span className="font-semibold text-xs text-slate-900 dark:text-white mt-0.5 block truncate">
-                        {t('teacherPortal.workshopsSection.enrolledCount', { count: actStudents.length })}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Fila 2: Espacio / Sala | Horarios */}
-                  <div className="mt-3 grid grid-cols-2 gap-3 items-start">
-                    <div className="rounded-xl bg-slate-50 dark:bg-slate-800/40 p-2.5 border border-slate-200/60 dark:border-slate-800 min-w-0">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block leading-tight">
-                        {t('activitiesView.roomLabel')}
-                      </span>
-                      <span className="font-semibold text-xs text-slate-900 dark:text-white mt-0.5 block truncate">
-                        {act.room}
-                      </span>
-                    </div>
-
-                    <div className="min-w-0">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1.5 leading-tight">
-                        {t('activitiesView.scheduleLabel')}
-                      </span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {act.schedule.map((sch, i) => (
-                          <button
-                            key={i}
-                            type="button"
-                            onClick={() => setQuickSessionTarget({ activity: act, scheduleLabel: sch })}
-                            title={t('activitiesView.scheduleChipTooltip')}
-                            className="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-950/50 dark:hover:text-indigo-300 border border-transparent hover:border-indigo-300 dark:hover:border-indigo-700 transition cursor-pointer touch-manipulation active:scale-95"
-                          >
-                            <Clock className="h-3 w-3 text-emerald-600 shrink-0" />
-                            <span>{sch}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {act.description && (
-                    <p className="mt-2.5 text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
-                      {act.description}
-                    </p>
-                  )}
-
-                  {act.bizum_enabled && (
-                    <div className="mt-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 p-2 text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 border border-emerald-500/20">
-                      <Smartphone className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                      <span className="truncate">
-                        {t('teacherPortal.workshopsSection.bizumLabel')} <strong>{act.bizum_phone}</strong>{' '}
-                        {t('teacherPortal.workshopsSection.conceptInsideParens', { concept: act.bizum_concept || '' })}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Fila inferior: Tarifas a la izquierda + Botón editar a la derecha */}
-                  <div className="mt-3.5 border-t border-slate-100 dark:border-slate-800/80 pt-3 flex flex-wrap items-center justify-between gap-2.5">
-                    <div className="min-w-0 shrink-0">
-                      <span className="text-slate-400 text-[11px] block leading-tight">
-                        {t('activitiesView.ratesLabel')}
-                      </span>
-                      <div className="text-xs font-bold tabular-nums text-slate-900 dark:text-white mt-0.5">
-                        {act.billingMode === 'per_class'
-                          ? t('activitiesView.ratePerClassOnly', {
-                              perClass: act.defaultPricePerClass
-                            })
-                          : t('activitiesView.rateMonthlyOnly', {
-                              monthly: act.defaultPriceMonthly
-                            })}
-                      </div>
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums leading-snug">
+                        <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+                          {act.category}
+                        </span>
+                        <span aria-hidden="true"> · </span>
+                        <span>{billingLabel}</span>
+                        <span aria-hidden="true"> · </span>
+                        <span className="font-semibold text-slate-800 dark:text-slate-200">
+                          {rateText}
+                        </span>
+                        {act.room && (
+                          <>
+                            <span aria-hidden="true"> · </span>
+                            <span>{act.room}</span>
+                          </>
+                        )}
+                        <span aria-hidden="true"> · </span>
+                        <span>
+                          {t('teacherPortal.workshopsSection.enrolledCount', {
+                            count: actStudents.length
+                          })}
+                        </span>
+                      </p>
                     </div>
 
                     {onOpenAddActivity && (
@@ -644,342 +594,430 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
                         type="button"
                         onClick={() => onOpenAddActivity(act)}
                         title={t('teacherPortal.workshopsSection.editWorkshopTooltip')}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 sm:px-5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition shadow-xs whitespace-nowrap shrink-0 active:scale-[0.99]"
+                        className="inline-flex min-h-[40px] md:min-h-[34px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition whitespace-nowrap shrink-0 active:scale-[0.98]"
                       >
                         <Edit2 className="h-3.5 w-3.5 shrink-0" />
                         <span>{t('teacherPortal.workshopsSection.edit')}</span>
                       </button>
                     )}
                   </div>
+
+                  {/* Horarios táctiles directos */}
+                  {act.schedule.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {act.schedule.map((sch, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => setQuickSessionTarget({ activity: act, scheduleLabel: sch })}
+                          title={t('activitiesView.scheduleChipTooltip')}
+                          className="inline-flex min-h-[38px] md:min-h-[30px] items-center gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-950/50 dark:hover:text-indigo-300 border border-transparent hover:border-indigo-300 dark:hover:border-indigo-700 transition cursor-pointer touch-manipulation active:scale-95"
+                        >
+                          <Clock className="h-3 w-3 text-emerald-600 shrink-0" />
+                          <span>{sch}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {act.description && (
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
+                      {act.description}
+                    </p>
+                  )}
+
+                  {act.bizum_enabled && (
+                    <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300 pt-0.5">
+                      <Smartphone className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                      <span className="truncate">
+                        {t('teacherPortal.workshopsSection.bizumLabel')}{' '}
+                        <strong>{act.bizum_phone}</strong>{' '}
+                        {t('teacherPortal.workshopsSection.conceptInsideParens', {
+                          concept: act.bizum_concept || ''
+                        })}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
-                {/* Solicitudes de inscripción pendientes */}
+                {/* Solicitudes de inscripción pendientes (tarjeta única plana) */}
                 {actPendingRequests.length > 0 && (
-                  <div className="rounded-xl border border-amber-500/35 bg-amber-50/70 dark:bg-amber-950/25 p-3 space-y-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5" />
-                      {t('teacherPortal.workshopsSection.pendingRequests', { count: actPendingRequests.length })}
-                    </span>
-                    <div className="@container rounded-xl border border-amber-500/20 bg-white/95 dark:bg-slate-900/95 overflow-hidden">
-                      <div className="hidden @[400px]:grid @[400px]:grid-cols-[minmax(0,1.5fr)_84px_142px] items-center gap-2.5 px-3 py-1.5 bg-amber-100/50 dark:bg-amber-950/40 border-b border-amber-500/20 text-[10px] font-bold uppercase tracking-wider text-amber-800/80 dark:text-amber-300/80">
-                        <span>{t('common.columns.student')}</span>
-                        <span>{t('common.columns.status')}</span>
-                        <span className="text-right">{t('common.columns.actions')}</span>
-                      </div>
-                      <div className="divide-y divide-amber-500/15">
-                        {actPendingRequests.map(st => {
-                          const cKey = `confirm:${st.id}:${act.id}`;
-                          const rKey = `reject:${st.id}:${act.id}`;
-                          const isBusy = busyRequestKey === cKey || busyRequestKey === rKey;
-                          return (
-                            <div
-                              key={st.id}
-                              className="px-3 py-2 grid grid-cols-[minmax(0,1fr)_auto] @[400px]:grid-cols-[minmax(0,1.5fr)_84px_142px] items-center gap-2.5 text-xs hover:bg-amber-50/40 dark:hover:bg-amber-950/20 transition"
-                            >
-                              <div className="min-w-0">
-                                <StudentNameButton
-                                  name={st.name}
-                                  phone={st.phone}
-                                  email={st.email}
-                                  subtitle={act.name}
-                                  className="font-bold text-slate-900 dark:text-white break-words text-left"
-                                />
-                              </div>
+                  <div className="@container rounded-xl border border-amber-500/35 bg-white dark:bg-slate-900 overflow-hidden">
+                    <div className="px-3 py-2 bg-amber-50/90 dark:bg-amber-950/35 border-b border-amber-500/25 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                      <Clock className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {t('teacherPortal.workshopsSection.pendingRequests', {
+                          count: actPendingRequests.length
+                        })}
+                      </span>
+                    </div>
+                    <div className="hidden @[640px]:grid @[640px]:grid-cols-[minmax(0,1.5fr)_90px_146px] items-center gap-2.5 px-3 py-1.5 bg-amber-50/40 dark:bg-amber-950/20 border-b border-amber-500/15 text-[10px] font-bold uppercase tracking-wider text-amber-800/80 dark:text-amber-300/80">
+                      <span>{t('common.columns.student')}</span>
+                      <span>{t('common.columns.status')}</span>
+                      <span className="text-right">{t('common.columns.actions')}</span>
+                    </div>
+                    <div className="divide-y divide-amber-500/15">
+                      {actPendingRequests.map(st => {
+                        const cKey = `confirm:${st.id}:${act.id}`;
+                        const rKey = `reject:${st.id}:${act.id}`;
+                        const isBusy = busyRequestKey === cKey || busyRequestKey === rKey;
+                        return (
+                          <div
+                            key={st.id}
+                            className="px-3 py-2.5 grid grid-cols-[minmax(0,1fr)_auto] @[640px]:grid-cols-[minmax(0,1.5fr)_90px_146px] items-center gap-2.5 text-xs hover:bg-amber-50/40 dark:hover:bg-amber-950/20 transition"
+                          >
+                            <div className="min-w-0">
+                              <StudentNameButton
+                                name={st.name}
+                                phone={st.phone}
+                                email={st.email}
+                                subtitle={act.name}
+                                className="font-bold text-slate-900 dark:text-white break-words text-left"
+                              />
+                              <span className="@[640px]:hidden block text-[11px] font-medium text-amber-700 dark:text-amber-300 mt-0.5">
+                                {t('teacherPortal.workshopsSection.pendingBadge')}
+                              </span>
+                            </div>
 
-                              <div className="hidden @[400px]:block">
-                                <span className="inline-flex items-center rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300 whitespace-nowrap">
-                                  {t('teacherPortal.workshopsSection.pendingBadge')}
+                            <div className="hidden @[640px]:block">
+                              <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 whitespace-nowrap">
+                                {t('teacherPortal.workshopsSection.pendingBadge')}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center justify-end gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleConfirmPendingRequest(st.id, st.name, act.id, act.name)}
+                                title={t('teacherPortal.workshopsSection.confirm')}
+                                aria-label={t('teacherPortal.workshopsSection.confirm')}
+                                className="inline-flex h-11 min-w-[44px] w-11 @[640px]:w-auto md:h-auto md:min-w-0 items-center justify-center @[640px]:gap-1 rounded-lg bg-emerald-600 @[640px]:px-2.5 md:py-1 text-[11px] font-bold text-white hover:bg-emerald-700 transition disabled:opacity-50 whitespace-nowrap"
+                              >
+                                {busyRequestKey === cKey ? (
+                                  <Loader2 className="h-3.5 w-3.5 @[640px]:h-3 @[640px]:w-3 animate-spin" />
+                                ) : (
+                                  <Check className="h-3.5 w-3.5 @[640px]:h-3 @[640px]:w-3" />
+                                )}
+                                <span className="hidden @[640px]:inline">
+                                  {busyRequestKey === cKey ? '...' : t('teacherPortal.workshopsSection.confirm')}
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleRejectPendingRequest(st.id, st.name, act.id, act.name)}
+                                title={t('teacherPortal.workshopsSection.rejectRequestTooltip')}
+                                aria-label={t('teacherPortal.workshopsSection.rejectRequestAria', {
+                                  student: st.name
+                                })}
+                                className="inline-flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition disabled:opacity-50"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Solicitudes de baja pendientes de revisión (tarjeta única plana) */}
+                {actPendingDrops.length > 0 && (
+                  <div className="@container rounded-xl border border-rose-500/35 bg-white dark:bg-slate-900 overflow-hidden">
+                    <div className="px-3 py-2 bg-rose-50/90 dark:bg-rose-950/35 border-b border-rose-500/25 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {t('teacherPortal.workshopsSection.pendingDrops', {
+                          count: actPendingDrops.length
+                        })}
+                      </span>
+                    </div>
+                    <div className="hidden @[640px]:grid @[640px]:grid-cols-[minmax(0,1.2fr)_110px_minmax(0,1.1fr)_150px] items-center gap-2.5 px-3 py-1.5 bg-rose-50/40 dark:bg-rose-950/20 border-b border-rose-500/15 text-[10px] font-bold uppercase tracking-wider text-rose-800/80 dark:text-rose-300/80">
+                      <span>{t('common.columns.student')}</span>
+                      <span>{t('common.columns.status')}</span>
+                      <span>{t('common.columns.reason')}</span>
+                      <span className="text-right">{t('common.columns.actions')}</span>
+                    </div>
+                    <div className="divide-y divide-rose-500/15">
+                      {actPendingDrops.map(st => {
+                        const dropEnr = st.activities.find(e => e.activityId === act.id);
+                        const unpaid = getStudentUnpaidPayments(payments, st.id, act.id);
+                        const unpaidSum = sumPaymentAmounts(unpaid);
+                        const rejKey = `rejectDrop:${st.id}:${act.id}`;
+                        const isBusy = busyRequestKey === rejKey || isModeratingDrop;
+                        const debtSummary =
+                          unpaid.length > 0
+                            ? t('teacherPortal.workshopsSection.debtWarningCount', {
+                                count: unpaid.length,
+                                amount: unpaidSum.toFixed(2)
+                              })
+                            : t('teacherPortal.workshopsSection.noDebtsShort');
+
+                        return (
+                          <div
+                            key={st.id}
+                            className="px-3 py-2.5 grid grid-cols-[minmax(0,1fr)_auto] @[640px]:grid-cols-[minmax(0,1.2fr)_110px_minmax(0,1.1fr)_150px] items-center gap-2.5 text-xs hover:bg-rose-50/40 dark:hover:bg-rose-950/20 transition"
+                          >
+                            <div className="min-w-0 space-y-0.5 @[640px]:contents">
+                              <StudentNameButton
+                                name={st.name}
+                                phone={st.phone}
+                                email={st.email}
+                                subtitle={act.name}
+                                className="font-bold text-slate-900 dark:text-white text-left break-words"
+                              />
+                              <p className="@[640px]:hidden text-[11px] text-slate-500 dark:text-slate-400 break-words tabular-nums">
+                                <span
+                                  className={`font-semibold ${
+                                    unpaid.length > 0
+                                      ? 'text-amber-700 dark:text-amber-300'
+                                      : 'text-emerald-700 dark:text-emerald-300'
+                                  }`}
+                                >
+                                  {debtSummary}
+                                </span>
+                                {dropEnr?.dropReason ? ` · "${dropEnr.dropReason}"` : ''}
+                              </p>
+                              <div className="hidden @[640px]:block">
+                                <span
+                                  className={`text-[11px] font-bold whitespace-nowrap ${
+                                    unpaid.length > 0
+                                      ? 'text-amber-700 dark:text-amber-300'
+                                      : 'text-emerald-700 dark:text-emerald-300'
+                                  }`}
+                                >
+                                  {debtSummary}
                                 </span>
                               </div>
-
-                              <div className="flex items-center justify-end gap-1.5 shrink-0">
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => handleConfirmPendingRequest(st.id, st.name, act.id, act.name)}
-                                  title={t('teacherPortal.workshopsSection.confirm')}
-                                  aria-label={t('teacherPortal.workshopsSection.confirm')}
-                                  className="inline-flex h-11 min-w-[44px] w-11 @[400px]:w-auto md:h-auto md:min-w-0 items-center justify-center @[400px]:gap-1 rounded-lg bg-emerald-600 @[400px]:px-2.5 md:py-1 text-[11px] font-bold text-white hover:bg-emerald-700 transition disabled:opacity-50 whitespace-nowrap"
-                                >
-                                  {busyRequestKey === cKey ? (
-                                    <Loader2 className="h-3.5 w-3.5 @[400px]:h-3 @[400px]:w-3 animate-spin" />
-                                  ) : (
-                                    <Check className="h-3.5 w-3.5 @[400px]:h-3 @[400px]:w-3" />
-                                  )}
-                                  <span className="hidden @[400px]:inline">{busyRequestKey === cKey ? '...' : t('teacherPortal.workshopsSection.confirm')}</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => handleRejectPendingRequest(st.id, st.name, act.id, act.name)}
-                                  title={t('teacherPortal.workshopsSection.rejectRequestTooltip')}
-                                  aria-label={t('teacherPortal.workshopsSection.rejectRequestAria', { student: st.name })}
-                                  className="inline-flex h-11 w-11 md:h-7 md:w-7 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition disabled:opacity-50"
-                                >
+                              <div className="hidden @[640px]:block min-w-0">
+                                {dropEnr?.dropReason ? (
+                                  <span className="text-[11px] text-slate-500 dark:text-slate-400 italic break-words block">
+                                    "{dropEnr.dropReason}"
+                                  </span>
+                                ) : (
+                                  <span className="text-[11px] text-slate-300 dark:text-slate-700">—</span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex items-center justify-end gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  openDropModeration({
+                                    studentId: st.id,
+                                    studentName: st.name,
+                                    activityId: act.id,
+                                    activityName: act.name,
+                                    dropRequestedAt: dropEnr?.dropRequestedAt,
+                                    dropReason: dropEnr?.dropReason
+                                  })
+                                }
+                                className="inline-flex min-h-[44px] md:min-h-0 items-center gap-1 rounded-lg bg-amber-600 px-3 py-2 md:px-2.5 md:py-1 text-[11px] font-bold text-white hover:bg-amber-700 transition disabled:opacity-50 whitespace-nowrap"
+                              >
+                                <AlertTriangle className="h-3 w-3" />
+                                <span>{t('teacherPortal.workshopsSection.reviewDrop')}</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleRejectDrop(st.id, st.name, act.id, act.name)}
+                                title={t('teacherPortal.workshopsSection.rejectDropTooltip')}
+                                className="inline-flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
+                              >
+                                {busyRequestKey === rejKey ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
                                   <X className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
+                                )}
+                              </button>
                             </div>
-                          );
-                        })}
-                      </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
 
-                {/* Solicitudes de baja pendientes de revisión */}
-                {actPendingDrops.length > 0 && (
-                  <div className="rounded-xl border border-rose-500/35 bg-rose-50/70 dark:bg-rose-950/25 p-3 space-y-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300 flex items-center gap-1.5">
-                      <AlertTriangle className="h-3.5 w-3.5" />
-                      {t('teacherPortal.workshopsSection.pendingDrops', { count: actPendingDrops.length })}
-                    </span>
-                    <div className="@container rounded-xl border border-rose-500/20 bg-white/95 dark:bg-slate-900/95 overflow-hidden">
-                      <div className="hidden @[500px]:grid @[500px]:grid-cols-[minmax(0,1.2fr)_104px_minmax(0,1.1fr)_150px] items-center gap-2.5 px-3 py-1.5 bg-rose-100/50 dark:bg-rose-950/40 border-b border-rose-500/20 text-[10px] font-bold uppercase tracking-wider text-rose-800/80 dark:text-rose-300/80">
-                        <span>{t('common.columns.student')}</span>
-                        <span>{t('common.columns.status')}</span>
-                        <span>{t('common.columns.reason')}</span>
-                        <span className="text-right">{t('common.columns.actions')}</span>
-                      </div>
-                      <div className="divide-y divide-rose-500/15">
-                        {actPendingDrops.map(st => {
-                          const dropEnr = st.activities.find(e => e.activityId === act.id);
-                          const unpaid = getStudentUnpaidPayments(payments, st.id, act.id);
-                          const unpaidSum = sumPaymentAmounts(unpaid);
-                          const rejKey = `rejectDrop:${st.id}:${act.id}`;
-                          const isBusy = busyRequestKey === rejKey || isModeratingDrop;
-                          return (
-                            <div
-                              key={st.id}
-                              className="px-3 py-2.5 grid grid-cols-1 @[340px]:grid-cols-[minmax(0,1fr)_auto] @[500px]:grid-cols-[minmax(0,1.2fr)_104px_minmax(0,1.1fr)_150px] items-center gap-2.5 text-xs hover:bg-rose-50/40 dark:hover:bg-rose-950/20 transition"
-                            >
-                              <div className="min-w-0 space-y-1 @[500px]:contents">
-                                <StudentNameButton
-                                  name={st.name}
-                                  phone={st.phone}
-                                  email={st.email}
-                                  subtitle={act.name}
-                                  className="font-bold text-slate-900 dark:text-white text-left break-words"
-                                />
-                                <div>
-                                  {unpaid.length > 0 ? (
-                                    <span className="inline-flex rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300 whitespace-nowrap">
-                                      {t('teacherPortal.workshopsSection.debtWarningCount', {
-                                        count: unpaid.length,
-                                        amount: unpaidSum.toFixed(2)
-                                      })}
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
-                                      {t('teacherPortal.workshopsSection.noDebtsShort')}
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="min-w-0">
-                                  {dropEnr?.dropReason ? (
-                                    <span className="text-[11px] text-slate-500 dark:text-slate-400 italic break-words block">
-                                      "{dropEnr.dropReason}"
-                                    </span>
-                                  ) : (
-                                    <span className="hidden @[500px]:inline text-[11px] text-slate-300 dark:text-slate-700">—</span>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="flex items-center justify-end gap-1.5 shrink-0">
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() =>
-                                    openDropModeration({
-                                      studentId: st.id,
-                                      studentName: st.name,
-                                      activityId: act.id,
-                                      activityName: act.name,
-                                      dropRequestedAt: dropEnr?.dropRequestedAt,
-                                      dropReason: dropEnr?.dropReason
-                                    })
-                                  }
-                                  className="inline-flex min-h-[44px] md:min-h-0 items-center gap-1 rounded-lg bg-amber-600 px-3 py-2 md:px-2.5 md:py-1 text-[11px] font-bold text-white hover:bg-amber-700 transition disabled:opacity-50 whitespace-nowrap"
-                                >
-                                  <AlertTriangle className="h-3 w-3" />
-                                  <span>{t('teacherPortal.workshopsSection.reviewDrop')}</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => handleRejectDrop(st.id, st.name, act.id, act.name)}
-                                  title={t('teacherPortal.workshopsSection.rejectDropTooltip')}
-                                  className="inline-flex h-11 w-11 md:h-7 md:w-7 items-center justify-center rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
-                                >
-                                  {busyRequestKey === rejKey ? (
-                                    <Loader2 className="h-3 w-3 animate-spin" />
-                                  ) : (
-                                    <X className="h-3.5 w-3.5" />
-                                  )}
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Ausencias comunicadas o pendientes de confirmación (colapsadas por defecto) */}
+                {/* Ausencias comunicadas o pendientes de confirmación (colapsadas por defecto, tarjeta única plana) */}
                 {actPendingAbsences.length > 0 && (() => {
                   const isActAbsencesOpen = Boolean(expandedAbsencesByActivity[act.id]);
                   return (
-                  <div className="rounded-xl border border-sky-500/35 bg-sky-50/75 dark:bg-sky-950/25 p-3 space-y-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedAbsencesByActivity(prev => ({
-                          ...prev,
-                          [act.id]: !isActAbsencesOpen
-                        }))
-                      }
-                      aria-expanded={isActAbsencesOpen}
-                      className="w-full flex items-center justify-between gap-2 text-left rounded-lg hover:bg-sky-100/50 dark:hover:bg-sky-950/40 px-1 py-0.5 transition"
-                    >
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300 flex items-center gap-1.5">
-                        <CalendarX2 className="h-3.5 w-3.5" />
-                        {t('teacherPortal.workshopsSection.pendingAbsences', {
-                          count: actPendingAbsences.length
-                        })}
-                      </span>
-                      {isActAbsencesOpen ? (
-                        <ChevronUp className="h-3.5 w-3.5 text-sky-700 dark:text-sky-300 shrink-0" />
-                      ) : (
-                        <ChevronDown className="h-3.5 w-3.5 text-sky-700 dark:text-sky-300 shrink-0" />
-                      )}
-                    </button>
-                    {isActAbsencesOpen && (
-                    <div className="@container rounded-xl border border-sky-500/20 bg-white/95 dark:bg-slate-900/95 overflow-hidden">
-                      <div className="hidden @[520px]:grid @[520px]:grid-cols-[minmax(0,1.2fr)_84px_84px_minmax(0,1.1fr)_130px] items-center gap-2 px-3 py-1.5 bg-sky-100/50 dark:bg-sky-950/40 border-b border-sky-500/20 text-[10px] font-bold uppercase tracking-wider text-sky-800/80 dark:text-sky-300/80">
-                        <span>{t('common.columns.student')}</span>
-                        <span>{t('common.columns.date')}</span>
-                        <span>{t('common.columns.status')}</span>
-                        <span>{t('common.columns.reason')}</span>
-                        <span className="text-right">{t('common.columns.actions')}</span>
-                      </div>
-                      <div className="divide-y divide-sky-500/15">
-                        {actPendingAbsences.map(abs => {
-                          const st = students.find(s => s.id === abs.studentId);
-                          const studentName =
-                            st?.name || t('teacherPortal.messages.fallbackStudentName');
-                          const cKey = `confirmAbsence:${abs.id}`;
-                          const rKey = `rejectAbsence:${abs.id}`;
-                          const isBusy = busyRequestKey === cKey || busyRequestKey === rKey;
-                          return (
-                            <div
-                              key={abs.id}
-                              className="px-3 py-2 grid grid-cols-[minmax(0,1fr)_auto] @[520px]:grid-cols-[minmax(0,1.2fr)_84px_84px_minmax(0,1.1fr)_130px] items-center gap-2 text-xs hover:bg-sky-50/40 dark:hover:bg-sky-950/20 transition"
-                            >
-                              <div className="min-w-0 space-y-0.5 @[520px]:contents">
-                                <StudentNameButton
-                                  name={studentName}
-                                  phone={st?.phone}
-                                  email={st?.email}
-                                  subtitle={`${act.name} · ${abs.sessionDate}`}
-                                  className="font-bold text-slate-900 dark:text-white text-left break-words"
-                                />
-                                <div className="flex flex-wrap items-center gap-1.5 @[520px]:contents">
-                                  <span className="font-mono text-[11px] font-semibold text-sky-700 dark:text-sky-300 tabular-nums whitespace-nowrap">
-                                    {abs.sessionDate}
-                                  </span>
-                                  <div>
-                                    <span
-                                      className={`inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${
-                                        abs.status === 'pending'
-                                          ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                                          : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
-                                      }`}
-                                    >
-                                      {abs.status === 'pending'
-                                        ? t('studentPortal.absenceStatus.pending')
-                                        : t('studentPortal.absenceStatus.reported')}
+                    <div className="@container rounded-xl border border-sky-500/35 bg-white dark:bg-slate-900 overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedAbsencesByActivity(prev => ({
+                            ...prev,
+                            [act.id]: !isActAbsencesOpen
+                          }))
+                        }
+                        aria-expanded={isActAbsencesOpen}
+                        className="w-full min-h-[44px] md:min-h-0 flex items-center justify-between gap-2 text-left bg-sky-50/90 dark:bg-sky-950/35 hover:bg-sky-100/70 dark:hover:bg-sky-950/50 px-3 py-2 transition"
+                      >
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300 flex items-center gap-1.5">
+                          <CalendarX2 className="h-3.5 w-3.5 shrink-0" />
+                          <span>
+                            {t('teacherPortal.workshopsSection.pendingAbsences', {
+                              count: actPendingAbsences.length
+                            })}
+                          </span>
+                        </span>
+                        {isActAbsencesOpen ? (
+                          <ChevronUp className="h-4 w-4 text-sky-700 dark:text-sky-300 shrink-0" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4 text-sky-700 dark:text-sky-300 shrink-0" />
+                        )}
+                      </button>
+                      {isActAbsencesOpen && (
+                        <div className="border-t border-sky-500/20">
+                          <div className="hidden @[640px]:grid @[640px]:grid-cols-[minmax(0,1.2fr)_92px_90px_minmax(0,1.1fr)_136px] items-center gap-2 px-3 py-1.5 bg-sky-50/40 dark:bg-sky-950/20 border-b border-sky-500/15 text-[10px] font-bold uppercase tracking-wider text-sky-800/80 dark:text-sky-300/80">
+                            <span>{t('common.columns.student')}</span>
+                            <span>{t('common.columns.date')}</span>
+                            <span>{t('common.columns.status')}</span>
+                            <span>{t('common.columns.reason')}</span>
+                            <span className="text-right">{t('common.columns.actions')}</span>
+                          </div>
+                          <div className="divide-y divide-sky-500/15">
+                            {actPendingAbsences.map(abs => {
+                              const st = students.find(s => s.id === abs.studentId);
+                              const studentName =
+                                st?.name || t('teacherPortal.messages.fallbackStudentName');
+                              const cKey = `confirmAbsence:${abs.id}`;
+                              const rKey = `rejectAbsence:${abs.id}`;
+                              const isBusy = busyRequestKey === cKey || busyRequestKey === rKey;
+                              const absenceStatusText =
+                                abs.status === 'pending'
+                                  ? t('studentPortal.absenceStatus.pending')
+                                  : t('studentPortal.absenceStatus.reported');
+
+                              return (
+                                <div
+                                  key={abs.id}
+                                  className="px-3 py-2.5 grid grid-cols-[minmax(0,1fr)_auto] @[640px]:grid-cols-[minmax(0,1.2fr)_92px_90px_minmax(0,1.1fr)_136px] items-center gap-2 text-xs hover:bg-sky-50/40 dark:hover:bg-sky-950/20 transition"
+                                >
+                                  <div className="min-w-0 space-y-0.5 @[640px]:contents">
+                                    <StudentNameButton
+                                      name={studentName}
+                                      phone={st?.phone}
+                                      email={st?.email}
+                                      subtitle={`${act.name} · ${abs.sessionDate}`}
+                                      className="font-bold text-slate-900 dark:text-white text-left break-words"
+                                    />
+                                    <p className="@[640px]:hidden text-[11px] text-slate-500 dark:text-slate-400 break-words tabular-nums">
+                                      <span className="font-mono font-semibold text-sky-700 dark:text-sky-300">
+                                        {abs.sessionDate}
+                                      </span>
+                                      <span aria-hidden="true"> · </span>
+                                      <span
+                                        className={`font-semibold ${
+                                          abs.status === 'pending'
+                                            ? 'text-amber-700 dark:text-amber-300'
+                                            : 'text-sky-700 dark:text-sky-300'
+                                        }`}
+                                      >
+                                        {absenceStatusText}
+                                      </span>
+                                      {abs.reason ? ` · "${abs.reason}"` : ''}
+                                    </p>
+                                    <span className="hidden @[640px]:inline font-mono text-[11px] font-semibold text-sky-700 dark:text-sky-300 tabular-nums whitespace-nowrap">
+                                      {abs.sessionDate}
                                     </span>
+                                    <div className="hidden @[640px]:block">
+                                      <span
+                                        className={`text-[11px] font-bold whitespace-nowrap ${
+                                          abs.status === 'pending'
+                                            ? 'text-amber-700 dark:text-amber-300'
+                                            : 'text-sky-700 dark:text-sky-300'
+                                        }`}
+                                      >
+                                        {absenceStatusText}
+                                      </span>
+                                    </div>
+                                    <div className="hidden @[640px]:block min-w-0">
+                                      {abs.reason ? (
+                                        <span className="text-[11px] text-slate-500 dark:text-slate-400 italic break-words block">
+                                          "{abs.reason}"
+                                        </span>
+                                      ) : (
+                                        <span className="text-[11px] text-slate-300 dark:text-slate-700">—</span>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center justify-end gap-1.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() =>
+                                        handleConfirmAbsenceRequest(abs.id, studentName, act.name)
+                                      }
+                                      title={t('teacherPortal.pendingBanner.confirmAbsence')}
+                                      aria-label={t('teacherPortal.pendingBanner.confirmAbsence')}
+                                      className="inline-flex h-11 min-w-[44px] w-11 @[640px]:w-auto md:h-auto md:min-w-0 items-center justify-center @[640px]:gap-1 rounded-lg bg-emerald-600 @[640px]:px-2.5 md:py-1 text-[11px] font-bold text-white hover:bg-emerald-700 transition disabled:opacity-50 whitespace-nowrap"
+                                    >
+                                      {busyRequestKey === cKey ? (
+                                        <Loader2 className="h-3.5 w-3.5 @[640px]:h-3 @[640px]:w-3 animate-spin" />
+                                      ) : (
+                                        <Check className="h-3.5 w-3.5 @[640px]:h-3 @[640px]:w-3" />
+                                      )}
+                                      <span className="hidden @[640px]:inline">
+                                        {busyRequestKey === cKey
+                                          ? '...'
+                                          : t('teacherPortal.pendingBanner.confirmAbsence')}
+                                      </span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() =>
+                                        handleRejectAbsenceRequest(abs.id, studentName, act.name)
+                                      }
+                                      title={t('teacherPortal.pendingBanner.rejectAbsenceTooltip')}
+                                      aria-label={t('teacherPortal.pendingBanner.rejectAbsenceAria', {
+                                        student: studentName
+                                      })}
+                                      className="inline-flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition disabled:opacity-50"
+                                    >
+                                      <X className="h-3.5 w-3.5" />
+                                    </button>
                                   </div>
                                 </div>
-                                <div className="min-w-0">
-                                  {abs.reason ? (
-                                    <span className="text-[11px] text-slate-500 dark:text-slate-400 italic break-words block">
-                                      "{abs.reason}"
-                                    </span>
-                                  ) : (
-                                    <span className="hidden @[520px]:inline text-[11px] text-slate-300 dark:text-slate-700">—</span>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="flex items-center justify-end gap-1.5 shrink-0">
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() =>
-                                    handleConfirmAbsenceRequest(abs.id, studentName, act.name)
-                                  }
-                                  title={t('teacherPortal.pendingBanner.confirmAbsence')}
-                                  aria-label={t('teacherPortal.pendingBanner.confirmAbsence')}
-                                  className="inline-flex h-11 min-w-[44px] w-11 @[520px]:w-auto md:h-auto md:min-w-0 items-center justify-center @[520px]:gap-1 rounded-lg bg-emerald-600 @[520px]:px-2.5 md:py-1 text-[11px] font-bold text-white hover:bg-emerald-700 transition disabled:opacity-50 whitespace-nowrap"
-                                >
-                                  {busyRequestKey === cKey ? (
-                                    <Loader2 className="h-3.5 w-3.5 @[520px]:h-3 @[520px]:w-3 animate-spin" />
-                                  ) : (
-                                    <Check className="h-3.5 w-3.5 @[520px]:h-3 @[520px]:w-3" />
-                                  )}
-                                  <span className="hidden @[520px]:inline">
-                                    {busyRequestKey === cKey
-                                      ? '...'
-                                      : t('teacherPortal.pendingBanner.confirmAbsence')}
-                                  </span>
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() =>
-                                    handleRejectAbsenceRequest(abs.id, studentName, act.name)
-                                  }
-                                  title={t('teacherPortal.pendingBanner.rejectAbsenceTooltip')}
-                                  aria-label={t('teacherPortal.pendingBanner.rejectAbsenceAria', {
-                                    student: studentName
-                                  })}
-                                  className="inline-flex h-11 w-11 md:h-7 md:w-7 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition disabled:opacity-50"
-                                >
-                                  <X className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    )}
-                  </div>
                   );
                 })()}
 
-                {/* Alumnos del taller */}
-                <div className="space-y-1.5 pt-2">
-                  <div className="flex items-center justify-between">
+                {/* Alumnos del taller (lista plana en móvil y tabla en @[600px]+) */}
+                <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase text-slate-400 block">
-                      {t('teacherPortal.workshopsSection.studentsInWorkshop', { count: actStudents.length })}
+                      {t('teacherPortal.workshopsSection.studentsInWorkshop', {
+                        count: actStudents.length
+                      })}
                     </span>
                     {onOpenEnrollStudent && (
                       <button
                         type="button"
                         onClick={() => onOpenEnrollStudent(act.id)}
-                        className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+                        className="inline-flex min-h-[36px] md:min-h-0 items-center px-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline touch-manipulation"
                       >
                         {t('teacherPortal.workshopsSection.enrollHere')}
                       </button>
                     )}
                   </div>
                   {actStudents.length === 0 ? (
-                    <p className="text-xs text-slate-400 italic">{t('teacherPortal.workshopsSection.noStudentsInWorkshop')}</p>
+                    <p className="text-xs text-slate-400 italic py-1">
+                      {t('teacherPortal.workshopsSection.noStudentsInWorkshop')}
+                    </p>
                   ) : (
                     <div className="@container rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900">
-                      <div className="hidden @[380px]:grid @[380px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1.1fr)_88px] items-center gap-3 px-3 py-1.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                      <div className="hidden @[600px]:grid @[600px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1.1fr)_88px] items-center gap-3 px-3 py-1.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                         <span>{t('common.columns.student')}</span>
                         <span>{t('common.columns.notices')}</span>
                         <span className="text-right">{t('common.columns.action')}</span>
@@ -995,10 +1033,20 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
                           const studentAbsenceItem = actPendingAbsences.find(
                             a => a.studentId === st.id
                           );
+                          const mobileNoticeParts = [
+                            isPending ? t('teacherPortal.workshopsSection.pendingBadge') : null,
+                            isDropPending ? t('teacherPortal.workshopsSection.dropPendingBadge') : null,
+                            studentAbsenceItem
+                              ? t('teacherPortal.workshopsSection.absenceBadgeShort', {
+                                  date: studentAbsenceItem.sessionDate
+                                })
+                              : null
+                          ].filter(Boolean);
+
                           return (
                             <div
                               key={st.id}
-                              className="px-3 py-2 grid grid-cols-[minmax(0,1fr)_auto] @[380px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1.1fr)_88px] items-center gap-2 @[380px]:gap-3 text-xs hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition"
+                              className="px-3 py-2.5 grid grid-cols-[minmax(0,1fr)_auto] @[600px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1.1fr)_88px] items-center gap-2 @[600px]:gap-3 text-xs hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition"
                             >
                               <div className="min-w-0">
                                 <StudentNameButton
@@ -1008,45 +1056,26 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
                                   subtitle={act.name}
                                   className="font-bold text-slate-900 dark:text-white text-left break-words"
                                 />
-                                {(isPending || isDropPending || studentAbsenceItem) && (
-                                  <div className="flex items-center gap-1.5 flex-wrap mt-0.5 @[380px]:hidden">
-                                    {isPending && (
-                                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
-                                        {t('teacherPortal.workshopsSection.pendingBadge')}
-                                      </span>
-                                    )}
-                                    {isDropPending && (
-                                      <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
-                                        {t('teacherPortal.workshopsSection.dropPendingBadge')}
-                                      </span>
-                                    )}
-                                    {studentAbsenceItem && (
-                                      <span className="inline-flex items-center gap-1 rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
-                                        <CalendarX2 className="h-3 w-3 shrink-0" />
-                                        <span>
-                                          {t('teacherPortal.workshopsSection.absenceBadgeShort', {
-                                            date: studentAbsenceItem.sessionDate
-                                          })}
-                                        </span>
-                                      </span>
-                                    )}
-                                  </div>
+                                {mobileNoticeParts.length > 0 && (
+                                  <p className="@[600px]:hidden text-[11px] font-medium text-amber-700 dark:text-amber-300 mt-0.5 tabular-nums">
+                                    {mobileNoticeParts.join(' · ')}
+                                  </p>
                                 )}
                               </div>
 
-                              <div className="hidden @[380px]:flex items-center gap-1.5 flex-wrap min-w-0">
+                              <div className="hidden @[600px]:flex items-center gap-1.5 flex-wrap min-w-0">
                                 {isPending && (
-                                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 whitespace-nowrap">
+                                  <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 whitespace-nowrap">
                                     {t('teacherPortal.workshopsSection.pendingBadge')}
                                   </span>
                                 )}
                                 {isDropPending && (
-                                  <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300 whitespace-nowrap">
+                                  <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300 whitespace-nowrap">
                                     {t('teacherPortal.workshopsSection.dropPendingBadge')}
                                   </span>
                                 )}
                                 {studentAbsenceItem && (
-                                  <span className="inline-flex items-center gap-1 rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300 whitespace-nowrap">
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 dark:text-sky-300 whitespace-nowrap tabular-nums">
                                     <CalendarX2 className="h-3 w-3 shrink-0" />
                                     <span>
                                       {t('teacherPortal.workshopsSection.absenceBadgeShort', {
@@ -1071,10 +1100,12 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
                                       activityName: act.name
                                     })
                                   }
-                                  title={t('teacherPortal.workshopsSection.removeStudentTooltip', { student: st.name })}
-                                  className="inline-flex min-h-[44px] md:min-h-0 items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50/60 dark:bg-rose-950/20 px-3 py-2 md:px-2 md:py-1 text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition whitespace-nowrap"
+                                  title={t('teacherPortal.workshopsSection.removeStudentTooltip', {
+                                    student: st.name
+                                  })}
+                                  className="inline-flex min-h-[40px] md:min-h-[30px] items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50/60 dark:bg-rose-950/20 px-2.5 py-1 text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition whitespace-nowrap touch-manipulation"
                                 >
-                                  <UserMinus className="h-3 w-3" />
+                                  <UserMinus className="h-3.5 w-3.5 md:h-3 md:w-3" />
                                   <span>{t('teacherPortal.workshopsSection.remove')}</span>
                                 </button>
                               </div>
@@ -3761,16 +3792,16 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
 
       {/* Banner de solicitudes de inscripción pendientes en los talleres del monitor (colapsado por defecto) */}
       {myPendingRequests.length > 0 && (
-        <div className="rounded-2xl border border-amber-500/35 bg-amber-50/80 dark:bg-amber-950/25 p-3.5 sm:p-4 shadow-xs space-y-2.5">
+        <div className="@container rounded-2xl border border-amber-500/35 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
           <button
             type="button"
             onClick={() => setIsPendingEnrollmentsBannerOpen(prev => !prev)}
             aria-expanded={isPendingEnrollmentsBannerOpen}
-            className="w-full min-h-[44px] md:min-h-0 flex items-center justify-between gap-2 text-left rounded-lg hover:bg-amber-100/50 dark:hover:bg-amber-950/40 px-1 py-1 transition"
+            className="w-full min-h-[48px] flex items-center justify-between gap-2 text-left bg-amber-50/85 dark:bg-amber-950/30 hover:bg-amber-100/60 dark:hover:bg-amber-950/45 px-4 py-3 transition"
           >
-            <span className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+            <span className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-2 min-w-0">
               <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
-              <span>{t('teacherPortal.pendingBanner.title', { count: myPendingRequests.length })}</span>
+              <span className="truncate">{t('teacherPortal.pendingBanner.title', { count: myPendingRequests.length })}</span>
             </span>
             {isPendingEnrollmentsBannerOpen ? (
               <ChevronUp className="h-4 w-4 text-amber-700 dark:text-amber-300 shrink-0" />
@@ -3779,105 +3810,109 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
             )}
           </button>
           {isPendingEnrollmentsBannerOpen && (
-          <>
-          {portalRequestError && (
-            <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">{portalRequestError}</p>
-          )}
-          <div className="@container rounded-xl border border-amber-500/25 bg-white dark:bg-slate-900 overflow-hidden">
-            <div className="hidden @[560px]:grid @[560px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_150px] items-center gap-3 px-3.5 py-2 bg-amber-100/50 dark:bg-amber-950/40 border-b border-amber-500/20 text-[10px] font-bold uppercase tracking-wider text-amber-800/80 dark:text-amber-300/80">
-              <span>{t('common.columns.student')}</span>
-              <span>{t('common.columns.workshop')}</span>
-              <span className="text-right">{t('common.columns.actions')}</span>
-            </div>
-            <div className="divide-y divide-amber-500/15">
-              {myPendingRequests.map(req => {
-                const cKey = `c:${req.studentId}:${req.activityId}`;
-                const rKey = `r:${req.studentId}:${req.activityId}`;
-                const isBusy = portalRequestBusyKey === cKey || portalRequestBusyKey === rKey;
-                return (
-                  <div
-                    key={`${req.studentId}-${req.activityId}`}
-                    className="px-3.5 py-2.5 grid grid-cols-[minmax(0,1fr)_auto] @[560px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_150px] items-center gap-2.5 @[560px]:gap-3 text-xs hover:bg-amber-50/40 dark:hover:bg-amber-950/20 transition"
-                  >
-                    <div className="min-w-0 flex flex-col gap-0.5 @[560px]:contents">
-                      <StudentNameButton
-                        name={req.studentName}
-                        phone={req.studentPhone}
-                        email={req.studentEmail}
-                        subtitle={req.activityName}
-                        className="font-bold text-slate-900 dark:text-white text-left break-words"
-                      />
-                      <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold break-words min-w-0">
-                        {req.activityName}
-                      </span>
+            <div className="border-t border-amber-500/20">
+              {portalRequestError && (
+                <p className="px-4 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 border-b border-amber-500/15">
+                  {portalRequestError}
+                </p>
+              )}
+              <div className="hidden @[680px]:grid @[680px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_150px] items-center gap-3 px-4 py-2 bg-amber-50/40 dark:bg-amber-950/20 border-b border-amber-500/15 text-[10px] font-bold uppercase tracking-wider text-amber-800/80 dark:text-amber-300/80">
+                <span>{t('common.columns.student')}</span>
+                <span>{t('common.columns.workshop')}</span>
+                <span className="text-right">{t('common.columns.actions')}</span>
+              </div>
+              <div className="divide-y divide-amber-500/15">
+                {myPendingRequests.map(req => {
+                  const cKey = `c:${req.studentId}:${req.activityId}`;
+                  const rKey = `r:${req.studentId}:${req.activityId}`;
+                  const isBusy = portalRequestBusyKey === cKey || portalRequestBusyKey === rKey;
+                  return (
+                    <div
+                      key={`${req.studentId}-${req.activityId}`}
+                      className="px-4 py-2.5 grid grid-cols-[minmax(0,1fr)_auto] @[680px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_150px] items-center gap-2.5 @[680px]:gap-3 text-xs hover:bg-amber-50/40 dark:hover:bg-amber-950/20 transition"
+                    >
+                      <div className="min-w-0 flex flex-col gap-0.5 @[680px]:contents">
+                        <StudentNameButton
+                          name={req.studentName}
+                          phone={req.studentPhone}
+                          email={req.studentEmail}
+                          subtitle={req.activityName}
+                          className="font-bold text-slate-900 dark:text-white text-left break-words"
+                        />
+                        <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold break-words min-w-0">
+                          {req.activityName}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-end gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={async () => {
+                            setPortalRequestBusyKey(cKey);
+                            setPortalRequestError(null);
+                            try {
+                              const res = await confirmActivityEnrollment(req.studentId, req.activityId);
+                              if (!res.success && res.error) setPortalRequestError(res.error);
+                            } finally {
+                              setPortalRequestBusyKey(null);
+                            }
+                          }}
+                          title={t('teacherPortal.pendingBanner.confirm')}
+                          aria-label={t('teacherPortal.pendingBanner.confirm')}
+                          className="inline-flex h-11 min-w-[44px] w-11 @[680px]:w-auto md:h-auto md:min-w-0 items-center justify-center @[680px]:gap-1 rounded-lg bg-emerald-600 @[680px]:px-2.5 md:py-1 text-[11px] font-bold text-white hover:bg-emerald-700 transition disabled:opacity-50 whitespace-nowrap"
+                        >
+                          {portalRequestBusyKey === cKey ? (
+                            <Loader2 className="h-3.5 w-3.5 @[680px]:h-3 @[680px]:w-3 animate-spin" />
+                          ) : (
+                            <Check className="h-3.5 w-3.5 @[680px]:h-3 @[680px]:w-3" />
+                          )}
+                          <span className="hidden @[680px]:inline">
+                            {portalRequestBusyKey === cKey ? '...' : t('teacherPortal.pendingBanner.confirm')}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={async () => {
+                            setPortalRequestBusyKey(rKey);
+                            setPortalRequestError(null);
+                            try {
+                              const res = await rejectActivityEnrollment(req.studentId, req.activityId);
+                              if (!res.success && res.error) setPortalRequestError(res.error);
+                            } finally {
+                              setPortalRequestBusyKey(null);
+                            }
+                          }}
+                          title={t('teacherPortal.pendingBanner.rejectTooltip')}
+                          aria-label={t('teacherPortal.pendingBanner.rejectAria', {
+                            student: req.studentName
+                          })}
+                          className="inline-flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition disabled:opacity-50"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center justify-end gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={async () => {
-                          setPortalRequestBusyKey(cKey);
-                          setPortalRequestError(null);
-                          try {
-                            const res = await confirmActivityEnrollment(req.studentId, req.activityId);
-                            if (!res.success && res.error) setPortalRequestError(res.error);
-                          } finally {
-                            setPortalRequestBusyKey(null);
-                          }
-                        }}
-                        title={t('teacherPortal.pendingBanner.confirm')}
-                        aria-label={t('teacherPortal.pendingBanner.confirm')}
-                        className="inline-flex h-11 min-w-[44px] w-11 @[560px]:w-auto md:h-auto md:min-w-0 items-center justify-center @[560px]:gap-1 rounded-lg bg-emerald-600 @[560px]:px-2.5 md:py-1 text-[11px] font-bold text-white hover:bg-emerald-700 transition disabled:opacity-50 whitespace-nowrap"
-                      >
-                        {portalRequestBusyKey === cKey ? (
-                          <Loader2 className="h-3.5 w-3.5 @[560px]:h-3 @[560px]:w-3 animate-spin" />
-                        ) : (
-                          <Check className="h-3.5 w-3.5 @[560px]:h-3 @[560px]:w-3" />
-                        )}
-                        <span className="hidden @[560px]:inline">{portalRequestBusyKey === cKey ? '...' : t('teacherPortal.pendingBanner.confirm')}</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={async () => {
-                          setPortalRequestBusyKey(rKey);
-                          setPortalRequestError(null);
-                          try {
-                            const res = await rejectActivityEnrollment(req.studentId, req.activityId);
-                            if (!res.success && res.error) setPortalRequestError(res.error);
-                          } finally {
-                            setPortalRequestBusyKey(null);
-                          }
-                        }}
-                        title={t('teacherPortal.pendingBanner.rejectTooltip')}
-                        aria-label={t('teacherPortal.pendingBanner.rejectAria', { student: req.studentName })}
-                        className="inline-flex h-11 w-11 md:h-7 md:w-7 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition disabled:opacity-50"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
-          </>
           )}
         </div>
       )}
 
       {/* Banner de solicitudes de baja pendientes de revisión por el monitor (colapsado por defecto) */}
       {myPendingDropRequests.length > 0 && (
-        <div className="rounded-2xl border border-rose-500/35 bg-rose-50/80 dark:bg-rose-950/25 p-3.5 sm:p-4 shadow-xs space-y-2.5">
+        <div className="@container rounded-2xl border border-rose-500/35 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
           <button
             type="button"
             onClick={() => setIsPendingDropsBannerOpen(prev => !prev)}
             aria-expanded={isPendingDropsBannerOpen}
-            className="w-full min-h-[44px] md:min-h-0 flex items-center justify-between gap-2 text-left rounded-lg hover:bg-rose-100/50 dark:hover:bg-rose-950/40 px-1 py-1 transition"
+            className="w-full min-h-[48px] flex items-center justify-between gap-2 text-left bg-rose-50/85 dark:bg-rose-950/30 hover:bg-rose-100/60 dark:hover:bg-rose-950/45 px-4 py-3 transition"
           >
-            <span className="text-xs font-bold text-rose-900 dark:text-rose-200 flex items-center gap-1.5">
+            <span className="text-xs font-bold text-rose-900 dark:text-rose-200 flex items-center gap-2 min-w-0">
               <AlertTriangle className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0" />
-              <span>{t('teacherPortal.pendingBanner.dropsTitle', { count: myPendingDropRequests.length })}</span>
+              <span className="truncate">{t('teacherPortal.pendingBanner.dropsTitle', { count: myPendingDropRequests.length })}</span>
             </span>
             {isPendingDropsBannerOpen ? (
               <ChevronUp className="h-4 w-4 text-rose-700 dark:text-rose-300 shrink-0" />
@@ -3886,126 +3921,146 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
             )}
           </button>
           {isPendingDropsBannerOpen && (
-          <>
-          {portalRequestError && myPendingRequests.length === 0 && (
-            <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">{portalRequestError}</p>
-          )}
-          <div className="@container rounded-xl border border-rose-500/25 bg-white dark:bg-slate-900 overflow-hidden">
-            <div className="hidden @[680px]:grid @[680px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_110px_minmax(0,1.1fr)_156px] items-center gap-3 px-3.5 py-2 bg-rose-100/50 dark:bg-rose-950/40 border-b border-rose-500/20 text-[10px] font-bold uppercase tracking-wider text-rose-800/80 dark:text-rose-300/80">
-              <span>{t('common.columns.student')}</span>
-              <span>{t('common.columns.workshop')}</span>
-              <span>{t('common.columns.status')}</span>
-              <span>{t('common.columns.reason')}</span>
-              <span className="text-right">{t('common.columns.actions')}</span>
-            </div>
-            <div className="divide-y divide-rose-500/15">
-              {myPendingDropRequests.map(req => {
-                const rKey = `rd:${req.studentId}:${req.activityId}`;
-                const isBusy = portalRequestBusyKey === rKey || isPortalDropModerating;
-                return (
-                  <div
-                    key={`${req.studentId}-${req.activityId}`}
-                    className="px-3.5 py-2.5 grid grid-cols-[minmax(0,1fr)_auto] @[680px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_110px_minmax(0,1.1fr)_156px] items-center gap-2.5 @[680px]:gap-3 text-xs hover:bg-rose-50/40 dark:hover:bg-rose-950/20 transition"
-                  >
-                    <div className="min-w-0 space-y-1 @[680px]:contents">
-                      <StudentNameButton
-                        name={req.studentName}
-                        phone={req.studentPhone}
-                        email={req.studentEmail}
-                        subtitle={req.activityName}
-                        className="font-bold text-slate-900 dark:text-white text-left break-words"
-                      />
-                      <span className="text-[11px] text-rose-700 dark:text-rose-300 font-semibold break-words block @[680px]:inline min-w-0">
-                        {req.activityName}
-                      </span>
-                      <div>
-                        {req.unpaidCount > 0 ? (
-                          <span className="inline-flex rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300 whitespace-nowrap">
-                            {t('teacherPortal.workshopsSection.debtWarningCount', {
-                              count: req.unpaidCount,
-                              amount: req.unpaidAmount.toFixed(2)
-                            })}
+            <div className="border-t border-rose-500/20">
+              {portalRequestError && myPendingRequests.length === 0 && (
+                <p className="px-4 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 border-b border-rose-500/15">
+                  {portalRequestError}
+                </p>
+              )}
+              <div className="hidden @[680px]:grid @[680px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_110px_minmax(0,1.1fr)_156px] items-center gap-3 px-4 py-2 bg-rose-50/40 dark:bg-rose-950/20 border-b border-rose-500/15 text-[10px] font-bold uppercase tracking-wider text-rose-800/80 dark:text-rose-300/80">
+                <span>{t('common.columns.student')}</span>
+                <span>{t('common.columns.workshop')}</span>
+                <span>{t('common.columns.status')}</span>
+                <span>{t('common.columns.reason')}</span>
+                <span className="text-right">{t('common.columns.actions')}</span>
+              </div>
+              <div className="divide-y divide-rose-500/15">
+                {myPendingDropRequests.map(req => {
+                  const rKey = `rd:${req.studentId}:${req.activityId}`;
+                  const isBusy = portalRequestBusyKey === rKey || isPortalDropModerating;
+                  const debtText =
+                    req.unpaidCount > 0
+                      ? t('teacherPortal.workshopsSection.debtWarningCount', {
+                          count: req.unpaidCount,
+                          amount: req.unpaidAmount.toFixed(2)
+                        })
+                      : t('teacherPortal.workshopsSection.noDebtsShort');
+                  return (
+                    <div
+                      key={`${req.studentId}-${req.activityId}`}
+                      className="px-4 py-2.5 grid grid-cols-[minmax(0,1fr)_auto] @[680px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_110px_minmax(0,1.1fr)_156px] items-center gap-2.5 @[680px]:gap-3 text-xs hover:bg-rose-50/40 dark:hover:bg-rose-950/20 transition"
+                    >
+                      <div className="min-w-0 space-y-0.5 @[680px]:contents">
+                        <StudentNameButton
+                          name={req.studentName}
+                          phone={req.studentPhone}
+                          email={req.studentEmail}
+                          subtitle={req.activityName}
+                          className="font-bold text-slate-900 dark:text-white text-left break-words"
+                        />
+                        <p className="@[680px]:hidden text-[11px] text-slate-500 dark:text-slate-400 break-words tabular-nums">
+                          <span className="font-semibold text-rose-700 dark:text-rose-300">
+                            {req.activityName}
                           </span>
-                        ) : (
-                          <span className="inline-flex rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
-                            {t('teacherPortal.workshopsSection.noDebtsShort')}
+                          <span aria-hidden="true"> · </span>
+                          <span
+                            className={`font-semibold ${
+                              req.unpaidCount > 0
+                                ? 'text-amber-700 dark:text-amber-300'
+                                : 'text-emerald-700 dark:text-emerald-300'
+                            }`}
+                          >
+                            {debtText}
                           </span>
-                        )}
+                          {req.dropReason ? ` · "${req.dropReason}"` : ''}
+                        </p>
+                        <span className="hidden @[680px]:inline text-[11px] text-rose-700 dark:text-rose-300 font-semibold break-words min-w-0">
+                          {req.activityName}
+                        </span>
+                        <div className="hidden @[680px]:block">
+                          <span
+                            className={`text-[11px] font-bold whitespace-nowrap ${
+                              req.unpaidCount > 0
+                                ? 'text-amber-700 dark:text-amber-300'
+                                : 'text-emerald-700 dark:text-emerald-300'
+                            }`}
+                          >
+                            {debtText}
+                          </span>
+                        </div>
+                        <div className="hidden @[680px]:block min-w-0">
+                          {req.dropReason ? (
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 italic break-words block">
+                              "{req.dropReason}"
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-slate-300 dark:text-slate-700">—</span>
+                          )}
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        {req.dropReason ? (
-                          <span className="text-[11px] text-slate-500 dark:text-slate-400 italic break-words block">
-                            "{req.dropReason}"
-                          </span>
-                        ) : (
-                          <span className="hidden @[680px]:inline text-[11px] text-slate-300 dark:text-slate-700">—</span>
-                        )}
+                      <div className="flex items-center justify-end gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => {
+                            setPortalDropTarget({
+                              studentId: req.studentId,
+                              studentName: req.studentName,
+                              activityId: req.activityId,
+                              activityName: req.activityName,
+                              dropRequestedAt: req.dropRequestedAt,
+                              dropReason: req.dropReason
+                            });
+                          }}
+                          className="inline-flex min-h-[44px] md:min-h-0 items-center gap-1 rounded-lg bg-amber-600 px-3 py-2 md:px-2.5 md:py-1 text-[11px] font-bold text-white hover:bg-amber-700 transition disabled:opacity-50 whitespace-nowrap"
+                        >
+                          <AlertTriangle className="h-3 w-3" />
+                          <span>{t('teacherPortal.pendingBanner.reviewDrop')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={async () => {
+                            setPortalRequestBusyKey(rKey);
+                            setPortalRequestError(null);
+                            try {
+                              const res = await rejectActivityUnenrollment(req.studentId, req.activityId);
+                              if (!res.success && res.error) setPortalRequestError(res.error);
+                            } finally {
+                              setPortalRequestBusyKey(null);
+                            }
+                          }}
+                          title={t('teacherPortal.workshopsSection.rejectDropTooltip')}
+                          className="inline-flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
+                        >
+                          {portalRequestBusyKey === rKey ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <X className="h-3.5 w-3.5" />
+                          )}
+                        </button>
                       </div>
                     </div>
-                    <div className="flex items-center justify-end gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => {
-                          setPortalDropTarget({
-                            studentId: req.studentId,
-                            studentName: req.studentName,
-                            activityId: req.activityId,
-                            activityName: req.activityName,
-                            dropRequestedAt: req.dropRequestedAt,
-                            dropReason: req.dropReason
-                          });
-                        }}
-                        className="inline-flex min-h-[44px] md:min-h-0 items-center gap-1 rounded-lg bg-amber-600 px-3 py-2 md:px-2.5 md:py-1 text-[11px] font-bold text-white hover:bg-amber-700 transition disabled:opacity-50 whitespace-nowrap"
-                      >
-                        <AlertTriangle className="h-3 w-3" />
-                        <span>{t('teacherPortal.pendingBanner.reviewDrop')}</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={async () => {
-                          setPortalRequestBusyKey(rKey);
-                          setPortalRequestError(null);
-                          try {
-                            const res = await rejectActivityUnenrollment(req.studentId, req.activityId);
-                            if (!res.success && res.error) setPortalRequestError(res.error);
-                          } finally {
-                            setPortalRequestBusyKey(null);
-                          }
-                        }}
-                        title={t('teacherPortal.workshopsSection.rejectDropTooltip')}
-                        className="inline-flex h-11 w-11 md:h-7 md:w-7 items-center justify-center rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
-                      >
-                        {portalRequestBusyKey === rKey ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : (
-                          <X className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
-          </>
           )}
         </div>
       )}
 
       {/* Banner de solicitudes de ausencia pendientes de confirmación (colapsado por defecto) */}
       {myPendingAbsenceRequests.length > 0 && (
-        <div className="rounded-2xl border border-sky-500/35 bg-sky-50/80 dark:bg-sky-950/25 p-3.5 sm:p-4 shadow-xs space-y-2.5">
+        <div className="@container rounded-2xl border border-sky-500/35 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
           <button
             type="button"
             onClick={() => setIsPendingAbsencesBannerOpen(prev => !prev)}
             aria-expanded={isPendingAbsencesBannerOpen}
-            className="w-full min-h-[44px] md:min-h-0 flex items-center justify-between gap-2 text-left rounded-lg hover:bg-sky-100/50 dark:hover:bg-sky-950/40 px-1 py-1 transition"
+            className="w-full min-h-[48px] flex items-center justify-between gap-2 text-left bg-sky-50/85 dark:bg-sky-950/30 hover:bg-sky-100/60 dark:hover:bg-sky-950/45 px-4 py-3 transition"
           >
-            <span className="text-xs font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
+            <span className="text-xs font-bold text-sky-900 dark:text-sky-200 flex items-center gap-2 min-w-0">
               <CalendarX2 className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
-              <span>
+              <span className="truncate">
                 {t('teacherPortal.pendingBanner.absencesTitle', {
                   count: myPendingAbsenceRequests.length
                 })}
@@ -4018,127 +4073,135 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
             )}
           </button>
           {isPendingAbsencesBannerOpen && (
-          <>
-          {portalRequestError && myPendingRequests.length === 0 && myPendingDropRequests.length === 0 && (
-            <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">{portalRequestError}</p>
-          )}
-          <div className="@container rounded-xl border border-sky-500/25 bg-white dark:bg-slate-900 overflow-hidden">
-            <div className="hidden @[660px]:grid @[660px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_96px_minmax(0,1.1fr)_144px] items-center gap-3 px-3.5 py-2 bg-sky-100/50 dark:bg-sky-950/40 border-b border-sky-500/20 text-[10px] font-bold uppercase tracking-wider text-sky-800/80 dark:text-sky-300/80">
-              <span>{t('common.columns.student')}</span>
-              <span>{t('common.columns.workshop')}</span>
-              <span>{t('common.columns.date')}</span>
-              <span>{t('common.columns.reason')}</span>
-              <span className="text-right">{t('common.columns.actions')}</span>
-            </div>
-            <div className="divide-y divide-sky-500/15">
-              {myPendingAbsenceRequests.map(req => {
-                const aKey = `aa:${req.id}`;
-                const rKey = `ar:${req.id}`;
-                const isBusy = portalRequestBusyKey === aKey || portalRequestBusyKey === rKey;
-                return (
-                  <div
-                    key={req.id}
-                    className="px-3.5 py-2.5 grid grid-cols-[minmax(0,1fr)_auto] @[660px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_96px_minmax(0,1.1fr)_144px] items-center gap-2.5 @[660px]:gap-3 text-xs hover:bg-sky-50/40 dark:hover:bg-sky-950/20 transition"
-                  >
-                    <div className="min-w-0 space-y-0.5 @[660px]:contents">
-                      <StudentNameButton
-                        name={req.studentName}
-                        phone={req.studentPhone}
-                        email={req.studentEmail}
-                        subtitle={`${req.activityName} · ${req.sessionDate}`}
-                        className="font-bold text-slate-900 dark:text-white text-left break-words"
-                      />
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 @[660px]:contents">
-                        <span className="text-[11px] text-sky-700 dark:text-sky-300 font-semibold break-words min-w-0">
+            <div className="border-t border-sky-500/20">
+              {portalRequestError && myPendingRequests.length === 0 && myPendingDropRequests.length === 0 && (
+                <p className="px-4 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 border-b border-sky-500/15">
+                  {portalRequestError}
+                </p>
+              )}
+              <div className="hidden @[680px]:grid @[680px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_96px_minmax(0,1.1fr)_144px] items-center gap-3 px-4 py-2 bg-sky-50/40 dark:bg-sky-950/20 border-b border-sky-500/15 text-[10px] font-bold uppercase tracking-wider text-sky-800/80 dark:text-sky-300/80">
+                <span>{t('common.columns.student')}</span>
+                <span>{t('common.columns.workshop')}</span>
+                <span>{t('common.columns.date')}</span>
+                <span>{t('common.columns.reason')}</span>
+                <span className="text-right">{t('common.columns.actions')}</span>
+              </div>
+              <div className="divide-y divide-sky-500/15">
+                {myPendingAbsenceRequests.map(req => {
+                  const aKey = `aa:${req.id}`;
+                  const rKey = `ar:${req.id}`;
+                  const isBusy = portalRequestBusyKey === aKey || portalRequestBusyKey === rKey;
+                  return (
+                    <div
+                      key={req.id}
+                      className="px-4 py-2.5 grid grid-cols-[minmax(0,1fr)_auto] @[680px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_96px_minmax(0,1.1fr)_144px] items-center gap-2.5 @[680px]:gap-3 text-xs hover:bg-sky-50/40 dark:hover:bg-sky-950/20 transition"
+                    >
+                      <div className="min-w-0 space-y-0.5 @[680px]:contents">
+                        <StudentNameButton
+                          name={req.studentName}
+                          phone={req.studentPhone}
+                          email={req.studentEmail}
+                          subtitle={`${req.activityName} · ${req.sessionDate}`}
+                          className="font-bold text-slate-900 dark:text-white text-left break-words"
+                        />
+                        <p className="@[680px]:hidden text-[11px] text-slate-500 dark:text-slate-400 break-words tabular-nums">
+                          <span className="font-semibold text-sky-700 dark:text-sky-300">
+                            {req.activityName}
+                          </span>
+                          <span aria-hidden="true"> · </span>
+                          <span className="font-mono font-semibold text-slate-600 dark:text-slate-300">
+                            {req.sessionDate}
+                          </span>
+                          {req.reason ? ` · "${req.reason}"` : ''}
+                        </p>
+                        <span className="hidden @[680px]:inline text-[11px] text-sky-700 dark:text-sky-300 font-semibold break-words min-w-0">
                           {req.activityName}
                         </span>
-                        <span className="font-mono text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">
+                        <span className="hidden @[680px]:inline font-mono text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">
                           {req.sessionDate}
                         </span>
+                        <div className="hidden @[680px]:block min-w-0">
+                          {req.reason ? (
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 italic break-words block">
+                              "{req.reason}"
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-slate-300 dark:text-slate-700">—</span>
+                          )}
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        {req.reason ? (
-                          <span className="text-[11px] text-slate-500 dark:text-slate-400 italic break-words block">
-                            "{req.reason}"
+                      <div className="flex items-center justify-end gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={async () => {
+                            setPortalRequestBusyKey(aKey);
+                            setPortalRequestError(null);
+                            try {
+                              const res = await respondToStudentAbsenceRequest(req.id, true);
+                              if (!res.success && res.error) setPortalRequestError(res.error);
+                            } finally {
+                              setPortalRequestBusyKey(null);
+                            }
+                          }}
+                          title={t('teacherPortal.pendingBanner.confirmAbsence')}
+                          aria-label={t('teacherPortal.pendingBanner.confirmAbsence')}
+                          className="inline-flex h-11 min-w-[44px] w-11 @[680px]:w-auto md:h-auto md:min-w-0 items-center justify-center @[680px]:gap-1 rounded-lg bg-emerald-600 @[680px]:px-2.5 md:py-1 text-[11px] font-bold text-white hover:bg-emerald-700 transition disabled:opacity-50 whitespace-nowrap"
+                        >
+                          {portalRequestBusyKey === aKey ? (
+                            <Loader2 className="h-3.5 w-3.5 @[680px]:h-3 @[680px]:w-3 animate-spin" />
+                          ) : (
+                            <Check className="h-3.5 w-3.5 @[680px]:h-3 @[680px]:w-3" />
+                          )}
+                          <span className="hidden @[680px]:inline">
+                            {portalRequestBusyKey === aKey
+                              ? '...'
+                              : t('teacherPortal.pendingBanner.confirmAbsence')}
                           </span>
-                        ) : (
-                          <span className="hidden @[660px]:inline text-[11px] text-slate-300 dark:text-slate-700">—</span>
-                        )}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={async () => {
+                            setPortalRequestBusyKey(rKey);
+                            setPortalRequestError(null);
+                            try {
+                              const res = await respondToStudentAbsenceRequest(req.id, false);
+                              if (!res.success && res.error) setPortalRequestError(res.error);
+                            } finally {
+                              setPortalRequestBusyKey(null);
+                            }
+                          }}
+                          title={t('teacherPortal.pendingBanner.rejectAbsenceTooltip')}
+                          aria-label={t('teacherPortal.pendingBanner.rejectAbsenceAria', {
+                            student: req.studentName
+                          })}
+                          className="inline-flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition disabled:opacity-50"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     </div>
-                    <div className="flex items-center justify-end gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={async () => {
-                          setPortalRequestBusyKey(aKey);
-                          setPortalRequestError(null);
-                          try {
-                            const res = await respondToStudentAbsenceRequest(req.id, true);
-                            if (!res.success && res.error) setPortalRequestError(res.error);
-                          } finally {
-                            setPortalRequestBusyKey(null);
-                          }
-                        }}
-                        title={t('teacherPortal.pendingBanner.confirmAbsence')}
-                        aria-label={t('teacherPortal.pendingBanner.confirmAbsence')}
-                        className="inline-flex h-11 min-w-[44px] w-11 @[660px]:w-auto md:h-auto md:min-w-0 items-center justify-center @[660px]:gap-1 rounded-lg bg-emerald-600 @[660px]:px-2.5 md:py-1 text-[11px] font-bold text-white hover:bg-emerald-700 transition disabled:opacity-50 whitespace-nowrap"
-                      >
-                        {portalRequestBusyKey === aKey ? (
-                          <Loader2 className="h-3.5 w-3.5 @[660px]:h-3 @[660px]:w-3 animate-spin" />
-                        ) : (
-                          <Check className="h-3.5 w-3.5 @[660px]:h-3 @[660px]:w-3" />
-                        )}
-                        <span className="hidden @[660px]:inline">
-                          {portalRequestBusyKey === aKey
-                            ? '...'
-                            : t('teacherPortal.pendingBanner.confirmAbsence')}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={async () => {
-                          setPortalRequestBusyKey(rKey);
-                          setPortalRequestError(null);
-                          try {
-                            const res = await respondToStudentAbsenceRequest(req.id, false);
-                            if (!res.success && res.error) setPortalRequestError(res.error);
-                          } finally {
-                            setPortalRequestBusyKey(null);
-                          }
-                        }}
-                        title={t('teacherPortal.pendingBanner.rejectAbsenceTooltip')}
-                        aria-label={t('teacherPortal.pendingBanner.rejectAbsenceAria', {
-                          student: req.studentName
-                        })}
-                        className="inline-flex h-11 w-11 md:h-7 md:w-7 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition disabled:opacity-50"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
-          </>
           )}
         </div>
       )}
 
       {/* Banner de mensajes sobre cuotas enviados por alumnos (colapsado por defecto) */}
       {myPaymentMessages.length > 0 && (
-        <div className="rounded-2xl border border-indigo-500/35 bg-indigo-50/80 dark:bg-indigo-950/25 p-3.5 sm:p-4 shadow-xs space-y-2.5">
+        <div className="@container rounded-2xl border border-indigo-500/35 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
           <button
             type="button"
             onClick={() => setIsPendingPaymentMessagesBannerOpen(prev => !prev)}
             aria-expanded={isPendingPaymentMessagesBannerOpen}
-            className="w-full min-h-[44px] md:min-h-0 flex items-center justify-between gap-2 text-left rounded-lg hover:bg-indigo-100/50 dark:hover:bg-indigo-950/40 px-1 py-1 transition"
+            className="w-full min-h-[48px] flex items-center justify-between gap-2 text-left bg-indigo-50/85 dark:bg-indigo-950/30 hover:bg-indigo-100/60 dark:hover:bg-indigo-950/45 px-4 py-3 transition"
           >
-            <span className="text-xs font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
+            <span className="text-xs font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-2 min-w-0">
               <MessageSquare className="h-4 w-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-              <span>
+              <span className="truncate">
                 {myPendingPaymentMessages.length > 0
                   ? t('teacherPortal.paymentMessagesBanner.pendingTitle', {
                       count: myPendingPaymentMessages.length
@@ -4156,222 +4219,272 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
           </button>
 
           {isPendingPaymentMessagesBannerOpen && (
-          <>
-          {myEvaluatedPaymentMessages.length > 0 && (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowEvaluatedPaymentMessages(prev => !prev)}
-                className="min-h-[36px] md:min-h-0 px-2 py-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:underline"
-              >
-                {showEvaluatedPaymentMessages
-                  ? t('teacherPortal.paymentMessagesBanner.hideEvaluated')
-                  : t('teacherPortal.paymentMessagesBanner.showEvaluated', {
-                      count: myEvaluatedPaymentMessages.length
+            <div className="border-t border-indigo-500/20">
+              {myEvaluatedPaymentMessages.length > 0 && (
+                <div className="flex justify-end px-4 py-1.5 bg-slate-50/70 dark:bg-slate-800/30 border-b border-indigo-500/15">
+                  <button
+                    type="button"
+                    onClick={() => setShowEvaluatedPaymentMessages(prev => !prev)}
+                    className="min-h-[38px] md:min-h-0 px-2 py-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:underline"
+                  >
+                    {showEvaluatedPaymentMessages
+                      ? t('teacherPortal.paymentMessagesBanner.hideEvaluated')
+                      : t('teacherPortal.paymentMessagesBanner.showEvaluated', {
+                          count: myEvaluatedPaymentMessages.length
+                        })}
+                  </button>
+                </div>
+              )}
+
+              {myPendingPaymentMessages.length > 0 && (
+                <div>
+                  <div className="hidden @[680px]:grid @[680px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_110px_minmax(0,1.2fr)_104px] items-center gap-3 px-4 py-2 bg-indigo-50/40 dark:bg-indigo-950/20 border-b border-indigo-500/15 text-[10px] font-bold uppercase tracking-wider text-indigo-800/80 dark:text-indigo-300/80">
+                    <span>{t('common.columns.student')}</span>
+                    <span>{t('common.columns.workshopAndPeriod')}</span>
+                    <span>{t('common.columns.status')}</span>
+                    <span>{t('common.columns.reason')}</span>
+                    <span className="text-right">{t('common.columns.action')}</span>
+                  </div>
+                  <div className="divide-y divide-indigo-500/15">
+                    {myPendingPaymentMessages.map(msg => {
+                      const methodLabel = msg.paymentMethod
+                        ? getPaymentMethodLabel(msg.paymentMethod, t)
+                        : '';
+                      const msgStatusLabel = msg.reportedPaid
+                        ? t('teacherPortal.paymentMessagesBanner.reportedPaidBadge')
+                        : t('teacherPortal.paymentMessagesBanner.inquiryBadge');
+                      return (
+                        <div
+                          key={msg.id}
+                          className="px-4 py-2.5 grid grid-cols-[minmax(0,1fr)_auto] @[680px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_110px_minmax(0,1.2fr)_104px] items-center gap-2.5 @[680px]:gap-3 text-xs hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20 transition"
+                        >
+                          <div className="min-w-0 space-y-0.5 @[680px]:contents">
+                            <StudentNameButton
+                              name={msg.studentName}
+                              phone={msg.studentPhone}
+                              email={msg.studentEmail}
+                              subtitle={`${msg.activityName} · ${msg.periodMonth}`}
+                              className="font-bold text-slate-900 dark:text-white text-left break-words"
+                            />
+                            <div className="@[680px]:hidden space-y-0.5 text-[11px] text-slate-500 dark:text-slate-400 break-words tabular-nums">
+                              <p>
+                                <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+                                  {msg.activityName}
+                                </span>
+                                {' · '}
+                                {msg.periodMonth}
+                                {msg.amount !== undefined ? ` · ${msg.amount.toFixed(2)} €` : ''}
+                                {msg.receiptNumber ? ` (${msg.receiptNumber})` : ''}
+                                {' · '}
+                                <span
+                                  className={`font-semibold ${
+                                    msg.reportedPaid
+                                      ? 'text-emerald-700 dark:text-emerald-300'
+                                      : 'text-sky-700 dark:text-sky-300'
+                                  }`}
+                                >
+                                  {msgStatusLabel}
+                                </span>
+                              </p>
+                              {msg.reportedPaid && msg.paidToName && (
+                                <p className="text-emerald-700 dark:text-emerald-300 font-semibold">
+                                  {t('teacherPortal.paymentMessagesBanner.paidToLine', {
+                                    recipient: msg.paidToName,
+                                    method: methodLabel ? ` (${methodLabel})` : ''
+                                  })}
+                                </p>
+                              )}
+                              {msg.message && <p className="italic">"{msg.message}"</p>}
+                            </div>
+
+                            <div className="hidden @[680px]:block min-w-0 space-y-0.5">
+                              <span className="text-[11px] text-indigo-700 dark:text-indigo-300 font-semibold break-words block tabular-nums">
+                                {msg.activityName} · {msg.periodMonth}
+                                {msg.amount !== undefined ? ` · ${msg.amount.toFixed(2)} €` : ''}
+                                {msg.receiptNumber ? ` (${msg.receiptNumber})` : ''}
+                              </span>
+                              {msg.reportedPaid && msg.paidToName && (
+                                <span className="text-[11px] text-emerald-800 dark:text-emerald-300 font-semibold block">
+                                  {t('teacherPortal.paymentMessagesBanner.paidToLine', {
+                                    recipient: msg.paidToName,
+                                    method: methodLabel ? ` (${methodLabel})` : ''
+                                  })}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="hidden @[680px]:block">
+                              <span
+                                className={`text-[11px] font-bold whitespace-nowrap ${
+                                  msg.reportedPaid
+                                    ? 'text-emerald-700 dark:text-emerald-300'
+                                    : 'text-sky-700 dark:text-sky-300'
+                                }`}
+                              >
+                                {msgStatusLabel}
+                              </span>
+                            </div>
+
+                            <div className="hidden @[680px]:block min-w-0">
+                              {msg.message ? (
+                                <span className="text-[11px] text-slate-600 dark:text-slate-300 italic break-words block">
+                                  "{msg.message}"
+                                </span>
+                              ) : (
+                                <span className="text-[11px] text-slate-300 dark:text-slate-700">—</span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-end shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => openEvaluatePaymentMessageModal(msg)}
+                              className="inline-flex min-h-[44px] md:min-h-0 items-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 md:px-2.5 md:py-1.5 text-[11px] font-bold text-white hover:bg-indigo-700 transition shrink-0 whitespace-nowrap"
+                            >
+                              <ClipboardCheck className="h-3.5 w-3.5" />
+                              <span>{t('teacherPortal.paymentMessagesBanner.evaluateButton')}</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
                     })}
-              </button>
-            </div>
-          )}
+                  </div>
+                </div>
+              )}
 
-          {myPendingPaymentMessages.length > 0 && (
-            <div className="@container rounded-xl border border-indigo-500/25 bg-white dark:bg-slate-900 overflow-hidden">
-              <div className="hidden @[660px]:grid @[660px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_110px_minmax(0,1.2fr)_104px] items-center gap-3 px-3.5 py-2 bg-indigo-100/50 dark:bg-indigo-950/40 border-b border-indigo-500/20 text-[10px] font-bold uppercase tracking-wider text-indigo-800/80 dark:text-indigo-300/80">
-                <span>{t('common.columns.student')}</span>
-                <span>{t('common.columns.workshopAndPeriod')}</span>
-                <span>{t('common.columns.status')}</span>
-                <span>{t('common.columns.reason')}</span>
-                <span className="text-right">{t('common.columns.action')}</span>
-              </div>
-              <div className="divide-y divide-indigo-500/15">
-                {myPendingPaymentMessages.map(msg => {
-                  const methodLabel = msg.paymentMethod
-                    ? getPaymentMethodLabel(msg.paymentMethod, t)
-                    : '';
-                  return (
-                    <div
-                      key={msg.id}
-                      className="px-3.5 py-2.5 grid grid-cols-[minmax(0,1fr)_auto] @[660px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_110px_minmax(0,1.2fr)_104px] items-center gap-2.5 @[660px]:gap-3 text-xs hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20 transition"
-                    >
-                      <div className="min-w-0 space-y-1 @[660px]:contents">
-                        <StudentNameButton
-                          name={msg.studentName}
-                          phone={msg.studentPhone}
-                          email={msg.studentEmail}
-                          subtitle={`${msg.activityName} · ${msg.periodMonth}`}
-                          className="font-bold text-slate-900 dark:text-white text-left break-words"
-                        />
-
-                        <div className="min-w-0 space-y-0.5">
-                          <span className="text-[11px] text-indigo-700 dark:text-indigo-300 font-semibold break-words block">
-                            {msg.activityName} · {msg.periodMonth}
-                            {msg.amount !== undefined ? ` · ${msg.amount.toFixed(2)} €` : ''}
-                            {msg.receiptNumber ? ` (${msg.receiptNumber})` : ''}
-                          </span>
-                          {msg.reportedPaid && msg.paidToName && (
-                            <span className="text-[11px] text-emerald-800 dark:text-emerald-300 font-semibold block">
-                              {t('teacherPortal.paymentMessagesBanner.paidToLine', {
-                                recipient: msg.paidToName,
-                                method: methodLabel ? ` (${methodLabel})` : ''
-                              })}
-                            </span>
-                          )}
-                        </div>
-
-                        <div>
-                          <span
-                            className={`inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${
-                              msg.reportedPaid
-                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
-                            }`}
-                          >
-                            {msg.reportedPaid
-                              ? t('teacherPortal.paymentMessagesBanner.reportedPaidBadge')
-                              : t('teacherPortal.paymentMessagesBanner.inquiryBadge')}
-                          </span>
-                        </div>
-
-                        <div className="min-w-0">
-                          {msg.message ? (
-                            <span className="text-[11px] text-slate-600 dark:text-slate-300 italic break-words block">
-                              "{msg.message}"
-                            </span>
-                          ) : (
-                            <span className="hidden @[660px]:inline text-[11px] text-slate-300 dark:text-slate-700">—</span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-end shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => openEvaluatePaymentMessageModal(msg)}
-                          className="inline-flex min-h-[44px] md:min-h-0 items-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 md:px-2.5 md:py-1.5 text-[11px] font-bold text-white hover:bg-indigo-700 transition shrink-0 whitespace-nowrap"
+              {showEvaluatedPaymentMessages && myEvaluatedPaymentMessages.length > 0 && (
+                <div className="border-t border-slate-200 dark:border-slate-800">
+                  <div className="hidden @[680px]:grid @[680px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_100px_minmax(0,1.2fr)_110px] items-center gap-3 px-4 py-2 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                    <span>{t('common.columns.student')}</span>
+                    <span>{t('common.columns.workshopAndPeriod')}</span>
+                    <span>{t('common.columns.status')}</span>
+                    <span>{t('common.columns.notes')}</span>
+                    <span className="text-right">{t('common.columns.action')}</span>
+                  </div>
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {myEvaluatedPaymentMessages.map(msg => {
+                      const isApproved = msg.status === 'approved';
+                      const evalStatusLabel = isApproved
+                        ? t('teacherPortal.paymentMessagesBanner.statusApproved')
+                        : t('teacherPortal.paymentMessagesBanner.statusRejected');
+                      return (
+                        <div
+                          key={msg.id}
+                          className="px-4 py-2.5 grid grid-cols-[minmax(0,1fr)_auto] @[680px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_100px_minmax(0,1.2fr)_110px] items-center gap-2.5 @[680px]:gap-3 text-xs hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition"
                         >
-                          <ClipboardCheck className="h-3.5 w-3.5" />
-                          <span>{t('teacherPortal.paymentMessagesBanner.evaluateButton')}</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {showEvaluatedPaymentMessages && myEvaluatedPaymentMessages.length > 0 && (
-            <div className="@container rounded-xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/80 overflow-hidden">
-              <div className="hidden @[660px]:grid @[660px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_100px_minmax(0,1.2fr)_110px] items-center gap-3 px-3.5 py-2 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                <span>{t('common.columns.student')}</span>
-                <span>{t('common.columns.workshopAndPeriod')}</span>
-                <span>{t('common.columns.status')}</span>
-                <span>{t('common.columns.notes')}</span>
-                <span className="text-right">{t('common.columns.action')}</span>
-              </div>
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                {myEvaluatedPaymentMessages.map(msg => {
-                  const isApproved = msg.status === 'approved';
-                  return (
-                    <div
-                      key={msg.id}
-                      className="px-3.5 py-2 grid grid-cols-[minmax(0,1fr)_auto] @[660px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_100px_minmax(0,1.2fr)_110px] items-center gap-2.5 @[660px]:gap-3 text-xs hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition"
-                    >
-                      <div className="min-w-0 space-y-0.5 @[660px]:contents">
-                        <StudentNameButton
-                          name={msg.studentName}
-                          phone={msg.studentPhone}
-                          email={msg.studentEmail}
-                          subtitle={`${msg.activityName} · ${msg.periodMonth}`}
-                          className="font-bold text-slate-900 dark:text-white text-left break-words"
-                        />
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 break-words block @[660px]:inline min-w-0">
-                          {msg.activityName} · {msg.periodMonth}
-                          {msg.paidToName ? ` · ${msg.paidToName}` : ''}
-                        </span>
-                        <div>
-                          <span
-                            className={`inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${
-                              isApproved
-                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                            }`}
-                          >
-                            {isApproved
-                              ? t('teacherPortal.paymentMessagesBanner.statusApproved')
-                              : t('teacherPortal.paymentMessagesBanner.statusRejected')}
-                          </span>
-                        </div>
-                        <div className="min-w-0">
-                          {msg.teacherEvaluation ? (
-                            <span className="text-[11px] text-slate-700 dark:text-slate-300 break-words block">
-                              {t('teacherPortal.paymentMessagesBanner.evaluationPrefix')}{' '}
-                              {msg.teacherEvaluation}
+                          <div className="min-w-0 space-y-0.5 @[680px]:contents">
+                            <StudentNameButton
+                              name={msg.studentName}
+                              phone={msg.studentPhone}
+                              email={msg.studentEmail}
+                              subtitle={`${msg.activityName} · ${msg.periodMonth}`}
+                              className="font-bold text-slate-900 dark:text-white text-left break-words"
+                            />
+                            <p className="@[680px]:hidden text-[11px] text-slate-500 dark:text-slate-400 break-words tabular-nums">
+                              {msg.activityName} · {msg.periodMonth}
+                              {msg.paidToName ? ` · ${msg.paidToName}` : ''}
+                              {' · '}
+                              <span
+                                className={`font-semibold ${
+                                  isApproved
+                                    ? 'text-emerald-700 dark:text-emerald-300'
+                                    : 'text-rose-700 dark:text-rose-300'
+                                }`}
+                              >
+                                {evalStatusLabel}
+                              </span>
+                              {msg.teacherEvaluation
+                                ? ` · ${t('teacherPortal.paymentMessagesBanner.evaluationPrefix')} ${msg.teacherEvaluation}`
+                                : ''}
+                            </p>
+                            <span className="hidden @[680px]:inline text-[11px] text-slate-500 dark:text-slate-400 break-words min-w-0">
+                              {msg.activityName} · {msg.periodMonth}
+                              {msg.paidToName ? ` · ${msg.paidToName}` : ''}
                             </span>
-                          ) : (
-                            <span className="hidden @[660px]:inline text-[11px] text-slate-300 dark:text-slate-700">—</span>
-                          )}
+                            <div className="hidden @[680px]:block">
+                              <span
+                                className={`text-[11px] font-bold whitespace-nowrap ${
+                                  isApproved
+                                    ? 'text-emerald-700 dark:text-emerald-300'
+                                    : 'text-rose-700 dark:text-rose-300'
+                                }`}
+                              >
+                                {evalStatusLabel}
+                              </span>
+                            </div>
+                            <div className="hidden @[680px]:block min-w-0">
+                              {msg.teacherEvaluation ? (
+                                <span className="text-[11px] text-slate-700 dark:text-slate-300 break-words block">
+                                  {t('teacherPortal.paymentMessagesBanner.evaluationPrefix')}{' '}
+                                  {msg.teacherEvaluation}
+                                </span>
+                              ) : (
+                                <span className="text-[11px] text-slate-300 dark:text-slate-700">—</span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-end shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => openEvaluatePaymentMessageModal(msg)}
+                              className="min-h-[44px] md:min-h-0 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 md:px-2.5 md:py-1 text-[11px] md:text-[10px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 whitespace-nowrap"
+                            >
+                              {t('teacherPortal.paymentMessagesBanner.reEvaluateButton')}
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                      <div className="flex items-center justify-end shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => openEvaluatePaymentMessageModal(msg)}
-                          className="min-h-[44px] md:min-h-0 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 md:px-2 md:py-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 whitespace-nowrap"
-                        >
-                          {t('teacherPortal.paymentMessagesBanner.reEvaluateButton')}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-          </>
           )}
         </div>
       )}
 
-      {/* Pestañas de Navegación Interna del Portal (ocultas en rol Monitor puro porque usa barra principal) */}
+      {/* Pestañas de Navegación Interna del Portal (grid 2x2 visible sin scroll horizontal en móvil) */}
       {currentRole !== UserRole.Monitor && (
-        <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto no-scrollbar">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2.5">
           <button
             onClick={() => setActiveTab('class_control')}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[44px] shrink-0 ${
+            className={`flex items-center justify-center sm:justify-start gap-2 rounded-xl px-3 sm:px-4 py-2 text-xs font-bold transition min-h-[44px] w-full sm:w-auto ${
               activeTab === 'class_control'
                 ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
             }`}
           >
-            <Calendar className="h-4 w-4" />
-            <span>{t('teacherPortal.tabs.classControl')}</span>
-            <span className="rounded-full bg-emerald-400 text-slate-950 px-1.5 py-0.2 text-[9px] font-black uppercase">
-              {t('teacherPortal.tabs.liveBadge')}
-            </span>
+            <Calendar className="h-4 w-4 shrink-0" />
+            <span className="truncate">{t('teacherPortal.tabs.classControl')}</span>
+            <span
+              className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse shrink-0"
+              aria-hidden="true"
+            />
           </button>
 
           <button
             onClick={() => setActiveTab('workshops')}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[44px] shrink-0 ${
+            className={`flex items-center justify-center sm:justify-start gap-2 rounded-xl px-3 sm:px-4 py-2 text-xs font-bold transition min-h-[44px] w-full sm:w-auto ${
               activeTab === 'workshops'
                 ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
             }`}
           >
-            <Sparkles className="h-4 w-4" />
-            <span>{t('teacherPortal.tabs.workshops', { count: myActivities.length })}</span>
+            <Sparkles className="h-4 w-4 shrink-0" />
+            <span className="truncate">{t('teacherPortal.tabs.workshops', { count: myActivities.length })}</span>
           </button>
 
           <button
             onClick={() => setActiveTab('payout')}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[44px] shrink-0 ${
+            className={`flex items-center justify-center sm:justify-start gap-2 rounded-xl px-3 sm:px-4 py-2 text-xs font-bold transition min-h-[44px] w-full sm:w-auto ${
               activeTab === 'payout'
                 ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
             }`}
           >
-            <DollarSign className="h-4 w-4" />
-            <span>{t('teacherPortal.tabs.payout', { period: selectedPeriod })}</span>
+            <DollarSign className="h-4 w-4 shrink-0" />
+            <span className="truncate">{t('teacherPortal.tabs.payout', { period: selectedPeriod })}</span>
           </button>
 
           <button
@@ -4382,14 +4495,14 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                 setActiveTab('profile');
               }
             }}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[44px] shrink-0 ${
+            className={`flex items-center justify-center sm:justify-start gap-2 rounded-xl px-3 sm:px-4 py-2 text-xs font-bold transition min-h-[44px] w-full sm:w-auto ${
               activeTab === 'profile'
                 ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
             }`}
           >
-            <Camera className="h-4 w-4" />
-            <span>{t('teacherPortal.tabs.profile')}</span>
+            <Camera className="h-4 w-4 shrink-0" />
+            <span className="truncate">{t('teacherPortal.tabs.profile')}</span>
           </button>
         </div>
       )}
@@ -4995,7 +5108,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                             <button
                               type="button"
                               onClick={openReopenClassModal}
-                              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-500/40 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-amber-950/60 transition shrink-0 min-h-[38px]"
+                              className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-amber-500/40 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-amber-950/60 transition shrink-0 min-h-[44px] md:min-h-[36px]"
                             >
                               <Unlock className="h-3.5 w-3.5 shrink-0" />
                               <span>{t('teacherPortal.classControl.reopenClassButton')}</span>
@@ -5035,9 +5148,9 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
 
                       {enrolledStudentsInClass.length > 0 && (
                         <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/35 p-2.5 sm:px-3.5 sm:py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-                          <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
-                            <span className="inline-flex items-center justify-center sm:justify-start gap-1 rounded-lg bg-indigo-500/10 border border-indigo-500/20 px-1.5 sm:px-2.5 py-1 text-[10px] sm:text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 tabular-nums whitespace-nowrap min-w-0">
-                              <UserCheck className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                          <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+                            <span className="inline-flex items-center justify-center sm:justify-start gap-1 rounded-lg bg-white/80 dark:bg-slate-900/60 px-2 py-1 text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 tabular-nums whitespace-nowrap min-w-0">
+                              <UserCheck className="h-3.5 w-3.5 shrink-0" />
                               <span className="sm:hidden truncate">
                                 {t('teacherPortal.classControl.summaryPresentShort', {
                                   present: classSessionStats.presentCount,
@@ -5051,8 +5164,8 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                                 })}
                               </span>
                             </span>
-                            <span className="inline-flex items-center justify-center sm:justify-start gap-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-1.5 sm:px-2.5 py-1 text-[10px] sm:text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums whitespace-nowrap min-w-0">
-                              <CheckCircle2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                            <span className="inline-flex items-center justify-center sm:justify-start gap-1 rounded-lg bg-white/80 dark:bg-slate-900/60 px-2 py-1 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums whitespace-nowrap min-w-0">
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                               <span className="sm:hidden truncate">
                                 {t('teacherPortal.classControl.summaryPaidShort', {
                                   paid: classSessionStats.settledCount,
@@ -5066,8 +5179,8 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                                 })}
                               </span>
                             </span>
-                            <span className="inline-flex items-center justify-center sm:justify-start gap-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-1.5 sm:px-2.5 py-1 text-[10px] sm:text-[11px] font-extrabold text-slate-800 dark:text-slate-100 tabular-nums whitespace-nowrap min-w-0">
-                              <Banknote className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-600 shrink-0" />
+                            <span className="inline-flex items-center justify-center sm:justify-start gap-1 rounded-lg bg-white/80 dark:bg-slate-900/60 px-2 py-1 text-[11px] font-extrabold text-slate-800 dark:text-slate-100 tabular-nums whitespace-nowrap min-w-0">
+                              <Banknote className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                               <span className="sm:hidden truncate">
                                 {t('teacherPortal.classControl.summaryCollectedShort', {
                                   amount: Number.isInteger(classSessionStats.collectedAmount)
@@ -5085,11 +5198,11 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                             </span>
                           </div>
 
-                          <div className="inline-flex self-start sm:self-auto rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5 shrink-0">
+                          <div className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5 shrink-0">
                             <button
                               type="button"
                               onClick={() => setShowOnlyUnpaidStudents(false)}
-                              className={`min-h-[38px] md:min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition touch-manipulation tabular-nums ${
+                              className={`min-h-[40px] md:min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition touch-manipulation tabular-nums text-center ${
                                 !showOnlyUnpaidStudents
                                   ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-2xs'
                                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -5102,7 +5215,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                             <button
                               type="button"
                               onClick={() => setShowOnlyUnpaidStudents(true)}
-                              className={`min-h-[38px] md:min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition touch-manipulation tabular-nums ${
+                              className={`min-h-[40px] md:min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition touch-manipulation tabular-nums text-center ${
                                 showOnlyUnpaidStudents
                                   ? 'bg-amber-600 text-white shadow-2xs'
                                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -5314,102 +5427,101 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                                             : mobilePaymentMeta.rowClass
                                         }`}
                                       >
-                                        {/* Fila 1: Nombre completo + avisos de ausencia/cuota + espacio reservado para WhatsApp */}
-                                        <div className="flex min-h-8 items-center justify-between gap-2">
-                                          <div className="min-w-0 flex-1 flex items-center gap-1.5">
+                                        {/* Fila 1: Nombre completo + avisos de ausencia/cuota + WhatsApp (sin reservar espacio vacío si no aplica) */}
+                                        <div className="flex min-h-[40px] items-center justify-between gap-2">
+                                          <div className="min-w-0 flex-1">
                                             <StudentNameButton
                                               name={student.name}
                                               phone={student.phone}
                                               email={student.email}
                                               subtitle={activeClassActivity?.name}
-                                              className={`text-sm font-extrabold truncate ${
+                                              className={`text-sm font-extrabold break-words line-clamp-2 text-left ${
                                                 isAbsent
                                                   ? 'line-through text-slate-400 dark:text-slate-500'
                                                   : 'text-slate-900 dark:text-white'
                                               }`}
                                             />
+                                          </div>
 
-                                            {reportedAbsence &&
-                                              (reportedAbsence.status === 'approved' ? (
-                                                <span
-                                                  title={
-                                                    reportedAbsence.reason
-                                                      ? `${t('teacherPortal.classControl.confirmedAbsenceTooltip')} · ${t(
-                                                          'teacherPortal.classControl.reportedAbsenceReason',
-                                                          { reason: reportedAbsence.reason }
-                                                        )}`
-                                                      : t('teacherPortal.classControl.confirmedAbsenceTooltip')
-                                                  }
-                                                  aria-label={t('teacherPortal.classControl.confirmedAbsenceBadge')}
-                                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 shrink-0"
-                                                >
-                                                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                                                </span>
-                                              ) : (
+                                          {(reportedAbsence || pendingFeeMessage || waReminderHref) && (
+                                            <div className="flex items-center gap-1.5 shrink-0">
+                                              {reportedAbsence &&
+                                                (reportedAbsence.status === 'approved' ? (
+                                                  <span
+                                                    title={
+                                                      reportedAbsence.reason
+                                                        ? `${t('teacherPortal.classControl.confirmedAbsenceTooltip')} · ${t(
+                                                            'teacherPortal.classControl.reportedAbsenceReason',
+                                                            { reason: reportedAbsence.reason }
+                                                          )}`
+                                                        : t('teacherPortal.classControl.confirmedAbsenceTooltip')
+                                                    }
+                                                    aria-label={t('teacherPortal.classControl.confirmedAbsenceBadge')}
+                                                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 shrink-0"
+                                                  >
+                                                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                                                  </span>
+                                                ) : (
+                                                  <button
+                                                    type="button"
+                                                    disabled={confirmingAbsenceId === reportedAbsence.id}
+                                                    onClick={() =>
+                                                      handleConfirmClassAbsence(
+                                                        student.id,
+                                                        student.name,
+                                                        reportedAbsence.id
+                                                      )
+                                                    }
+                                                    title={
+                                                      reportedAbsence.reason
+                                                        ? `${t('teacherPortal.classControl.confirmReportedAbsenceTooltip')} · ${t(
+                                                            'teacherPortal.classControl.reportedAbsenceReason',
+                                                            { reason: reportedAbsence.reason }
+                                                          )}`
+                                                        : t('teacherPortal.classControl.confirmReportedAbsenceTooltip')
+                                                    }
+                                                    aria-label={t('teacherPortal.classControl.confirmReportedAbsenceAria', {
+                                                      student: student.name
+                                                    })}
+                                                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 hover:border-amber-500/55 active:scale-95 transition cursor-pointer shrink-0 touch-manipulation disabled:opacity-60 disabled:cursor-wait"
+                                                  >
+                                                    {confirmingAbsenceId === reportedAbsence.id ? (
+                                                      <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                                                    ) : (
+                                                      <CalendarX2 className="h-4 w-4 shrink-0" />
+                                                    )}
+                                                  </button>
+                                                ))}
+
+                                              {pendingFeeMessage && (
                                                 <button
                                                   type="button"
-                                                  disabled={confirmingAbsenceId === reportedAbsence.id}
-                                                  onClick={() =>
-                                                    handleConfirmClassAbsence(
-                                                      student.id,
-                                                      student.name,
-                                                      reportedAbsence.id
-                                                    )
-                                                  }
-                                                  title={
-                                                    reportedAbsence.reason
-                                                      ? `${t('teacherPortal.classControl.confirmReportedAbsenceTooltip')} · ${t(
-                                                          'teacherPortal.classControl.reportedAbsenceReason',
-                                                          { reason: reportedAbsence.reason }
-                                                        )}`
-                                                      : t('teacherPortal.classControl.confirmReportedAbsenceTooltip')
-                                                  }
-                                                  aria-label={t('teacherPortal.classControl.confirmReportedAbsenceAria', {
+                                                  onClick={() => openEvaluatePaymentMessageModal(pendingFeeMessage)}
+                                                  title={t('teacherPortal.paymentMessagesBanner.evaluateButton')}
+                                                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/25 shrink-0 touch-manipulation"
+                                                >
+                                                  <MessageSquare className="h-4 w-4 shrink-0" />
+                                                </button>
+                                              )}
+
+                                              {waReminderHref && (
+                                                <a
+                                                  href={waReminderHref}
+                                                  target="_blank"
+                                                  rel="noopener noreferrer"
+                                                  title={t('teacherPortal.classControl.whatsappStudent', {
                                                     student: student.name
                                                   })}
-                                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 hover:border-amber-500/55 active:scale-95 transition cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-wait"
+                                                  aria-label={t('teacherPortal.classControl.whatsappStudent', {
+                                                    student: student.name
+                                                  })}
+                                                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition active:scale-95 shrink-0 touch-manipulation"
                                                 >
-                                                  {confirmingAbsenceId === reportedAbsence.id ? (
-                                                    <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-                                                  ) : (
-                                                    <CalendarX2 className="h-4 w-4 shrink-0" />
-                                                  )}
-                                                </button>
-                                              ))}
-
-                                            {pendingFeeMessage && (
-                                              <button
-                                                type="button"
-                                                onClick={() => openEvaluatePaymentMessageModal(pendingFeeMessage)}
-                                                title={t('teacherPortal.paymentMessagesBanner.evaluateButton')}
-                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/25 shrink-0"
-                                              >
-                                                <MessageSquare className="h-4 w-4 shrink-0" />
-                                              </button>
-                                            )}
-                                          </div>
-
-                                          <div
-                                            className="h-8 w-8 shrink-0 flex items-center justify-end"
-                                            aria-hidden={!waReminderHref}
-                                          >
-                                            {waReminderHref && (
-                                              <a
-                                                href={waReminderHref}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                title={t('teacherPortal.classControl.whatsappStudent', {
-                                                  student: student.name
-                                                })}
-                                                aria-label={t('teacherPortal.classControl.whatsappStudent', {
-                                                  student: student.name
-                                                })}
-                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition active:scale-95 shrink-0"
-                                              >
-                                                <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-                                              </a>
-                                            )}
-                                          </div>
+                                                  <MessageCircle className="h-4 w-4 shrink-0" />
+                                                </a>
+                                              )}
+                                            </div>
+                                          )}
                                         </div>
 
                                         {reportedAbsence?.reason && (
@@ -6033,18 +6145,18 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
           PESTAÑA 3: LIQUIDACIÓN Y FINANZAS DEL MONITOR
           ========================================================================= */}
       {activeTab === 'payout' && (
-        <div className="space-y-5">
-          {/* Tarjetas KPI de Liquidación */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
-              <span className="text-xs font-semibold uppercase text-slate-400 tracking-wider">
+        <div className="space-y-4 sm:space-y-5">
+          {/* Tarjetas KPI de Liquidación (2x2 en móvil, 4 columnas en escritorio) */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4 shadow-xs">
+              <span className="text-[11px] sm:text-xs font-semibold uppercase text-slate-400 tracking-wider block">
                 {t('teacherPortal.payoutTab.totalDueTitle')}
               </span>
-              <div className="mt-2">
-                <span className="text-2xl font-black text-slate-900 dark:text-white">
+              <div className="mt-1.5 sm:mt-2">
+                <span className="text-xl sm:text-2xl font-black tabular-nums text-slate-900 dark:text-white">
                   {teacherSummary?.calculatedDue.toFixed(2)} €
                 </span>
-                <p className="text-xs text-indigo-500 font-medium mt-0.5">
+                <p className="text-[11px] sm:text-xs text-indigo-500 font-medium mt-0.5 tabular-nums">
                   {currentTeacher?.paymentScheme === 'per_class' &&
                     t('teacherPortal.payoutTab.schemePerClass', { rate: currentTeacher.ratePerClass ?? 0 })}
                   {currentTeacher?.paymentScheme === 'monthly_fixed' &&
@@ -6055,43 +6167,43 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
-              <span className="text-xs font-semibold uppercase text-slate-400 tracking-wider">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4 shadow-xs">
+              <span className="text-[11px] sm:text-xs font-semibold uppercase text-slate-400 tracking-wider block">
                 {t('teacherPortal.payoutTab.collectedInHandTitle')}
               </span>
-              <div className="mt-2">
-                <span className="text-2xl font-black text-amber-600 dark:text-amber-400">
+              <div className="mt-1.5 sm:mt-2">
+                <span className="text-xl sm:text-2xl font-black tabular-nums text-amber-600 dark:text-amber-400">
                   {teacherSummary?.collectedInHand.toFixed(2)} €
                 </span>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
                   {t('teacherPortal.payoutTab.collectedInHandSubtitle')}
                 </p>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
-              <span className="text-xs font-semibold uppercase text-slate-400 tracking-wider">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4 shadow-xs">
+              <span className="text-[11px] sm:text-xs font-semibold uppercase text-slate-400 tracking-wider block">
                 {t('teacherPortal.payoutTab.transferredTitle')}
               </span>
-              <div className="mt-2">
-                <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+              <div className="mt-1.5 sm:mt-2">
+                <span className="text-xl sm:text-2xl font-black tabular-nums text-emerald-600 dark:text-emerald-400">
                   {teacherSummary?.alreadySettled.toFixed(2)} €
                 </span>
-                <p className="text-xs text-emerald-500 mt-0.5">
+                <p className="text-[11px] sm:text-xs text-emerald-500 mt-0.5">
                   {t('teacherPortal.payoutTab.transferredSubtitle')}
                 </p>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 shadow-xs">
-              <span className="text-xs font-semibold uppercase text-emerald-800 dark:text-emerald-300 tracking-wider">
+            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 p-3 sm:p-4 shadow-xs">
+              <span className="text-[11px] sm:text-xs font-semibold uppercase text-emerald-800 dark:text-emerald-300 tracking-wider block">
                 {t('teacherPortal.payoutTab.balanceToPayTitle')}
               </span>
-              <div className="mt-2">
-                <span className="text-2xl font-black text-emerald-700 dark:text-emerald-400">
+              <div className="mt-1.5 sm:mt-2">
+                <span className="text-xl sm:text-2xl font-black tabular-nums text-emerald-700 dark:text-emerald-400">
                   {teacherSummary?.balanceToPay.toFixed(2)} €
                 </span>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {teacherSummary?.balanceToPay === 0
                     ? t('teacherPortal.payoutTab.balanceSettled')
                     : t('teacherPortal.payoutTab.balancePending')}
@@ -6100,92 +6212,109 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
             </div>
           </div>
 
-          {/* Historial de Sesiones Registradas este mes */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-3">
-              {t('teacherPortal.payoutTab.recordedClassesTitle', { period: selectedPeriod })}
-            </h3>
-            <div className="@container rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900">
-              <div className="hidden @[720px]:grid @[720px]:grid-cols-[96px_minmax(0,1.2fr)_minmax(0,1.3fr)_82px_96px_165px] items-center gap-3 px-3.5 py-2 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                <span>{t('common.columns.date')}</span>
-                <span>{t('common.columns.workshop')}</span>
-                <span>{t('common.columns.topic')}</span>
-                <span>{t('common.columns.duration')}</span>
-                <span className="text-right">{t('common.columns.attendees')}</span>
-                <span className="text-right">{t('common.columns.status')}</span>
-              </div>
-              <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                {sessions
-                  .filter(s => s.teacherId === currentTeacher?.id && s.date.startsWith(selectedPeriod))
-                  .map(ses => {
-                    const act = activities.find(a => a.id === ses.activityId);
-                    const closedByRole = ses.closedBy || 'profesor';
-                    const closerLabel = t(
-                      `teacherPortal.classControl.closedBy.${closedByRole}` as
-                        | 'teacherPortal.classControl.closedBy.profesor'
-                        | 'teacherPortal.classControl.closedBy.automatica'
-                        | 'teacherPortal.classControl.closedBy.administrador'
-                    );
-                    return (
-                      <button
-                        key={ses.id}
-                        type="button"
-                        disabled={!act}
-                        onClick={() => {
-                          if (!act) return;
-                          setQuickPayoutSessionTarget({
-                            activity: act,
-                            date: (ses.date || '').slice(0, 10)
-                          });
-                        }}
-                        title={act ? t('teacherPayouts.manageSessionTooltip') : undefined}
-                        className={`w-full text-left px-3.5 py-2.5 grid grid-cols-1 @[720px]:grid-cols-[96px_minmax(0,1.2fr)_minmax(0,1.3fr)_82px_96px_165px] items-start @[720px]:items-center gap-1.5 @[720px]:gap-3 transition ${
-                          act
-                            ? 'cursor-pointer hover:bg-indigo-50/40 dark:hover:bg-indigo-950/25'
-                            : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/30'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2 @[720px]:contents">
-                          <span
-                            className={`font-mono text-[11px] font-bold tabular-nums whitespace-nowrap ${
-                              act
-                                ? 'text-indigo-700 dark:text-indigo-300 underline decoration-indigo-400/50 underline-offset-2'
-                                : 'text-slate-500 dark:text-slate-400'
-                            }`}
-                          >
-                            {ses.date}
-                          </span>
-                          <span className="font-bold text-slate-900 dark:text-white break-words min-w-0 flex-1 @[720px]:flex-none">
-                            {act?.name || t('teacherPortal.payoutTab.defaultClassLabel')}
-                          </span>
-                        </div>
-                        <span className="text-slate-500 dark:text-slate-400 text-[11px] break-words min-w-0">
-                          {ses.topic || t('teacherPortal.payoutTab.noTopic')}
+          {/* Historial de Sesiones Registradas este mes (superficie única plana sin cajas anidadas) */}
+          <div className="@container rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+            <div className="px-4 py-3.5 border-b border-slate-200/80 dark:border-slate-800">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                {t('teacherPortal.payoutTab.recordedClassesTitle', { period: selectedPeriod })}
+              </h3>
+            </div>
+            <div className="hidden @[720px]:grid @[720px]:grid-cols-[96px_minmax(0,1.2fr)_minmax(0,1.3fr)_82px_96px_165px] items-center gap-3 px-4 py-2 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <span>{t('common.columns.date')}</span>
+              <span>{t('common.columns.workshop')}</span>
+              <span>{t('common.columns.topic')}</span>
+              <span>{t('common.columns.duration')}</span>
+              <span className="text-right">{t('common.columns.attendees')}</span>
+              <span className="text-right">{t('common.columns.status')}</span>
+            </div>
+            <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+              {sessions
+                .filter(s => s.teacherId === currentTeacher?.id && s.date.startsWith(selectedPeriod))
+                .map(ses => {
+                  const act = activities.find(a => a.id === ses.activityId);
+                  const closedByRole = ses.closedBy || 'profesor';
+                  const closerLabel = t(
+                    `teacherPortal.classControl.closedBy.${closedByRole}` as
+                      | 'teacherPortal.classControl.closedBy.profesor'
+                      | 'teacherPortal.classControl.closedBy.automatica'
+                      | 'teacherPortal.classControl.closedBy.administrador'
+                  );
+                  return (
+                    <button
+                      key={ses.id}
+                      type="button"
+                      disabled={!act}
+                      onClick={() => {
+                        if (!act) return;
+                        setQuickPayoutSessionTarget({
+                          activity: act,
+                          date: (ses.date || '').slice(0, 10)
+                        });
+                      }}
+                      title={act ? t('teacherPayouts.manageSessionTooltip') : undefined}
+                      className={`w-full min-h-[52px] md:min-h-0 text-left px-4 py-2.5 grid grid-cols-1 @[720px]:grid-cols-[96px_minmax(0,1.2fr)_minmax(0,1.3fr)_82px_96px_165px] items-start @[720px]:items-center gap-1 @[720px]:gap-3 transition ${
+                        act
+                          ? 'cursor-pointer hover:bg-indigo-50/40 dark:hover:bg-indigo-950/25'
+                          : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/30'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 w-full @[720px]:contents">
+                        <span
+                          className={`font-mono text-[11px] font-bold tabular-nums whitespace-nowrap shrink-0 ${
+                            act
+                              ? 'text-indigo-700 dark:text-indigo-300 underline decoration-indigo-400/50 underline-offset-2'
+                              : 'text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          {ses.date}
                         </span>
-                        <span className="text-slate-500 dark:text-slate-400 text-[11px] tabular-nums whitespace-nowrap">
-                          {t('teacherPortal.payoutTab.durationUnit', { minutes: ses.durationMinutes })}
+                        <span className="font-bold text-slate-900 dark:text-white break-words min-w-0 flex-1 @[720px]:flex-none">
+                          {act?.name || t('teacherPortal.payoutTab.defaultClassLabel')}
                         </span>
-                        <div className="@[720px]:text-right">
-                          <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums whitespace-nowrap">
-                            {t('teacherPortal.payoutTab.attendeesCount', { count: ses.attendeesCount })}
+                      </div>
+                      <p className="@[720px]:hidden text-[11px] text-slate-500 dark:text-slate-400 break-words tabular-nums">
+                        <span>{ses.topic || t('teacherPortal.payoutTab.noTopic')}</span>
+                        <span aria-hidden="true"> · </span>
+                        <span>{t('teacherPortal.payoutTab.durationUnit', { minutes: ses.durationMinutes })}</span>
+                        <span aria-hidden="true"> · </span>
+                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                          {t('teacherPortal.payoutTab.attendeesCount', { count: ses.attendeesCount })}
+                        </span>
+                        {ses.isClosed && (
+                          <>
+                            <span aria-hidden="true"> · </span>
+                            <span className="font-semibold text-amber-700 dark:text-amber-300">
+                              {t('teacherPortal.payoutTab.closedTag', { by: closerLabel })}
+                            </span>
+                          </>
+                        )}
+                      </p>
+                      <span className="hidden @[720px]:inline text-slate-500 dark:text-slate-400 text-[11px] break-words min-w-0">
+                        {ses.topic || t('teacherPortal.payoutTab.noTopic')}
+                      </span>
+                      <span className="hidden @[720px]:inline text-slate-500 dark:text-slate-400 text-[11px] tabular-nums whitespace-nowrap">
+                        {t('teacherPortal.payoutTab.durationUnit', { minutes: ses.durationMinutes })}
+                      </span>
+                      <div className="hidden @[720px]:block @[720px]:text-right">
+                        <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums whitespace-nowrap">
+                          {t('teacherPortal.payoutTab.attendeesCount', { count: ses.attendeesCount })}
+                        </span>
+                      </div>
+                      <div className="hidden @[720px]:flex items-center @[720px]:justify-end gap-1.5">
+                        {ses.isClosed ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300 whitespace-nowrap">
+                            <Lock className="h-3 w-3 shrink-0" />
+                            <span>{t('teacherPortal.payoutTab.closedTag', { by: closerLabel })}</span>
                           </span>
-                        </div>
-                        <div className="flex items-center @[720px]:justify-end gap-1.5">
-                          {ses.isClosed ? (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 border border-amber-500/25 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300 whitespace-nowrap">
-                              <Lock className="h-2.5 w-2.5 shrink-0" />
-                              <span>{t('teacherPortal.payoutTab.closedTag', { by: closerLabel })}</span>
-                            </span>
-                          ) : (
-                            <span className="hidden @[720px]:inline-block text-[11px] text-slate-400 dark:text-slate-500">
-                              {t('studentPortal.historyPanel.sessionOpenLabel')}
-                            </span>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
-              </div>
+                        ) : (
+                          <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                            {t('studentPortal.historyPanel.sessionOpenLabel')}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
             </div>
           </div>
         </div>

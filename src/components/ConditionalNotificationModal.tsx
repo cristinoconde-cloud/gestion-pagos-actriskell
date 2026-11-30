@@ -41,7 +41,7 @@ export const ConditionalNotificationModal: React.FC<ConditionalNotificationModal
         <button
           type="button"
           onClick={handleDismiss}
-          className="absolute right-4 top-4 rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          className="absolute right-3 top-3 inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition touch-manipulation"
         >
           <X className="h-5 w-5" />
         </button>
@@ -67,8 +67,8 @@ export const ConditionalNotificationModal: React.FC<ConditionalNotificationModal
         </div>
 
         {/* Checkbox de sesión */}
-        <div className="mb-5 flex items-center justify-center">
-          <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-500 dark:text-slate-400 select-none">
+        <div className="mb-4 flex items-center justify-center">
+          <label className="inline-flex min-h-[44px] items-center gap-2 cursor-pointer px-2 text-xs text-slate-500 dark:text-slate-400 select-none">
             <input
               type="checkbox"
               checked={dontShowAgainSession}

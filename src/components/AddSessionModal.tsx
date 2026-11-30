@@ -172,7 +172,7 @@ export const AddSessionModal: React.FC<AddSessionModalProps> = ({ isOpen, onClos
                   min="0"
                   value={attendeesCount}
                   onChange={e => setAttendeesCount(Number(e.target.value))}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-emerald-500 text-right"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm font-bold tabular-nums text-slate-900 dark:text-white focus:outline-emerald-500 text-right"
                 />
               </div>
 
@@ -186,7 +186,7 @@ export const AddSessionModal: React.FC<AddSessionModalProps> = ({ isOpen, onClos
                   min="15"
                   value={durationMinutes}
                   onChange={e => setDurationMinutes(Number(e.target.value))}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500 text-right"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm tabular-nums text-slate-800 dark:text-slate-200 focus:outline-emerald-500 text-right"
                 />
               </div>
             </div>
@@ -200,7 +200,7 @@ export const AddSessionModal: React.FC<AddSessionModalProps> = ({ isOpen, onClos
                 placeholder={t('addSessionModal.topicPlaceholder')}
                 value={topic}
                 onChange={e => setTopic(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
               />
             </div>
             {matchingClosedSession && (

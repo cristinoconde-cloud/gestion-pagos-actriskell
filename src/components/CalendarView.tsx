@@ -693,7 +693,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   type="button"
                   onClick={() => setCalendarScope('mine')}
                   aria-pressed={calendarScope === 'mine'}
-                  className={`min-h-[34px] sm:min-h-[34px] rounded-lg px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold transition whitespace-nowrap ${
+                  className={`min-h-[40px] sm:min-h-[34px] rounded-lg px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold transition whitespace-nowrap ${
                     calendarScope === 'mine'
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -705,7 +705,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   type="button"
                   onClick={() => setCalendarScope('all')}
                   aria-pressed={calendarScope === 'all'}
-                  className={`min-h-[34px] sm:min-h-[34px] rounded-lg px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold transition whitespace-nowrap ${
+                  className={`min-h-[40px] sm:min-h-[34px] rounded-lg px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold transition whitespace-nowrap ${
                     calendarScope === 'all'
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -721,7 +721,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 type="button"
                 onClick={onOpenAddSession}
                 title={t('calendarView.addSessionButton')}
-                className="min-h-[38px] sm:min-h-[42px] inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold transition shadow-xs active:scale-95 whitespace-nowrap min-w-0 shrink ml-auto sm:ml-0"
+                className="min-h-[40px] sm:min-h-[42px] inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold transition shadow-xs active:scale-95 whitespace-nowrap min-w-0 shrink ml-auto sm:ml-0"
               >
                 <Plus className="h-3.5 w-3.5 shrink-0" />
                 <span className="sm:hidden truncate">{t('calendarView.addSessionButtonShort')}</span>
@@ -739,7 +739,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               setWeekOffset(prev => prev - 1);
               setSelectedDayIndex(0);
             }}
-            className="inline-flex items-center justify-center gap-0.5 sm:gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-1.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition whitespace-nowrap flex-1 sm:flex-initial min-w-0"
+            className="min-h-[40px] sm:min-h-[34px] inline-flex items-center justify-center gap-0.5 sm:gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-1.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition whitespace-nowrap flex-1 sm:flex-initial min-w-0"
           >
             <ChevronLeft className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">{t('calendarView.prevWeek')}</span>
@@ -751,7 +751,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               setWeekOffset(0);
               setSelectedDayIndex(getMondayIndex(getMadridTodayDate()));
             }}
-            className={`inline-flex items-center justify-center rounded-xl px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold transition whitespace-nowrap shrink-0 active:scale-95 ${
+            className={`min-h-[40px] sm:min-h-[34px] inline-flex items-center justify-center rounded-xl px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold transition whitespace-nowrap shrink-0 active:scale-95 ${
               weekOffset !== 0 || selectedDayIndex !== todayMondayIndex
                 ? 'bg-emerald-600 text-white shadow-xs hover:bg-emerald-700'
                 : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 hover:bg-emerald-500/20'
@@ -766,7 +766,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               setWeekOffset(prev => prev + 1);
               setSelectedDayIndex(0);
             }}
-            className="inline-flex items-center justify-center gap-0.5 sm:gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-1.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition whitespace-nowrap flex-1 sm:flex-initial min-w-0"
+            className="min-h-[40px] sm:min-h-[34px] inline-flex items-center justify-center gap-0.5 sm:gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-1.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition whitespace-nowrap flex-1 sm:flex-initial min-w-0"
           >
             <span className="truncate">{t('calendarView.nextWeek')}</span>
             <ChevronRight className="h-3.5 w-3.5 shrink-0" />
@@ -798,12 +798,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 <span className="h-[14px] w-full flex items-center justify-center overflow-hidden px-0.5">
                   {day.tag ? (
                     <span
-                      className={`inline-flex items-center justify-center max-w-full truncate rounded-full px-1 h-[13px] text-[7.5px] sm:text-[9px] font-black uppercase tracking-tight leading-none whitespace-nowrap ${
+                      className={`inline-flex items-center justify-center max-w-full truncate h-[13px] text-[8px] sm:text-[9.5px] font-black uppercase tracking-tight leading-none whitespace-nowrap ${
                         isSelected
-                          ? 'bg-white text-emerald-700'
+                          ? 'text-white'
                           : day.isToday
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200'
+                          ? 'text-emerald-700 dark:text-emerald-300'
+                          : 'text-slate-600 dark:text-slate-300'
                       }`}
                     >
                       {day.tag}
@@ -845,10 +845,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 <span className="h-[14px] w-full flex items-center justify-center">
                   {dayTotalEvents > 0 && (
                     <span
-                      className={`inline-flex items-center justify-center rounded-full min-w-[14px] h-[13px] sm:min-w-[16px] sm:h-[14px] px-1 text-[8px] sm:text-[9px] font-black leading-none tabular-nums whitespace-nowrap ${
+                      className={`inline-flex items-center justify-center h-[13px] sm:h-[14px] text-[9px] sm:text-[10px] font-black leading-none tabular-nums whitespace-nowrap ${
                         isSelected
-                          ? 'bg-white/25 text-white'
-                          : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          ? 'text-emerald-100'
+                          : 'text-emerald-700 dark:text-emerald-300'
                       }`}
                     >
                       {dayTotalEvents}
@@ -880,11 +880,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-3 sm:space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                 {t('calendarView.dailySchedulePrefix')}
               </span>
-              <span className="rounded-lg bg-emerald-500/10 px-2.5 py-0.5 text-xs font-black text-emerald-800 dark:text-emerald-300 capitalize">
+              <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white capitalize">
                 {selectedDay.dateObj.toLocaleDateString(
                   language === 'gl' ? 'gl-ES' : language === 'en' ? 'en-US' : 'es-ES',
                   {
@@ -1078,8 +1078,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   }`}
                 >
                   <div className="min-w-0">
-                    {/* Nombre interactivo del taller + categoría arriba a la derecha + estado debajo (igual que Clases/Actividades) */}
-                    <div className="flex items-start justify-between gap-2">
+                    {/* Fila superior: nombre del taller + horario en tabular-nums sin caja */}
+                    <div className="flex items-start justify-between gap-2.5">
                       {matchedActivity ? (
                         <h4 className="min-w-0 flex-1">
                           <button
@@ -1101,46 +1101,78 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         </h4>
                       )}
 
-                      <div className="flex flex-col items-end gap-1 shrink-0">
-                        {event.category && (
-                          <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                            {event.category}
-                          </span>
-                        )}
+                      <span
+                        className={`inline-flex items-center gap-1 text-xs font-bold tabular-nums whitespace-nowrap shrink-0 pt-0.5 ${
+                          canManageSession
+                            ? 'text-indigo-600 dark:text-indigo-400'
+                            : 'text-emerald-700 dark:text-emerald-400'
+                        }`}
+                      >
+                        <Clock className="h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          {event.startTime} - {event.endTime}
+                        </span>
+                      </span>
+                    </div>
 
-                        {showRequestAction && status === 'approved' && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
-                            <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                            {t('activitiesView.alreadyEnrolled')}
-                          </span>
-                        )}
+                    {/* Metadatos limpios separados por · sin cajas ni pills apiladas */}
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-600 dark:text-slate-300 min-w-0">
+                      {event.category && (
+                        <span className="font-bold uppercase tracking-wide text-[11px] text-emerald-700 dark:text-emerald-400">
+                          {event.category}
+                        </span>
+                      )}
 
-                        {showRequestAction && status === 'pending_withdrawal' && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-800 dark:text-amber-300 whitespace-nowrap">
-                            <Clock className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                            {t('studentPortal.dropPendingBadge')}
+                      {showRequestAction && status === 'approved' && (
+                        <>
+                          {event.category && <span className="text-slate-300 dark:text-slate-600">·</span>}
+                          <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                            <CheckCircle2 className="h-3 w-3 shrink-0" />
+                            <span>{t('activitiesView.alreadyEnrolled')}</span>
                           </span>
-                        )}
+                        </>
+                      )}
 
-                        {(currentRole === UserRole.Monitor || isUnion) && isAssignedToMe && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">
-                            <GraduationCap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                            {t('activitiesView.assignedBadge')}
+                      {showRequestAction && status === 'pending_withdrawal' && (
+                        <>
+                          {event.category && <span className="text-slate-300 dark:text-slate-600">·</span>}
+                          <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-300 whitespace-nowrap">
+                            <Clock className="h-3 w-3 shrink-0" />
+                            <span>{t('studentPortal.dropPendingBadge')}</span>
                           </span>
-                        )}
+                        </>
+                      )}
 
-                        {canManageSession && (
+                      {(currentRole === UserRole.Monitor || isUnion) && isAssignedToMe && (
+                        <>
+                          {(event.category || (showRequestAction && (status === 'approved' || status === 'pending_withdrawal'))) && (
+                            <span className="text-slate-300 dark:text-slate-600">·</span>
+                          )}
+                          <span className="inline-flex items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">
+                            <GraduationCap className="h-3 w-3 shrink-0" />
+                            <span>{t('activitiesView.assignedBadge')}</span>
+                          </span>
+                        </>
+                      )}
+
+                      {canManageSession && (
+                        <>
+                          {(event.category ||
+                            (showRequestAction && (status === 'approved' || status === 'pending_withdrawal')) ||
+                            ((currentRole === UserRole.Monitor || isUnion) && isAssignedToMe)) && (
+                            <span className="text-slate-300 dark:text-slate-600">·</span>
+                          )}
                           <span
-                            className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold border whitespace-nowrap ${
+                            className={`inline-flex items-center gap-1 font-semibold whitespace-nowrap ${
                               matchingSessionForEvent?.isClosed
-                                ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30'
+                                ? 'text-amber-700 dark:text-amber-300'
                                 : matchingSessionForEvent
-                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-slate-500 dark:text-slate-400'
                             }`}
                           >
                             {matchingSessionForEvent?.isClosed && (
-                              <Lock className="h-2.5 w-2.5 shrink-0" />
+                              <Lock className="h-3 w-3 shrink-0" />
                             )}
                             <span>
                               {matchingSessionForEvent?.isClosed
@@ -1150,95 +1182,82 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                 : t('quickSessionModal.statusUnregistered')}
                             </span>
                           </span>
+                        </>
+                      )}
+
+                      {event.room && (
+                        <>
+                          <span className="text-slate-300 dark:text-slate-600">·</span>
+                          <span className="inline-flex items-center gap-1 min-w-0 font-medium text-slate-600 dark:text-slate-300">
+                            <MapPin className="h-3 w-3 text-slate-400 dark:text-slate-500 shrink-0" />
+                            <span className="truncate">{event.room}</span>
+                          </span>
+                        </>
+                      )}
+
+                      {event.teacherName && (
+                        <>
+                          <span className="text-slate-300 dark:text-slate-600">·</span>
+                          <span className="inline-flex items-center gap-1 min-w-0 text-slate-500 dark:text-slate-400">
+                            <User className="h-3 w-3 text-indigo-500 shrink-0" />
+                            <span className="truncate font-medium">{event.teacherName}</span>
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    {(event.hasTeacherChange || event.hasRoomChange || event.sessionNotice) && (
+                      <div className="mt-2 space-y-1 text-[11px] leading-snug">
+                        {event.hasTeacherChange && (
+                          <div className="flex items-start gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                            <span>
+                              {t('calendarView.teacherChangeBadge', {
+                                teacher: event.teacherName || t('calendarView.defaultTeacher')
+                              })}
+                            </span>
+                          </div>
+                        )}
+                        {event.hasRoomChange && (
+                          <div className="flex items-start gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
+                            <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                            <span>
+                              {t('calendarView.roomChangeBadge', {
+                                room: event.room || t('calendarView.defaultRoom')
+                              })}
+                            </span>
+                          </div>
+                        )}
+                        {event.sessionNotice && (
+                          <div className="flex items-start gap-1.5 font-medium text-indigo-700 dark:text-indigo-300">
+                            <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                            <span>
+                              {t('calendarView.sessionNoticeBadge', {
+                                notice: event.sessionNotice
+                              })}
+                            </span>
+                          </div>
                         )}
                       </div>
-                    </div>
-
-                    {/* Cuerpo compacto estilo Clases/Actividades: Sala (+ Monitor) y chip de horario */}
-                    <div className="mt-2.5 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-                      {(event.room || event.teacherName) && (
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
-                          {event.room && (
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <MapPin className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
-                              <span className="truncate font-medium">{event.room}</span>
-                            </div>
-                          )}
-                          {event.teacherName && (
-                            <div className="flex items-center gap-1 min-w-0 text-slate-500 dark:text-slate-400">
-                              <User className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
-                              <span className="truncate font-medium">{event.teacherName}</span>
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      <div className="flex items-start gap-1.5 min-w-0">
-                        <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                        <span
-                          className={`inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300 tabular-nums ${
-                            canManageSession
-                              ? 'border border-transparent hover:bg-indigo-100 hover:text-indigo-700 hover:border-indigo-300 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300 dark:hover:border-indigo-700 transition'
-                              : ''
-                          }`}
-                        >
-                          {event.startTime} - {event.endTime}
-                        </span>
-                      </div>
-
-                      {(event.hasTeacherChange || event.hasRoomChange || event.sessionNotice) && (
-                        <div className="pt-1 flex flex-wrap items-center gap-1.5">
-                          {event.hasTeacherChange && (
-                            <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                              <AlertTriangle className="h-3 w-3 shrink-0" />
-                              <span>
-                                {t('calendarView.teacherChangeBadge', {
-                                  teacher: event.teacherName || t('calendarView.defaultTeacher')
-                                })}
-                              </span>
-                            </span>
-                          )}
-                          {event.hasRoomChange && (
-                            <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                              <MapPin className="h-3 w-3 shrink-0" />
-                              <span>
-                                {t('calendarView.roomChangeBadge', {
-                                  room: event.room || t('calendarView.defaultRoom')
-                                })}
-                              </span>
-                            </span>
-                          )}
-                          {event.sessionNotice && (
-                            <span className="inline-flex items-center gap-1 rounded-md border border-indigo-500/25 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-800 dark:text-indigo-200">
-                              <Info className="h-3 w-3 shrink-0" />
-                              <span>
-                                {t('calendarView.sessionNoticeBadge', {
-                                  notice: event.sessionNotice
-                                })}
-                              </span>
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                    )}
                   </div>
 
                   {showFooter && matchedActivity && (
                     <div className="mt-3.5 border-t border-slate-100 dark:border-slate-800/80 pt-3 space-y-2">
                       {existingAbsenceForDay && (
-                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]">
                           <span
-                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${
+                            className={`inline-flex items-center gap-1 font-bold whitespace-nowrap ${
                               existingAbsenceForDay.status === 'pending'
-                                ? 'border-amber-500/35 bg-amber-500/15 text-amber-800 dark:text-amber-200'
+                                ? 'text-amber-700 dark:text-amber-300'
                                 : existingAbsenceForDay.status === 'approved'
-                                ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                ? 'text-emerald-700 dark:text-emerald-400'
                                 : existingAbsenceForDay.status === 'rejected'
-                                ? 'border-rose-500/35 bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                                : 'border-sky-500/35 bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                                ? 'text-rose-700 dark:text-rose-400'
+                                : 'text-sky-700 dark:text-sky-300'
                             }`}
                           >
-                            <CalendarX2 className="h-3 w-3 shrink-0" />
+                            <CalendarX2 className="h-3.5 w-3.5 shrink-0" />
                             <span>
                               {existingAbsenceForDay.status === 'pending'
                                 ? t('studentPortal.absenceStatus.pending')
@@ -1250,9 +1269,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                             </span>
                           </span>
                           {existingAbsenceForDay.reason && (
-                            <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-full">
-                              {existingAbsenceForDay.reason}
-                            </span>
+                            <>
+                              <span className="text-slate-300 dark:text-slate-600">·</span>
+                              <span className="text-slate-500 dark:text-slate-400 truncate max-w-full">
+                                {existingAbsenceForDay.reason}
+                              </span>
+                            </>
                           )}
                         </div>
                       )}
@@ -1270,7 +1292,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                 onClick={() =>
                                   handleCancelAbsenceNotice(existingAbsenceForDay.id, matchedActivity.name)
                                 }
-                                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 transition shadow-xs whitespace-nowrap active:scale-[0.99] disabled:opacity-60"
+                                className="flex-1 min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 transition shadow-xs whitespace-nowrap active:scale-[0.99] disabled:opacity-60"
                               >
                                 {isCancellingThisAbsence ? (
                                   <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
@@ -1286,7 +1308,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                 aria-label={t('studentPortal.reportAbsenceAria', {
                                   name: matchedActivity.name
                                 })}
-                                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-200 dark:border-sky-800/80 bg-sky-50/70 dark:bg-sky-950/25 px-3 py-2 text-xs font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-600 hover:text-white dark:hover:bg-sky-600 dark:hover:text-white transition shadow-xs whitespace-nowrap active:scale-[0.99] cursor-pointer"
+                                className="flex-1 min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-200 dark:border-sky-800/80 bg-sky-50/70 dark:bg-sky-950/25 px-3 py-2 text-xs font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-600 hover:text-white dark:hover:bg-sky-600 dark:hover:text-white transition shadow-xs whitespace-nowrap active:scale-[0.99] cursor-pointer"
                               >
                                 <CalendarX2 className="h-3.5 w-3.5 shrink-0" />
                                 <span>{t('studentPortal.reportAbsenceButton')}</span>
@@ -1299,7 +1321,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                               activity={matchedActivity}
                               sessionDate={selectedDay.isoDate}
                               currentStudentId={currentStudent?.id}
-                              className="flex-1"
+                              className="flex-1 min-h-[44px] sm:min-h-[38px]"
                             />
                           )}
 
@@ -1314,7 +1336,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                   : undefined
                               }
                               aria-busy={isLoading}
-                              className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition shadow-xs whitespace-nowrap active:scale-[0.99] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                              className={`flex-1 min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition shadow-xs whitespace-nowrap active:scale-[0.99] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
                                 status === 'pending_enrollment'
                                   ? 'border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20'
                                   : 'border border-transparent bg-emerald-600 text-white hover:bg-emerald-700'
@@ -1349,7 +1371,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                               target="_blank"
                               rel="noopener noreferrer"
                               title={t('activitiesView.whatsappTooltip')}
-                              className="inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30 p-2.5 sm:px-3 sm:py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition whitespace-nowrap shrink-0"
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-0 inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30 p-2.5 sm:px-3 sm:py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition whitespace-nowrap shrink-0"
                             >
                               <MessageCircle className="h-3.5 w-3.5 shrink-0" />
                               <span className="hidden sm:inline">{t('activitiesView.whatsapp')}</span>
@@ -1399,7 +1421,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 type="button"
                 disabled={isReportingAbsence}
                 onClick={() => setAbsenceModalActivity(null)}
-                className="rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 disabled:opacity-50"
+                className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 disabled:opacity-50"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1446,14 +1468,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   setAbsenceModalActivity(null);
                   setAbsenceReason('');
                 }}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
+                className="min-h-[44px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
               >
                 {t('studentPortal.absenceModal.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={isReportingAbsence || !absenceDate}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white transition disabled:opacity-60 ${
+                className={`min-h-[44px] md:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white transition disabled:opacity-60 ${
                   isTargetAbsenceClosedOrPast
                     ? 'bg-amber-600 hover:bg-amber-700'
                     : 'bg-sky-600 hover:bg-sky-700'

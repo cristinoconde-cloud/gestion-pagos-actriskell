@@ -644,7 +644,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
               <button
                 type="button"
                 onClick={handleCopyCredentials}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition min-h-[44px]"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition min-h-[44px]"
               >
                 <Copy className="h-4 w-4" />
                 <span>
@@ -656,7 +656,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-md shadow-emerald-600/20 transition min-h-[44px]"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 shadow-md shadow-emerald-600/20 transition min-h-[44px]"
               >
                 <Check className="h-4 w-4" />
                 <span>{t('addTeacherModal.createdSuccess.done')}</span>
@@ -672,7 +672,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                   <button
                     type="button"
                     onClick={() => handleSwitchMode('existing')}
-                    className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition min-h-[38px] ${
+                    className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-[38px] ${
                       createMode === 'existing'
                         ? 'bg-white dark:bg-slate-700 text-emerald-700 dark:text-emerald-300 shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -684,7 +684,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                   <button
                     type="button"
                     onClick={() => handleSwitchMode('new')}
-                    className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition min-h-[38px] ${
+                    className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-[38px] ${
                       createMode === 'new'
                         ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -751,7 +751,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                             <select
                               value={existingAccountRole}
                               onChange={e => setExistingAccountRole(e.target.value as UserRole.Monitor | UserRole.Hibrido)}
-                              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
                             >
                               <option value={UserRole.Monitor}>{getRoleLabel(UserRole.Monitor)}</option>
                               <option value={UserRole.Hibrido}>{getRoleLabel(UserRole.Hibrido)}</option>
@@ -774,7 +774,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                           value={memberSearch}
                           onChange={e => setMemberSearch(e.target.value)}
                           placeholder={t('addTeacherModal.existingMode.searchPlaceholder')}
-                          className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                          className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-3 py-2.5 text-base sm:text-xs text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
                         />
                       </div>
 
@@ -795,7 +795,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                               type="button"
                               disabled={c.alreadyTeacher}
                               onClick={() => handleSelectCandidate(c)}
-                              className={`w-full text-left px-3 py-2.5 flex items-center justify-between gap-2 transition ${
+                              className={`w-full min-h-[52px] text-left px-3 py-2.5 flex items-center justify-between gap-2 transition ${
                                 c.alreadyTeacher
                                   ? 'opacity-50 cursor-not-allowed bg-slate-50 dark:bg-slate-900/40'
                                   : 'hover:bg-emerald-50/70 dark:hover:bg-emerald-950/30'
@@ -805,7 +805,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                                 <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
                                   {c.name}
                                   {c.memberNumber ? (
-                                    <span className="ml-1.5 font-mono text-[10px] font-normal text-slate-500">
+                                    <span className="ml-1.5 font-mono text-[10px] font-normal tabular-nums text-slate-500">
                                       #{c.memberNumber}
                                     </span>
                                   ) : null}
@@ -816,20 +816,20 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                               </div>
                               <div className="shrink-0 flex items-center gap-1">
                                 {c.alreadyTeacher ? (
-                                  <span className="rounded-md bg-slate-200 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-400">
+                                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                                     {t('addTeacherModal.existingMode.alreadyTeacherBadge')}
                                   </span>
                                 ) : c.isAdmin ? (
-                                  <span className="rounded-md bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
+                                  <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
                                     {t('addTeacherModal.existingMode.adminBadge')}
                                   </span>
                                 ) : c.studentId ? (
-                                  <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                                     <GraduationCap className="h-3 w-3" />
                                     {t('addTeacherModal.existingMode.studentBadge')}
                                   </span>
                                 ) : (
-                                  <span className="rounded-md bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                                  <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300">
                                     {t('addTeacherModal.existingMode.userBadge')}
                                   </span>
                                 )}
@@ -861,7 +861,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                       placeholder={t('addTeacherModal.emailPlaceholder')}
                       value={email}
                       onChange={e => setEmail(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-indigo-500"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-200 focus:outline-indigo-500"
                     />
                   </div>
 
@@ -878,13 +878,13 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                           placeholder={t('addTeacherModal.newMode.passwordPlaceholder')}
                           value={newUserPassword}
                           onChange={e => setNewUserPassword(e.target.value)}
-                          className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-3 pr-9 py-2 text-sm font-mono text-slate-800 dark:text-slate-200 focus:outline-indigo-500"
+                          className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-3 pr-11 py-2.5 text-base sm:text-sm font-mono text-slate-800 dark:text-slate-200 focus:outline-indigo-500"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(v => !v)}
                           aria-label={t('addTeacherModal.newMode.showPasswordAria')}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                          className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                         >
                           {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
@@ -892,7 +892,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                       <button
                         type="button"
                         onClick={() => setNewUserPassword(generateStrongPassword())}
-                        className="inline-flex items-center gap-1 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition shrink-0"
+                        className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition shrink-0"
                       >
                         <Wand2 className="h-3.5 w-3.5" />
                         <span>{t('addTeacherModal.newMode.generatePassword')}</span>
@@ -911,7 +911,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                         setNewUserRole(r);
                         if (r === UserRole.Hibrido) setAlsoCreateStudent(true);
                       }}
-                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-800 dark:text-slate-200 focus:outline-indigo-500"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm font-semibold text-slate-800 dark:text-slate-200 focus:outline-indigo-500"
                     >
                       <option value={UserRole.Monitor}>{getRoleLabel(UserRole.Monitor)}</option>
                       <option value={UserRole.Hibrido}>{getRoleLabel(UserRole.Hibrido)}</option>
@@ -919,12 +919,12 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                   </div>
 
                   {newUserRole === UserRole.Hibrido && (
-                    <label className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none pt-0.5">
+                    <label className="flex items-center gap-2.5 min-h-[44px] sm:min-h-0 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none pt-0.5">
                       <input
                         type="checkbox"
                         checked={alsoCreateStudent}
                         onChange={e => setAlsoCreateStudent(e.target.checked)}
-                        className="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                        className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0"
                       />
                       <span>{t('addTeacherModal.newMode.alsoCreateStudentLabel')}</span>
                     </label>
@@ -1001,7 +1001,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                     placeholder={t('addTeacherModal.memberNumberPlaceholder')}
                     value={memberNumber}
                     onChange={e => setMemberNumber(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-mono text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm font-mono tabular-nums text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
                   />
                 </div>
               </div>
@@ -1015,7 +1015,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                     type="date"
                     value={startDate}
                     onChange={e => setStartDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm tabular-nums text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
                   />
                 </div>
                 <div>
@@ -1026,7 +1026,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                     type="date"
                     value={endDate}
                     onChange={e => setEndDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm tabular-nums text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
                   />
                 </div>
               </div>
@@ -1064,9 +1064,9 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                         min="0"
                         value={ratePerClass}
                         onChange={e => setRatePerClass(Number(e.target.value))}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pr-7 pl-3 py-2 text-base font-bold text-slate-900 dark:text-white focus:outline-emerald-500 text-right"
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pr-7 pl-3 py-2 text-base font-bold tabular-nums text-slate-900 dark:text-white focus:outline-emerald-500 text-right"
                       />
-                      <span className="absolute right-2.5 top-2.5 text-xs font-bold text-slate-400 pointer-events-none">€</span>
+                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">€</span>
                     </div>
                   </div>
                 )}
@@ -1083,9 +1083,9 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                         min="0"
                         value={fixedMonthlyRate}
                         onChange={e => setFixedMonthlyRate(Number(e.target.value))}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pr-7 pl-3 py-2 text-base font-bold text-slate-900 dark:text-white focus:outline-emerald-500 text-right"
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pr-7 pl-3 py-2 text-base font-bold tabular-nums text-slate-900 dark:text-white focus:outline-emerald-500 text-right"
                       />
-                      <span className="absolute right-2.5 top-2.5 text-xs font-bold text-slate-400 pointer-events-none">€</span>
+                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">€</span>
                     </div>
                   </div>
                 )}
@@ -1103,9 +1103,9 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                         max="100"
                         value={revenueSharePercent}
                         onChange={e => setRevenueSharePercent(Number(e.target.value))}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pr-7 pl-3 py-2 text-base font-bold text-slate-900 dark:text-white focus:outline-emerald-500 text-right"
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pr-7 pl-3 py-2 text-base font-bold tabular-nums text-slate-900 dark:text-white focus:outline-emerald-500 text-right"
                       />
-                      <span className="absolute right-2.5 top-2.5 text-xs font-bold text-slate-400 pointer-events-none">%</span>
+                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">%</span>
                     </div>
                   </div>
                 )}
@@ -1135,7 +1135,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                     placeholder={t('addTeacherModal.ibanPlaceholder')}
                     value={bankAccount}
                     onChange={e => setBankAccount(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-mono text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm font-mono text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
                   />
                 </div>
               </div>
@@ -1180,7 +1180,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                     <button
                       type="button"
                       onClick={() => setShowAddCycle(v => !v)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-indigo-600/10 px-2 py-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600/20 transition"
+                      className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-lg bg-indigo-600/10 px-2.5 py-1.5 sm:py-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600/20 transition"
                     >
                       <Plus className="h-3 w-3" />
                       <span>{showAddCycle ? t('addTeacherModal.history.close') : t('addTeacherModal.history.addCycle')}</span>
@@ -1193,7 +1193,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                         <select
                           value={cycleStatus}
                           onChange={e => setCycleStatus(e.target.value as 'active' | 'inactive')}
-                          className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 font-semibold"
+                          className="min-h-[40px] sm:min-h-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 text-base sm:text-xs font-semibold"
                         >
                           <option value="active">{t('addTeacherModal.history.cycleActive')}</option>
                           <option value="inactive">{t('addTeacherModal.history.cycleInactive')}</option>
@@ -1201,7 +1201,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                         <select
                           value={cycleMemberType}
                           onChange={e => setCycleMemberType(e.target.value as MemberType)}
-                          className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 font-semibold"
+                          className="min-h-[40px] sm:min-h-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 text-base sm:text-xs font-semibold"
                         >
                           <option value="socio">{t('addTeacherModal.memberTypes.socio')}</option>
                           <option value="monitor_no_socio">{t('addTeacherModal.memberTypes.monitor_no_socio')}</option>
@@ -1213,13 +1213,13 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                           type="date"
                           value={cycleStart}
                           onChange={e => setCycleStart(e.target.value)}
-                          className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5"
+                          className="min-h-[40px] sm:min-h-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 text-base sm:text-xs tabular-nums"
                         />
                         <input
                           type="date"
                           value={cycleEnd}
                           onChange={e => setCycleEnd(e.target.value)}
-                          className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5"
+                          className="min-h-[40px] sm:min-h-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 text-base sm:text-xs tabular-nums"
                         />
                       </div>
                       <div className="flex gap-2">
@@ -1228,13 +1228,13 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                           placeholder={t('addTeacherModal.history.notesPlaceholder')}
                           value={cycleNotes}
                           onChange={e => setCycleNotes(e.target.value)}
-                          className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5"
+                          className="flex-1 min-h-[40px] sm:min-h-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 text-base sm:text-xs"
                         />
                         <button
                           type="button"
                           disabled={isAddingCycle}
                           onClick={handleAddCycle}
-                          className="rounded-lg bg-indigo-600 px-3 py-1.5 font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+                          className="min-h-[40px] sm:min-h-0 rounded-lg bg-indigo-600 px-3 py-1.5 font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
                         >
                           {isAddingCycle ? t('addTeacherModal.history.saving') : t('addTeacherModal.history.save')}
                         </button>
@@ -1252,16 +1252,16 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                         <div key={h.id} className="py-1.5 flex items-center justify-between gap-2">
                           <div className="min-w-0">
                             <span
-                              className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-bold mr-1.5 ${
+                              className={`font-bold mr-1.5 ${
                                 h.status === 'active'
-                                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                  : 'bg-slate-500/15 text-slate-600 dark:text-slate-400'
+                                  ? 'text-emerald-700 dark:text-emerald-300'
+                                  : 'text-slate-500 dark:text-slate-400'
                               }`}
                             >
                               {h.status === 'active' ? t('addTeacherModal.history.badgeActive') : t('addTeacherModal.history.badgeInactive')}
                             </span>
                             <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                              {h.startDate} {h.endDate ? `→ ${h.endDate}` : t('addTeacherModal.history.currentSuffix')}
+                              · {h.startDate} {h.endDate ? `→ ${h.endDate}` : t('addTeacherModal.history.currentSuffix')}
                             </span>
                             {h.notes && (
                               <span className="block text-slate-500 dark:text-slate-400 truncate">
@@ -1273,7 +1273,8 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                             type="button"
                             onClick={() => setHistoryEntryToDeleteId(h.id)}
                             title={t('addTeacherModal.history.deleteTooltip')}
-                            className="p-1 text-slate-400 hover:text-rose-600 shrink-0"
+                            aria-label={t('addTeacherModal.history.deleteTooltip')}
+                            className="inline-flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-500/10 shrink-0 transition"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -1293,7 +1294,7 @@ export const AddTeacherModal: React.FC<AddTeacherModalProps> = ({ isOpen, onClos
                   placeholder={t('addTeacherModal.notesPlaceholder')}
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-base sm:text-sm text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
                 />
               </div>
             </div>

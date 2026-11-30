@@ -188,7 +188,7 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({ isOpen, onClos
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 transition"
+            className="inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 transition shrink-0 touch-manipulation"
           >
             <X className="h-5 w-5" />
           </button>
@@ -227,13 +227,14 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({ isOpen, onClos
                     setErrorMessage(null);
                     clearDbError();
                   }}
-                  className={
+                  aria-label={t('app.close')}
+                  className={`inline-flex h-8 w-8 -mr-1 -mt-1 shrink-0 items-center justify-center rounded-lg transition ${
                     isPendingNotice
-                      ? 'text-amber-600 hover:text-amber-800 font-bold'
-                      : 'text-rose-500 hover:text-rose-700 font-bold'
-                  }
+                      ? 'text-amber-600 hover:bg-amber-100/70 hover:text-amber-800'
+                      : 'text-rose-500 hover:bg-rose-100/70 hover:text-rose-700'
+                  }`}
                 >
-                  ✕
+                  <X className="h-4 w-4" />
                 </button>
               </div>
             );
@@ -242,12 +243,12 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({ isOpen, onClos
           {/* Si ya hay usuario conectado */}
           {currentUser && (
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
                   {t('googleAuth.activeSession')}
                 </span>
-                <span className="rounded-full bg-emerald-600/20 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                  {t(`common.roles.${ROLE_I18N_KEY_MAP[normalizeUserRole(currentUser.role)]}` as TranslationKey)}
+                <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                  · {t(`common.roles.${ROLE_I18N_KEY_MAP[normalizeUserRole(currentUser.role)]}` as TranslationKey)}
                 </span>
               </div>
 
@@ -284,7 +285,7 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({ isOpen, onClos
                       <button
                         type="button"
                         onClick={() => setCurrentRole(UserRole.Admin)}
-                        className={`rounded-lg px-2.5 py-1.5 text-left border transition ${
+                        className={`min-h-[42px] sm:min-h-0 rounded-lg px-2.5 py-2 text-left border transition touch-manipulation ${
                           currentRole === UserRole.Admin
                             ? 'bg-emerald-600 text-white font-bold border-emerald-600 shadow-xs'
                             : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -296,7 +297,7 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({ isOpen, onClos
                     <button
                       type="button"
                       onClick={() => setCurrentRole(UserRole.Monitor)}
-                      className={`rounded-lg px-2.5 py-1.5 text-left border transition ${
+                      className={`min-h-[42px] sm:min-h-0 rounded-lg px-2.5 py-2 text-left border transition touch-manipulation ${
                         currentRole === UserRole.Monitor
                           ? 'bg-indigo-600 text-white font-bold border-indigo-600 shadow-xs'
                           : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -307,7 +308,7 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({ isOpen, onClos
                     <button
                       type="button"
                       onClick={() => setCurrentRole(UserRole.Alumno)}
-                      className={`rounded-lg px-2.5 py-1.5 text-left border transition ${
+                      className={`min-h-[42px] sm:min-h-0 rounded-lg px-2.5 py-2 text-left border transition touch-manipulation ${
                         currentRole === UserRole.Alumno
                           ? 'bg-emerald-600 text-white font-bold border-emerald-600 shadow-xs'
                           : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -327,7 +328,7 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({ isOpen, onClos
                     setShowChangePasswordForm(prev => !prev);
                     setErrorMessage(null);
                   }}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-slate-800 transition"
+                  className="w-full min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-slate-800 transition touch-manipulation"
                 >
                   <KeyRound className="h-3.5 w-3.5" />
                   <span>
@@ -338,7 +339,7 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({ isOpen, onClos
                 {showChangePasswordForm && (
                   <form
                     onSubmit={handleChangePasswordSubmit}
-                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2.5"
+                    className="pt-2.5 border-t border-emerald-200/70 dark:border-emerald-900/50 space-y-2.5"
                   >
                     <div>
                       <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
@@ -352,12 +353,12 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({ isOpen, onClos
                           value={newPassword}
                           onChange={e => setNewPassword(e.target.value)}
                           placeholder={t('googleAuth.newPasswordPlaceholder')}
-                          className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-3 pr-9 py-2 text-xs text-slate-900 dark:text-white focus:outline-emerald-500"
+                          className="w-full min-h-[42px] sm:min-h-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-3 pr-11 py-2 text-base sm:text-xs text-slate-900 dark:text-white focus:outline-emerald-500"
                         />
                         <button
                           type="button"
                           onClick={() => setShowNewPassword(v => !v)}
-                          className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
+                          className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center text-slate-400 hover:text-slate-600 rounded-lg touch-manipulation"
                         >
                           {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
@@ -375,14 +376,14 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({ isOpen, onClos
                         value={confirmNewPassword}
                         onChange={e => setConfirmNewPassword(e.target.value)}
                         placeholder={t('googleAuth.confirmPasswordPlaceholder')}
-                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-emerald-500"
+                        className="w-full min-h-[42px] sm:min-h-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-base sm:text-xs text-slate-900 dark:text-white focus:outline-emerald-500"
                       />
                     </div>
 
                     <button
                       type="submit"
                       disabled={isChangingPassword}
-                      className="w-full rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition disabled:opacity-60"
+                      className="w-full min-h-[44px] sm:min-h-0 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition disabled:opacity-60 touch-manipulation"
                     >
                       {isChangingPassword ? t('googleAuth.updatingPassword') : t('googleAuth.saveNewPassword')}
                     </button>
@@ -396,7 +397,7 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({ isOpen, onClos
                   await logout();
                   onClose();
                 }}
-                className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 py-2 font-bold hover:bg-rose-100 transition"
+                className="w-full min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 py-2 font-bold hover:bg-rose-100 transition touch-manipulation"
               >
                 <LogOut className="h-4 w-4" />
                 <span>{t('googleAuth.logout')}</span>

@@ -343,34 +343,39 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
     switch (role) {
       case UserRole.Monitor:
         return (
-          <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/10 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">
+            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
             <GraduationCap className="h-3 w-3" />
             {UserRole.Monitor}
           </span>
         );
       case UserRole.Hibrido:
         return (
-          <span className="inline-flex items-center gap-1 rounded-md bg-purple-500/10 px-2 py-0.5 text-[10px] font-bold text-purple-700 dark:text-purple-300 whitespace-nowrap">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-700 dark:text-purple-300 whitespace-nowrap">
+            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
             <GraduationCap className="h-3 w-3" />
             {UserRole.Hibrido}
           </span>
         );
       case UserRole.Admin:
         return (
-          <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 whitespace-nowrap">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300 whitespace-nowrap">
+            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
             <ShieldCheck className="h-3 w-3" />
             {UserRole.Admin}
           </span>
         );
       case UserRole.Socio:
         return (
-          <span className="inline-flex items-center rounded-md bg-teal-500/10 px-2 py-0.5 text-[10px] font-bold text-teal-700 dark:text-teal-300 whitespace-nowrap">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-700 dark:text-teal-300 whitespace-nowrap">
+            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
             {UserRole.Socio}
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
+            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
             {UserRole.Alumno}
           </span>
         );
@@ -446,7 +451,7 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
                   setMode('existing');
                   setErrorMsg(null);
                 }}
-                className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition whitespace-nowrap ${
+                className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 min-h-[42px] sm:min-h-[38px] text-xs font-bold transition whitespace-nowrap ${
                   mode === 'existing'
                     ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -461,7 +466,7 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
                   setMode('quick_create');
                   setErrorMsg(null);
                 }}
-                className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition whitespace-nowrap ${
+                className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 min-h-[42px] sm:min-h-[38px] text-xs font-bold transition whitespace-nowrap ${
                   mode === 'quick_create'
                     ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -488,13 +493,13 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
 
                 {/* Buscador en vivo */}
                 <div className="relative">
-                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
                   <input
                     type="text"
                     placeholder={t('enrollStudentModal.searchPlaceholder')}
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-emerald-500"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-3 py-2.5 text-base sm:text-sm text-slate-900 dark:text-white focus:outline-emerald-500"
                   />
                 </div>
 
@@ -511,7 +516,7 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
                           setQuickName(searchQuery.trim());
                           setMode('quick_create');
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600/10 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600/20 transition"
+                        className="inline-flex min-h-[42px] sm:min-h-0 items-center gap-1.5 rounded-lg bg-emerald-600/10 px-3 py-2 sm:py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600/20 transition"
                       >
                         <UserPlus className="h-3.5 w-3.5" />
                         <span>
@@ -537,7 +542,7 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
                           type="button"
                           disabled={entry.alreadyEnrolled}
                           onClick={() => setSelectedCandidateKey(entry.key)}
-                          className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2.5 transition ${
+                          className={`w-full min-h-[52px] text-left px-3.5 py-2.5 flex items-center justify-between gap-2.5 transition ${
                             entry.alreadyEnrolled
                               ? 'opacity-55 cursor-not-allowed bg-slate-100/60 dark:bg-slate-800/40'
                               : isSelected
@@ -553,18 +558,19 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
                               {entry.kind === 'profile'
                                 ? renderRoleBadge(entry.profile.role)
                                 : (
-                                  <span className="rounded-md bg-slate-200/80 dark:bg-slate-700 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                                    {t('enrollStudentModal.studentCardBadge')}
+                                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                                    · {t('enrollStudentModal.studentCardBadge')}
                                   </span>
                                 )}
                               {entry.isPendingValidation && (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300 whitespace-nowrap">
+                                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                                   <Clock className="h-3 w-3" />
                                   {t('enrollStudentModal.pendingValidationBadge')}
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 tabular-nums">
                               {displayContact}
                             </p>
                           </div>
@@ -607,7 +613,7 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
                     placeholder={t('enrollStudentModal.quickNamePlaceholder')}
                     value={quickName}
                     onChange={e => setQuickName(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-emerald-500"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-base sm:text-sm text-slate-900 dark:text-white focus:outline-emerald-500"
                   />
                 </div>
 
@@ -621,7 +627,7 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
                       placeholder={t('enrollStudentModal.quickPhonePlaceholder')}
                       value={quickPhone}
                       onChange={e => setQuickPhone(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-emerald-500"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-base sm:text-sm tabular-nums text-slate-900 dark:text-white focus:outline-emerald-500"
                     />
                   </div>
                   <div>
@@ -633,7 +639,7 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
                       placeholder={t('enrollStudentModal.quickEmailPlaceholder')}
                       value={quickEmail}
                       onChange={e => setQuickEmail(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-emerald-500"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-base sm:text-sm text-slate-900 dark:text-white focus:outline-emerald-500"
                     />
                   </div>
                 </div>
@@ -647,7 +653,7 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
                     placeholder={t('enrollStudentModal.quickNotesPlaceholder')}
                     value={quickNotes}
                     onChange={e => setQuickNotes(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-emerald-500"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-base sm:text-sm text-slate-900 dark:text-white focus:outline-emerald-500"
                   />
                 </div>
               </div>
@@ -666,9 +672,9 @@ export const EnrollStudentModal: React.FC<EnrollStudentModalProps> = ({
                   placeholder={String(resolveActivityDefaultFee(selectedActivity, undefined, 45))}
                   value={customPrice}
                   onChange={e => setCustomPrice(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-3 pr-8 py-2 text-sm font-bold tabular-nums text-slate-900 dark:text-white focus:outline-emerald-500 text-right"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-3 pr-8 py-2.5 text-base sm:text-sm font-bold tabular-nums text-slate-900 dark:text-white focus:outline-emerald-500 text-right"
                 />
-                <span className="absolute right-2.5 top-2 text-xs font-bold text-slate-400 pointer-events-none">
+                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">
                   €
                 </span>
               </div>

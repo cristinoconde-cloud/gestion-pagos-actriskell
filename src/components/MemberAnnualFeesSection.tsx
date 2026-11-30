@@ -546,15 +546,15 @@ export const MemberAnnualFeesSection: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="h-8 w-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+              <div className="h-8 w-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
                 <Award className="h-4 w-4" />
               </div>
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
                 {t('paymentsView.annualFees.title', { year: selectedYear })}
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/15 border border-indigo-500/25 px-2.5 py-0.5 text-[10px] font-extrabold text-indigo-700 dark:text-indigo-300">
-                <ShieldCheck className="h-3 w-3" />
-                {t('paymentsView.annualFees.adminExclusiveBadge')}
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>{t('paymentsView.annualFees.adminExclusiveBadge')}</span>
               </span>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-300">
@@ -568,7 +568,7 @@ export const MemberAnnualFeesSection: React.FC = () => {
               value={selectedYear}
               onChange={e => setSelectedYear(Number(e.target.value))}
               aria-label={t('paymentsView.annualFees.yearLabel')}
-              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-extrabold text-slate-800 dark:text-white min-h-[40px]"
+              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-extrabold text-slate-800 dark:text-white min-h-[42px] sm:min-h-[40px]"
             >
               {availableYears.map(year => (
                 <option key={year} value={year}>
@@ -586,18 +586,18 @@ export const MemberAnnualFeesSection: React.FC = () => {
                   step="0.5"
                   value={defaultAmountDraft}
                   onChange={e => setDefaultAmountDraft(e.target.value)}
-                  className="w-20 rounded-xl border border-indigo-400 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white min-h-[40px] tabular-nums"
+                  className="w-20 rounded-xl border border-indigo-400 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white min-h-[42px] sm:min-h-[40px] tabular-nums"
                 />
                 <button
                   type="submit"
-                  className="rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700 min-h-[40px]"
+                  className="rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700 min-h-[42px] sm:min-h-[40px]"
                 >
                   {t('paymentsView.annualFees.saveFeeConfig')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsEditingDefaultAmount(false)}
-                  className="rounded-xl border border-slate-300 dark:border-slate-700 px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 min-h-[40px]"
+                  className="rounded-xl border border-slate-300 dark:border-slate-700 px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 min-h-[42px] min-w-[42px] sm:min-h-[40px] sm:min-w-0 inline-flex items-center justify-center"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -609,7 +609,7 @@ export const MemberAnnualFeesSection: React.FC = () => {
                   setDefaultAmountDraft(String(annualFeeConfig.defaultAmount));
                   setIsEditingDefaultAmount(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition min-h-[40px]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition min-h-[42px] sm:min-h-[40px]"
               >
                 <span>
                   {t('paymentsView.annualFees.defaultFeeBadge', {
@@ -625,9 +625,9 @@ export const MemberAnnualFeesSection: React.FC = () => {
               type="button"
               disabled={isGenerating || summary.unregisteredCount === 0 || memberAnnualFeesTableMissing}
               onClick={() => void handleGeneratePending()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-45 px-3.5 py-2 text-xs font-bold text-white transition shadow-xs min-h-[40px] active:scale-95"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-45 px-3.5 py-2 text-xs font-bold text-white transition shadow-xs min-h-[42px] sm:min-h-[40px] active:scale-95"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
               <span>
                 {isGenerating
                   ? t('paymentsView.annualFees.generatingButton')
@@ -640,16 +640,16 @@ export const MemberAnnualFeesSection: React.FC = () => {
         </div>
 
         {/* Selector de ámbito (Todos los Socios vs Solo rol Socio) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
               {t('paymentsView.annualFees.scopeLabel')}
             </span>
-            <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-0.5">
+            <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-0.5">
               <button
                 type="button"
                 onClick={() => setStrictSocioRoleOnly(false)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                className={`min-h-[38px] sm:min-h-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
                   !strictSocioRoleOnly
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -660,7 +660,7 @@ export const MemberAnnualFeesSection: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setStrictSocioRoleOnly(true)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                className={`min-h-[38px] sm:min-h-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
                   strictSocioRoleOnly
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -672,8 +672,9 @@ export const MemberAnnualFeesSection: React.FC = () => {
           </div>
 
           {!annualFeeConfig.enabled && (
-            <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1">
-              {t('paymentsView.annualFees.configInactiveNotice')}
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+              <span>{t('paymentsView.annualFees.configInactiveNotice')}</span>
             </span>
           )}
         </div>
@@ -784,22 +785,22 @@ export const MemberAnnualFeesSection: React.FC = () => {
       </div>
 
       {/* Barra de Búsqueda y Filtros */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-xs">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             placeholder={t('paymentsView.annualFees.searchPlaceholder')}
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 pl-9 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[38px]"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 pl-9 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[42px] sm:min-h-[38px]"
           />
         </div>
 
         <select
           value={statusFilter}
           onChange={e => setStatusFilter(e.target.value)}
-          className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 min-h-[38px]"
+          className="w-full sm:w-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 min-h-[42px] sm:min-h-[38px]"
         >
           <option value="all">{t('paymentsView.allStatuses')}</option>
           <option value="paid">{t('paymentsView.statusPaidOnly')}</option>
@@ -825,22 +826,25 @@ export const MemberAnnualFeesSection: React.FC = () => {
               return (
               <div key={item.profile.id} className="p-4 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 space-y-1">
+                  <div className="min-w-0 space-y-0.5">
                     <div>
                       <StudentNameButton
                         name={item.profile.name}
                         phone={contact.phone}
                         email={contact.email}
-                        className="text-sm font-extrabold text-slate-900 dark:text-white truncate"
+                        className="text-sm font-extrabold text-slate-900 dark:text-white truncate text-left"
                       />
                     </div>
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                    <div className="flex items-center gap-x-1.5 gap-y-0.5 flex-wrap text-[11px]">
                       {item.profile.memberNumber && (
-                        <span className="rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 font-mono">
-                          #{item.profile.memberNumber}
-                        </span>
+                        <>
+                          <span className="font-bold text-indigo-700 dark:text-indigo-300 font-mono">
+                            #{item.profile.memberNumber}
+                          </span>
+                          <span className="text-slate-300 dark:text-slate-600">·</span>
+                        </>
                       )}
-                      <span className="inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                      <span className="font-semibold text-slate-500 dark:text-slate-400">
                         {getRoleLabel(item.profile.role)}
                       </span>
                     </div>
@@ -878,7 +882,7 @@ export const MemberAnnualFeesSection: React.FC = () => {
                         type="button"
                         disabled={memberAnnualFeesTableMissing || Boolean(busyProfileIds[item.profile.id])}
                         onClick={() => void handleQuickCollect(item)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 px-3 py-2 text-xs font-bold text-white transition min-h-[38px]"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 px-3 py-2 text-xs font-bold text-white transition min-h-[42px]"
                       >
                         {busyProfileIds[item.profile.id] && <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />}
                         <span>{t('paymentsView.collectNowButton')}</span>
@@ -888,7 +892,7 @@ export const MemberAnnualFeesSection: React.FC = () => {
                     type="button"
                     disabled={memberAnnualFeesTableMissing}
                     onClick={() => openEditModal(item)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 min-h-[38px]"
+                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 min-h-[42px]"
                   >
                     {item.fee ? <Edit2 className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
                     <span>
@@ -901,10 +905,10 @@ export const MemberAnnualFeesSection: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setFeeToDelete(item.fee)}
-                      className="rounded-xl border border-rose-200 dark:border-rose-900/50 p-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 min-h-[38px]"
+                      className="rounded-xl border border-rose-200 dark:border-rose-900/50 p-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 min-h-[42px] min-w-[42px] inline-flex items-center justify-center"
                       title={t('paymentsView.deleteTooltip')}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   )}
                 </div>
@@ -1058,7 +1062,7 @@ export const MemberAnnualFeesSection: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setEditingItem(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1189,14 +1193,14 @@ export const MemberAnnualFeesSection: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setEditingItem(null)}
-                  className="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="min-h-[44px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   {t('recordPaymentModal.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingForm}
-                  className="rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 px-4 py-2 text-xs font-bold text-white transition"
+                  className="min-h-[44px] md:min-h-0 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 px-4 py-2 text-xs font-bold text-white transition"
                 >
                   {isSavingForm
                     ? t('paymentsView.annualFees.modal.savingButton')
@@ -1233,7 +1237,7 @@ export const MemberAnnualFeesSection: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setFeeToDelete(null)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="min-h-[44px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 {t('paymentsView.deleteModal.cancel')}
               </button>
@@ -1243,7 +1247,7 @@ export const MemberAnnualFeesSection: React.FC = () => {
                   await deleteMemberAnnualFee(feeToDelete.id);
                   setFeeToDelete(null);
                 }}
-                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 transition"
+                className="min-h-[44px] md:min-h-0 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 transition"
               >
                 {t('paymentsView.deleteModal.confirmButton')}
               </button>

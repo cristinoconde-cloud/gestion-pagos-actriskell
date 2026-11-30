@@ -186,7 +186,7 @@ const ClassParticipantsBody: React.FC<ClassParticipantsBodyProps> = ({
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-slate-800 transition whitespace-nowrap cursor-pointer"
+          className="inline-flex min-h-[42px] sm:min-h-0 items-center gap-1.5 rounded-lg border border-amber-500/40 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-slate-800 transition whitespace-nowrap cursor-pointer"
         >
           <RefreshCw className="h-3.5 w-3.5 shrink-0" />
           <span>{t('classParticipants.retryButton')}</span>
@@ -253,8 +253,8 @@ const ClassParticipantsBody: React.FC<ClassParticipantsBodyProps> = ({
                     {person.studentName}
                   </span>
                   {person.isSelf && (
-                    <span className="rounded px-1.5 py-0.5 text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 shrink-0">
-                      {t('classParticipants.youTag')}
+                    <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
+                      · {t('classParticipants.youTag')}
                     </span>
                   )}
                 </div>
@@ -294,8 +294,8 @@ const ClassParticipantsBody: React.FC<ClassParticipantsBodyProps> = ({
                     {person.studentName}
                   </span>
                   {person.isSelf && (
-                    <span className="rounded px-1.5 py-0.5 text-[10px] font-bold bg-rose-500/12 text-rose-700 dark:text-rose-300 shrink-0">
-                      {t('classParticipants.youTag')}
+                    <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300 shrink-0">
+                      · {t('classParticipants.youTag')}
                     </span>
                   )}
                 </div>
@@ -612,7 +612,7 @@ export const ClassParticipantsTrigger: React.FC<ClassParticipantsTriggerProps> =
         type="button"
         onClick={() => setIsOpen(true)}
         aria-label={t('classParticipants.buttonAria', { name: activity.name })}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 min-h-[38px] text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-500/50 hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/20 transition shadow-xs whitespace-nowrap shrink-0 tabular-nums active:scale-[0.99] cursor-pointer ${className}`}
+        className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 min-h-[40px] sm:min-h-[38px] text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-500/50 hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/20 transition shadow-xs whitespace-nowrap shrink-0 tabular-nums active:scale-[0.99] cursor-pointer ${className}`}
       >
         <Users className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
         <span>
@@ -625,18 +625,18 @@ export const ClassParticipantsTrigger: React.FC<ClassParticipantsTriggerProps> =
       {isOpen &&
         createPortal(
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 p-0 sm:p-4 backdrop-blur-xs"
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
             onClick={() => setIsOpen(false)}
           >
             <div
-              className="w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden"
+              className="w-full max-w-md max-h-[88dvh] sm:max-h-[85vh] flex flex-col rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden"
               onClick={e => e.stopPropagation()}
             >
               {/* Cabecera */}
-              <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-start justify-between gap-3 px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 shrink-0">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <Users className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -657,14 +657,14 @@ export const ClassParticipantsTrigger: React.FC<ClassParticipantsTriggerProps> =
                   type="button"
                   onClick={() => setIsOpen(false)}
                   aria-label={t('classParticipants.closeButton')}
-                  className="rounded-lg p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0 cursor-pointer"
+                  className="inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0 touch-manipulation active:scale-95 cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               {/* Cuerpo */}
-              <div className="p-5 overflow-y-auto flex-1">
+              <div className="p-5 overflow-y-auto overscroll-contain flex-1">
                 <ClassParticipantsBody
                   participants={participants}
                   isLoading={isLoading}
@@ -675,12 +675,12 @@ export const ClassParticipantsTrigger: React.FC<ClassParticipantsTriggerProps> =
               </div>
 
               {/* Pie */}
-              <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/80">
+              <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/80 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <button
                   type="button"
                   onClick={() => void fetchParticipants()}
                   disabled={isLoading}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition disabled:opacity-50 whitespace-nowrap cursor-pointer"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${isLoading ? 'animate-spin' : ''}`} />
                   <span>{t('classParticipants.retryButton')}</span>
@@ -688,7 +688,7 @@ export const ClassParticipantsTrigger: React.FC<ClassParticipantsTriggerProps> =
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  className="inline-flex items-center justify-center rounded-xl bg-slate-900 dark:bg-emerald-600 px-4 py-1.5 min-h-[36px] text-xs font-bold text-white hover:bg-slate-800 dark:hover:bg-emerald-700 transition whitespace-nowrap cursor-pointer"
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center rounded-xl bg-slate-900 dark:bg-emerald-600 px-4 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] text-xs font-bold text-white hover:bg-slate-800 dark:hover:bg-emerald-700 transition whitespace-nowrap cursor-pointer"
                 >
                   {t('classParticipants.closeButton')}
                 </button>

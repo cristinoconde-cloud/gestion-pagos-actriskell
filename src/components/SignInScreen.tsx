@@ -13,7 +13,8 @@ import {
   KeyRound,
   CheckCircle2,
   Clock,
-  ChevronDown
+  ChevronDown,
+  X
 } from 'lucide-react';
 
 interface SignInScreenProps {
@@ -173,7 +174,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({ onSuccess, onNavigat
             <img
               src="/logo.png"
               alt={t('signIn.logoAlt')}
-              className="h-full w-full object-contain animate-[spin_12s_linear_infinite]"
+              className="h-full w-full object-contain animate-[spin_12s_linear_infinite] motion-reduce:animate-none"
             />
           </div>
           <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -213,13 +214,14 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({ onSuccess, onNavigat
                 setErrorMessage(null);
                 clearDbError();
               }}
-              className={
+              aria-label={t('app.close')}
+              className={`inline-flex h-8 w-8 -mr-1 -mt-1 shrink-0 items-center justify-center rounded-lg transition ${
                 isPendingNotice
-                  ? 'text-amber-600 hover:text-amber-800 font-bold'
-                  : 'text-rose-500 hover:text-rose-700 font-bold'
-              }
+                  ? 'text-amber-600 hover:bg-amber-100/70 hover:text-amber-800'
+                  : 'text-rose-500 hover:bg-rose-100/70 hover:text-rose-700'
+              }`}
             >
-              ✕
+              <X className="h-4 w-4" />
             </button>
           </div>
         )}
@@ -325,7 +327,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({ onSuccess, onNavigat
                       setIsResetMode(false);
                       setErrorMessage(null);
                     }}
-                    className="text-xs font-semibold text-slate-500 hover:underline"
+                    className="inline-flex min-h-[36px] items-center px-2 text-xs font-semibold text-slate-500 hover:underline"
                   >
                     {t('signIn.back')}
                   </button>
@@ -340,7 +342,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({ onSuccess, onNavigat
                     {t('signIn.usernameOrEmailLabel')}
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
                     <input
                       type="email"
                       required
@@ -348,7 +350,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({ onSuccess, onNavigat
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder={t('signIn.emailPlaceholder')}
-                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-emerald-500 min-h-[40px]"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-base sm:text-sm text-slate-900 dark:text-white focus:outline-emerald-500 min-h-[44px]"
                     />
                   </div>
                 </div>
@@ -368,7 +370,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({ onSuccess, onNavigat
                     {t('signIn.usernameOrEmailLabel')}
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
                     <input
                       type="email"
                       required
@@ -376,7 +378,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({ onSuccess, onNavigat
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder={t('signIn.emailPlaceholder')}
-                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-emerald-500 min-h-[40px]"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-base sm:text-sm text-slate-900 dark:text-white focus:outline-emerald-500 min-h-[44px]"
                     />
                   </div>
                 </div>
@@ -386,7 +388,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({ onSuccess, onNavigat
                     {t('signIn.passwordLabel')}
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
@@ -394,17 +396,17 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({ onSuccess, onNavigat
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={t('signIn.passwordPlaceholder')}
-                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-10 py-2 text-xs text-slate-900 dark:text-white focus:outline-emerald-500 min-h-[40px]"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-11 py-2 text-base sm:text-sm text-slate-900 dark:text-white focus:outline-emerald-500 min-h-[44px]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center text-slate-400 hover:text-slate-600 rounded-lg touch-manipulation"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
-                  <div className="flex mt-1.5">
+                  <div className="flex mt-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -412,7 +414,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({ onSuccess, onNavigat
                         setErrorMessage(null);
                         setResetMessage(null);
                       }}
-                      className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline ml-auto"
+                      className="inline-flex min-h-[36px] items-center text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline ml-auto"
                     >
                       {t('signIn.forgotPassword')}
                     </button>
@@ -434,7 +436,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({ onSuccess, onNavigat
         {/* Opción de habilitar desbloqueo biométrico fuera del desplegable */}
         {isBiometricsSupported && (
           <div className="mt-4 flex justify-center">
-            <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-slate-600 dark:text-slate-400">
+            <label className="inline-flex min-h-[44px] items-center gap-2 cursor-pointer select-none px-2 text-xs text-slate-600 dark:text-slate-400">
               <input
                 type="checkbox"
                 checked={rememberBiometrics}
