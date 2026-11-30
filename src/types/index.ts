@@ -227,6 +227,8 @@ export interface ClassSession {
   attendeesCount: number;
   durationMinutes: number;
   topic?: string;
+  roomOverride?: string;
+  sessionNotice?: string;
   isClosed?: boolean;
   closedAt?: string;
   closedBy?: ClassClosedBy;
@@ -275,7 +277,10 @@ export interface CalendarEventItem {
   billingMode?: 'monthly' | 'per_class';
   price?: number;
   description?: string;
-  activityId?: string; 
+  activityId?: string;
+  hasTeacherChange?: boolean;
+  hasRoomChange?: boolean;
+  sessionNotice?: string;
 }
 
 export type FeedbackReportType =

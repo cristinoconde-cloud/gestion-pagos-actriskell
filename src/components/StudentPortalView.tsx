@@ -32,7 +32,8 @@ import {
   Send,
   Trash2,
   CreditCard,
-  ArrowRight
+  ArrowRight,
+  Info
 } from 'lucide-react';
 import {
   Activity,
@@ -49,6 +50,7 @@ import { ClassParticipantsTrigger } from './ClassParticipantsTrigger';
 import { formatSocioNumberPadded } from '../lib/memberNumber';
 import {
   canStudentCancelAbsence,
+  findSessionForActivityDate,
   formatIsoDateLocal,
   getActivitySessionDates,
   isClassSessionClosed,
@@ -114,6 +116,17 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
     requestAnimationFrame(() => {
       cuotasSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
+  };
+
+  const handleOpenPaymentFromActivity = (activityId: string) => {
+    const unpaid =
+      myPeriodPayments.find(p => p.activityId === activityId && isUnpaidPaymentStatus(p.status)) ||
+      myAllPayments.find(p => p.activityId === activityId && isUnpaidPaymentStatus(p.status));
+    if (unpaid) {
+      openPaymentMessageModal(unpaid);
+    } else {
+      handleJumpToCuotas();
+    }
   };
 
   // Mensajes al profesor sobre cuotas
@@ -282,16 +295,20 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
     return formatIsoDateLocal(parsed);
   }, [todayStr]);
 
-  const nextUpcomingClass = useMemo(() => {
-    if (!currentStudent || enrolledActivities.length === 0) return null;
+  const nextSessionExceptionsByActivityId = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        option: SessionDateOption;
+        sortTime: string;
+        substituteTeacherName?: string;
+        roomOverride?: string;
+        sessionNotice?: string;
+        activeAbsence?: StudentAbsence;
+      }
+    >();
+    if (!currentStudent || enrolledActivities.length === 0) return map;
     const now = new Date();
-    const candidates: Array<{
-      activity: Activity;
-      option: SessionDateOption;
-      sortTime: string;
-      teacherName: string;
-      activeAbsence?: StudentAbsence;
-    }> = [];
 
     for (const act of enrolledActivities) {
       const actSessions = sessions.filter(s => s.activityId === act.id);
@@ -317,7 +334,23 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
       );
       if (!nextOpt) continue;
 
-      const matchedTeacher = teachers.find(tc => tc.id === act.teacherId);
+      const matchedSession = findSessionForActivityDate(actSessions, act.id, nextOpt.dateStr);
+      const hasTeacherChange = Boolean(
+        matchedSession?.teacherId &&
+          act.teacherId &&
+          matchedSession.teacherId !== act.teacherId
+      );
+      const substituteTeacherName = hasTeacherChange
+        ? teachers.find(tc => tc.id === matchedSession?.teacherId)?.name || t('studentPortal.noTeacher')
+        : undefined;
+      const trimmedRoomOverride = matchedSession?.roomOverride?.trim() || '';
+      const roomOverride =
+        trimmedRoomOverride &&
+        trimmedRoomOverride.toLowerCase() !== (act.room || '').trim().toLowerCase()
+          ? trimmedRoomOverride
+          : undefined;
+      const sessionNotice = matchedSession?.sessionNotice?.trim() || undefined;
+
       const activeAbsence = studentAbsences.find(
         abs =>
           abs.studentId === currentStudent.id &&
@@ -327,22 +360,18 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
           abs.status !== 'rejected'
       );
       const range = parseScheduleTimeRange(nextOpt.timeLine || '');
-      candidates.push({
-        activity: act,
+
+      map.set(act.id, {
         option: nextOpt,
         sortTime: range?.startTime || '23:59',
-        teacherName: matchedTeacher?.name || t('studentPortal.noTeacher'),
+        substituteTeacherName,
+        roomOverride,
+        sessionNotice,
         activeAbsence
       });
     }
 
-    candidates.sort((a, b) => {
-      const byDate = a.option.dateStr.localeCompare(b.option.dateStr);
-      if (byDate !== 0) return byDate;
-      return a.sortTime.localeCompare(b.sortTime);
-    });
-
-    return candidates[0] || null;
+    return map;
   }, [
     currentStudent?.id,
     enrolledActivities,
@@ -353,6 +382,41 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
     studentAbsences,
     language
   ]);
+
+  const nextUpcomingClass = useMemo(() => {
+    if (!currentStudent || enrolledActivities.length === 0) return null;
+    const candidates: Array<{
+      activity: Activity;
+      option: SessionDateOption;
+      sortTime: string;
+      substituteTeacherName?: string;
+      roomOverride?: string;
+      sessionNotice?: string;
+      activeAbsence?: StudentAbsence;
+    }> = [];
+
+    for (const act of enrolledActivities) {
+      const info = nextSessionExceptionsByActivityId.get(act.id);
+      if (!info) continue;
+      candidates.push({
+        activity: act,
+        option: info.option,
+        sortTime: info.sortTime,
+        substituteTeacherName: info.substituteTeacherName,
+        roomOverride: info.roomOverride,
+        sessionNotice: info.sessionNotice,
+        activeAbsence: info.activeAbsence
+      });
+    }
+
+    candidates.sort((a, b) => {
+      const byDate = a.option.dateStr.localeCompare(b.option.dateStr);
+      if (byDate !== 0) return byDate;
+      return a.sortTime.localeCompare(b.sortTime);
+    });
+
+    return candidates[0] || null;
+  }, [currentStudent?.id, enrolledActivities, nextSessionExceptionsByActivityId]);
 
   // Cursos/Talleres disponibles para filtrar en el Historial de Asistencias y Ausencias
   const historyFilterActivities = useMemo(() => {
@@ -976,7 +1040,14 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
           (evaluatedPaymentMessagesCount > 0 && !isCuotasOpen)) && (
         <div className="space-y-2.5">
           {nextUpcomingClass && (() => {
-            const { activity: nextAct, option: nextOpt, teacherName, activeAbsence } = nextUpcomingClass;
+            const {
+              activity: nextAct,
+              option: nextOpt,
+              substituteTeacherName,
+              roomOverride,
+              sessionNotice,
+              activeAbsence
+            } = nextUpcomingClass;
             const isToday = nextOpt.dateStr === todayStr;
             const isTomorrow = Boolean(tomorrowStr && nextOpt.dateStr === tomorrowStr);
             const dateBadgeLabel = isToday
@@ -989,6 +1060,9 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
             const nextActUnpaidPayment =
               myPeriodPayments.find(p => p.activityId === nextAct.id && isUnpaidPaymentStatus(p.status)) ||
               myAllPayments.find(p => p.activityId === nextAct.id && isUnpaidPaymentStatus(p.status));
+            const hasSessionExceptions = Boolean(
+              substituteTeacherName || roomOverride || sessionNotice
+            );
 
             return (
               <div className="rounded-2xl border border-emerald-500/30 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1027,15 +1101,40 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-x-3 gap-y-1 flex-wrap text-xs text-slate-500 dark:text-slate-400">
-                    {nextAct.room && (
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                        <span>{nextAct.room}</span>
-                      </span>
-                    )}
-                    <span>{t('studentPortal.nextClass.teacherPrefix', { teacher: teacherName })}</span>
-                  </div>
+                  {hasSessionExceptions && (
+                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                      {substituteTeacherName && (
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                          <AlertTriangle className="h-3 w-3 shrink-0" />
+                          <span>
+                            {t('studentPortal.nextClass.teacherChangeBadge', {
+                              teacher: substituteTeacherName
+                            })}
+                          </span>
+                        </span>
+                      )}
+                      {roomOverride && (
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                          <MapPin className="h-3 w-3 shrink-0" />
+                          <span>
+                            {t('studentPortal.nextClass.roomChangeBadge', {
+                              room: roomOverride
+                            })}
+                          </span>
+                        </span>
+                      )}
+                      {sessionNotice && (
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[11px] font-semibold text-indigo-800 dark:text-indigo-200">
+                          <Info className="h-3 w-3 shrink-0" />
+                          <span>
+                            {t('studentPortal.nextClass.sessionNoticeBadge', {
+                              notice: sessionNotice
+                            })}
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1159,7 +1258,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
         </div>
       )}
 
-      {/* SECCIÓN 1: Acordeón "Tus Actividades" (replegado por defecto) */}
+      {/* SECCIÓN 1: Acordeón "Tus Actividades" */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
         <button
           type="button"
@@ -1170,13 +1269,13 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
               ? t('studentPortal.activitiesAccordionCollapseAria')
               : t('studentPortal.activitiesAccordionExpandAria')
           }
-          className="w-full p-3.5 sm:p-5 text-left flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition"
+          className="w-full p-3 sm:p-4 text-left flex items-center justify-between gap-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition"
         >
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="h-9 w-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <Sparkles className="h-4 w-4" />
             </div>
-            <div className="min-w-0 flex-1 space-y-1">
+            <div className="min-w-0 flex-1 space-y-0.5">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
                 <span>{t('studentPortal.yourActivitiesTitle')}</span>
                 <span className="hidden sm:inline font-semibold text-slate-500 dark:text-slate-400">
@@ -1215,7 +1314,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+              <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 truncate">
                 {t('studentPortal.yourActivitiesSubtitle')}
               </p>
             </div>
@@ -1230,9 +1329,9 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
         </button>
 
         {actionFeedback && (
-          <div className="px-3.5 sm:px-5 pb-3.5">
+          <div className="px-3 sm:px-4 pb-3">
             <div
-              className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2 ${
+              className={`rounded-xl border px-3 py-2 text-xs font-semibold flex items-center gap-2 ${
                 actionFeedback.type === 'success'
                   ? 'border-emerald-500/30 bg-emerald-50/80 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200'
                   : 'border-rose-500/30 bg-rose-50/80 dark:bg-rose-950/30 text-rose-800 dark:text-rose-200'
@@ -1249,107 +1348,168 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
         )}
 
         {isActivitiesOpen && (
-          <div className="p-3.5 sm:p-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-4">
+          <div className="p-2.5 sm:p-4 pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2.5 sm:space-y-3">
             {enrolledActivities.length === 0 && pendingRequestedActivities.length === 0 ? (
-              <div className="py-6 sm:py-8 text-center text-xs text-slate-400">
+              <div className="py-6 text-center text-xs text-slate-400">
                 {t('studentPortal.noEnrolledActivities')}
               </div>
             ) : (
-              <div className="space-y-4">
+              <>
             {enrolledActivities.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-3.5">
                 {enrolledActivities.map(act => {
                   const paymentBadge = getActivityPaymentBadge(act.id);
                   const enrollment = currentStudent?.activities.find(e => e.activityId === act.id);
                   const isDropPending = enrollment?.status === 'pending_unenroll';
+                  const isUnpaidBadge =
+                    paymentBadge.icon === 'alert' ||
+                    paymentBadge.icon === 'partial' ||
+                    paymentBadge.icon === 'clock';
+                  const nextSessionInfo = nextSessionExceptionsByActivityId.get(act.id);
+
+                  const badgeIcon =
+                    paymentBadge.icon === 'paid' ? (
+                      <CheckCircle2 className="h-3 w-3 shrink-0" />
+                    ) : paymentBadge.icon === 'partial' ? (
+                      <Clock className="h-3 w-3 shrink-0" />
+                    ) : paymentBadge.icon === 'alert' ? (
+                      <AlertCircle className="h-3 w-3 shrink-0" />
+                    ) : paymentBadge.icon === 'clock' ? (
+                      <Clock className="h-3 w-3 shrink-0" />
+                    ) : null;
 
                   return (
                     <div
                       key={act.id}
-                      className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs hover:border-emerald-500/40 transition flex flex-col justify-between"
+                      className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-xs hover:border-emerald-500/40 transition flex flex-col justify-between gap-2.5"
                     >
                       <div className="min-w-0">
-                        {/* Nombre interactivo del taller + categoría arriba a la derecha + badges flotantes debajo */}
-                        <div className="flex items-start justify-between gap-2">
+                        {/* Cabecera compacta: Título interactivo + badge único de estado de cuota */}
+                        <div className="flex items-center justify-between gap-2">
                           <h4 className="min-w-0 flex-1">
                             <button
                               type="button"
                               onClick={() => setSelectedActivityForModal(act)}
                               title={t('studentPortal.activityDataAria', { name: act.name })}
                               aria-label={t('studentPortal.activityDataAria', { name: act.name })}
-                              className="inline-flex items-start min-w-0 max-w-full text-left text-base font-bold text-slate-900 dark:text-white leading-tight break-words hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline decoration-indigo-400/60 underline-offset-2 transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 rounded-sm"
+                              className="inline-flex items-start min-w-0 max-w-full text-left text-sm sm:text-[15px] font-bold text-slate-900 dark:text-white leading-tight break-words hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline decoration-indigo-400/60 underline-offset-2 transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 rounded-sm"
                             >
                               {act.name}
                             </button>
                           </h4>
 
-                          <div className="flex flex-col items-end gap-1 shrink-0">
-                            <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                              {act.category}
-                            </span>
-
+                          {isUnpaidBadge ? (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenPaymentFromActivity(act.id)}
+                              aria-label={t('studentPortal.payFeeActionAria', { activity: act.name })}
+                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0 whitespace-nowrap min-h-[28px] hover:brightness-95 active:scale-95 transition cursor-pointer ${paymentBadge.className}`}
+                            >
+                              {badgeIcon}
+                              <span>{paymentBadge.label}</span>
+                            </button>
+                          ) : (
                             <span
                               className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0 whitespace-nowrap ${paymentBadge.className}`}
                             >
-                              {paymentBadge.icon === 'paid' && <CheckCircle2 className="h-3 w-3 shrink-0" />}
-                              {paymentBadge.icon === 'partial' && <Clock className="h-3 w-3 shrink-0" />}
-                              {paymentBadge.icon === 'alert' && <AlertCircle className="h-3 w-3 shrink-0" />}
-                              {paymentBadge.icon === 'clock' && <Clock className="h-3 w-3 shrink-0" />}
+                              {badgeIcon}
                               <span>{paymentBadge.label}</span>
                             </span>
+                          )}
+                        </div>
 
-                            {isDropPending && (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 whitespace-nowrap">
-                                <Clock className="h-3 w-3 shrink-0" />
-                                <span>{t('studentPortal.dropPendingBadge')}</span>
+                        {isDropPending && (
+                          <div className="mt-1">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 whitespace-nowrap">
+                              <Clock className="h-3 w-3 shrink-0" />
+                              <span>{t('studentPortal.dropPendingBadge')}</span>
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Horarios compactos (sin repetir aula/profesor habitual) */}
+                        <div className="mt-1.5 flex items-start gap-1.5 min-w-0 text-xs text-slate-600 dark:text-slate-300">
+                          <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                          <div className="flex flex-wrap items-center gap-1 min-w-0">
+                            {act.schedule.length === 0 ? (
+                              <span className="text-slate-400 dark:text-slate-500">
+                                {t('studentPortal.noSchedule')}
                               </span>
+                            ) : (
+                              act.schedule.map((sch, i) => (
+                                <span
+                                  key={i}
+                                  className="inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800/80 px-1.5 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300"
+                                >
+                                  {sch}
+                                </span>
+                              ))
                             )}
                           </div>
                         </div>
 
-                        {/* Cuerpo simplificado: solo Espacio/Sala y Horarios en formato compacto */}
-                        <div className="mt-2.5 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <MapPin className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
-                            <span className="truncate font-medium">
-                              {act.room || t('studentPortal.noRoom')}
-                            </span>
-                          </div>
-
-                          <div className="flex items-start gap-1.5 min-w-0">
-                            <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                              {act.schedule.length === 0 ? (
-                                <span className="text-slate-400 dark:text-slate-500">
-                                  {t('studentPortal.noSchedule')}
-                                </span>
-                              ) : (
-                                act.schedule.map((sch, i) => (
-                                  <span
-                                    key={i}
-                                    className="inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300"
-                                  >
-                                    {sch}
+                        {/* Excepciones puntuales de la próxima sesión (solo si cambian respecto a lo habitual) */}
+                        {nextSessionInfo &&
+                          (nextSessionInfo.substituteTeacherName ||
+                            nextSessionInfo.roomOverride ||
+                            nextSessionInfo.sessionNotice) && (
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                              {nextSessionInfo.substituteTeacherName && (
+                                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                                  <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
+                                  <span>
+                                    {t('studentPortal.nextClass.teacherChangeBadge', {
+                                      teacher: nextSessionInfo.substituteTeacherName
+                                    })}
                                   </span>
-                                ))
+                                </span>
+                              )}
+                              {nextSessionInfo.roomOverride && (
+                                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                                  <MapPin className="h-2.5 w-2.5 shrink-0" />
+                                  <span>
+                                    {t('studentPortal.nextClass.roomChangeBadge', {
+                                      room: nextSessionInfo.roomOverride
+                                    })}
+                                  </span>
+                                </span>
+                              )}
+                              {nextSessionInfo.sessionNotice && (
+                                <span className="inline-flex items-center gap-1 rounded-md border border-indigo-500/25 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800 dark:text-indigo-200">
+                                  <Info className="h-2.5 w-2.5 shrink-0" />
+                                  <span>
+                                    {t('studentPortal.nextClass.sessionNoticeBadge', {
+                                      notice: nextSessionInfo.sessionNotice
+                                    })}
+                                  </span>
+                                </span>
                               )}
                             </div>
-                          </div>
-                        </div>
+                          )}
                       </div>
 
-                      {/* Pie de tarjeta: acción directa del día a día (Avisar ausencia) */}
+                      {/* Pie compacto de acción inmediata */}
                       {currentStudent && !isDropPending && (
-                        <div className="mt-3.5 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => openReportAbsenceModal(act)}
                             title={t('studentPortal.reportAbsenceButton')}
                             aria-label={t('studentPortal.reportAbsenceAria', { name: act.name })}
-                            className="w-full min-h-[44px] md:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-200 dark:border-sky-800/80 bg-sky-50/70 dark:bg-sky-950/25 px-3 py-2 text-xs font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-600 hover:text-white dark:hover:bg-sky-600 dark:hover:text-white transition whitespace-nowrap active:scale-[0.99]"
+                            className="flex-1 min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-200 dark:border-sky-800/80 bg-sky-50/70 dark:bg-sky-950/25 px-3 py-1.5 text-xs font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-600 hover:text-white dark:hover:bg-sky-600 dark:hover:text-white transition whitespace-nowrap active:scale-[0.99]"
                           >
                             <CalendarX2 className="h-3.5 w-3.5 shrink-0" />
                             <span className="truncate">{t('studentPortal.reportAbsenceButton')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedActivityForModal(act)}
+                            title={t('studentPortal.activityDataAria', { name: act.name })}
+                            aria-label={t('studentPortal.activityDataAria', { name: act.name })}
+                            className="min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0 active:scale-[0.98]"
+                          >
+                            <Info className="h-3.5 w-3.5 shrink-0" />
+                            <span>{t('studentPortal.detailsButtonShort')}</span>
                           </button>
                         </div>
                       )}
@@ -1363,102 +1523,60 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
             {pendingRequestedActivities.length > 0 && currentStudent && (
               <div
                 className={`${
-                  enrolledActivities.length > 0 ? 'pt-3 border-t border-slate-100 dark:border-slate-800' : ''
+                  enrolledActivities.length > 0 ? 'pt-2.5 border-t border-slate-100 dark:border-slate-800' : ''
                 }`}
               >
-                <div className="rounded-xl border border-amber-500/35 bg-amber-50/70 dark:bg-amber-950/20 p-3 sm:p-3.5 space-y-2.5">
+                <div className="rounded-xl border border-amber-500/35 bg-amber-50/70 dark:bg-amber-950/20 p-2.5 sm:p-3.5 space-y-2">
                   <h4 className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
                     <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                     <span>{t('studentPortal.pendingConfirmTitle', { count: pendingRequestedActivities.length })}</span>
                   </h4>
 
-                  {/* Móvil: tarjetas uniformes 2x2 + Tarifas / Cancelar */}
-                  <div className="md:hidden space-y-2.5">
-                    {pendingRequestedActivities.map(({ enrollment, activity }) => {
+                  {/* Móvil: tarjetas compactas */}
+                  <div className="md:hidden space-y-2">
+                    {pendingRequestedActivities.map(({ activity }) => {
                       if (!activity) return null;
-                      const teacherItem = teachers.find(tc => tc.id === activity.teacherId);
                       const isBusy = cancellingActivityId === activity.id;
+                      const rateText =
+                        activity.billingMode === 'per_class'
+                          ? t('activitiesView.ratePerClassOnly', {
+                              perClass: activity.defaultPricePerClass
+                            })
+                          : t('activitiesView.rateMonthlyOnly', {
+                              monthly: activity.defaultPriceMonthly
+                            });
                       return (
                         <div
                           key={activity.id}
-                          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs"
+                          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-xs space-y-2"
                         >
-                          <div className="grid grid-cols-2 gap-3 items-start">
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1">
-                                <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                                  {activity.category}
-                                </span>
-                                <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-800 dark:text-amber-200">
-                                  <Clock className="h-2.5 w-2.5" />
-                                  <span>{t('activitiesView.requestPending')}</span>
-                                </span>
-                              </div>
-                              <h5 className="mt-1.5 text-base font-bold text-slate-900 dark:text-white leading-tight break-words">
-                                {activity.name}
-                              </h5>
-                            </div>
-
-                            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/40 p-2.5 border border-slate-200/60 dark:border-slate-800 min-w-0">
-                              <span className="text-[10px] uppercase font-bold text-slate-400 block leading-tight">
-                                {t('activitiesView.monitorLabel')}
-                              </span>
-                              <span className="font-semibold text-xs text-slate-900 dark:text-white mt-0.5 block truncate">
-                                {teacherItem?.name || t('studentPortal.noTeacher')}
-                              </span>
-                            </div>
+                          <div className="flex items-start justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedActivityForModal(activity)}
+                              className="text-left text-sm font-bold text-slate-900 dark:text-white leading-tight break-words hover:text-indigo-600"
+                            >
+                              {activity.name}
+                            </button>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 whitespace-nowrap shrink-0">
+                              <Clock className="h-2.5 w-2.5" />
+                              <span>{t('activitiesView.requestPending')}</span>
+                            </span>
                           </div>
 
-                          <div className="mt-3 grid grid-cols-2 gap-3 items-start">
-                            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/40 p-2.5 border border-slate-200/60 dark:border-slate-800 min-w-0">
-                              <span className="text-[10px] uppercase font-bold text-slate-400 block leading-tight">
-                                {t('activitiesView.roomLabel')}
-                              </span>
-                              <span className="font-semibold text-xs text-slate-900 dark:text-white mt-0.5 block truncate">
-                                {activity.room || t('studentPortal.noRoom')}
-                              </span>
-                            </div>
-
-                            <div className="min-w-0">
-                              <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1.5 leading-tight">
-                                {t('activitiesView.scheduleLabel')}
-                              </span>
-                              <div className="flex flex-wrap gap-1.5">
-                                {activity.schedule.length === 0 ? (
-                                  <span className="text-[11px] text-slate-400">
-                                    {t('studentPortal.noSchedule')}
-                                  </span>
-                                ) : (
-                                  activity.schedule.map((sch, i) => (
-                                    <span
-                                      key={i}
-                                      className="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-300"
-                                    >
-                                      <Clock className="h-3 w-3 text-emerald-600 shrink-0" />
-                                      <span>{sch}</span>
-                                    </span>
-                                  ))
-                                )}
-                              </div>
-                            </div>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
+                            <span className="font-bold tabular-nums text-slate-900 dark:text-white">
+                              {rateText}
+                            </span>
+                            {activity.schedule.length > 0 && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="truncate">{activity.schedule.join(', ')}</span>
+                              </>
+                            )}
                           </div>
 
-                          <div className="mt-3.5 border-t border-slate-100 dark:border-slate-800/80 pt-3 flex items-center justify-between gap-2.5">
-                            <div className="min-w-0">
-                              <span className="text-slate-400 text-[11px] block leading-tight">
-                                {t('activitiesView.ratesLabel')}
-                              </span>
-                              <div className="text-xs font-bold tabular-nums text-slate-900 dark:text-white mt-0.5">
-                                {activity.billingMode === 'per_class'
-                                  ? t('activitiesView.ratePerClassOnly', {
-                                      perClass: activity.defaultPricePerClass
-                                    })
-                                  : t('activitiesView.rateMonthlyOnly', {
-                                      monthly: activity.defaultPriceMonthly
-                                    })}
-                              </div>
-                            </div>
-
+                          <div className="flex items-center gap-1.5">
                             <button
                               type="button"
                               disabled={isBusy}
@@ -1470,7 +1588,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                                   setCancellingActivityId(null);
                                 }
                               }}
-                              className="min-h-[44px] md:min-h-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/30 px-3.5 py-2.5 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white transition shadow-xs whitespace-nowrap shrink-0 active:scale-[0.99] disabled:opacity-50"
+                              className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/30 px-3 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white transition whitespace-nowrap active:scale-[0.99] disabled:opacity-50"
                             >
                               {isBusy ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
@@ -1478,6 +1596,15 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                                 <X className="h-3.5 w-3.5 shrink-0" />
                               )}
                               <span>{isBusy ? t('studentPortal.cancelling') : t('studentPortal.cancel')}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedActivityForModal(activity)}
+                              aria-label={t('studentPortal.activityDataAria', { name: activity.name })}
+                              className="min-h-[42px] inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0"
+                            >
+                              <Info className="h-3.5 w-3.5 shrink-0" />
+                              <span>{t('studentPortal.detailsButtonShort')}</span>
                             </button>
                           </div>
                         </div>
@@ -1538,7 +1665,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                 </div>
               </div>
             )}
-              </div>
+              </>
             )}
 
             {/* Sub-bloque agrupado desplegable (replegado por defecto): Historial de Asistencias y Ausencias */}

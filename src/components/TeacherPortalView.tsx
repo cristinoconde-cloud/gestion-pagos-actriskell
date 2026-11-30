@@ -55,7 +55,9 @@ import {
   IdCard,
   MessageSquare,
   ClipboardCheck,
-  MessageCircle
+  MessageCircle,
+  MapPin,
+  Save
 } from 'lucide-react';
 
 import { StudentNameButton } from './ContactQuickActions';
@@ -1509,6 +1511,9 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
   const [sessionDate, setSessionDate] = useState<string>(todayStr);
   const [sessionTopic, setSessionTopic] = useState<string>('');
   const [sessionDuration, setSessionDuration] = useState<number>(75);
+  const [sessionRoomOverride, setSessionRoomOverride] = useState<string>('');
+  const [sessionNotice, setSessionNotice] = useState<string>('');
+  const [isSessionChangesOpen, setIsSessionChangesOpen] = useState(false);
 
   // Registro de asistencia en memoria para la sesión activa { [studentId]: 'present' | 'absent' | 'partial' }
   const [attendanceMap, setAttendanceMap] = useState<Record<string, 'present' | 'absent' | 'partial'>>({});
@@ -1543,6 +1548,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
 
   // Acordeón del selector de taller/clase (incluye la lista de alumnos inscritos), calendario y registro fuera de horario
   const [isWorkshopAccordionOpen, setIsWorkshopAccordionOpen] = useState(true);
+  const [isClassSelectorsOpen, setIsClassSelectorsOpen] = useState(() => myActivities.length === 0);
   const [isWorkshopInfoOpen, setIsWorkshopInfoOpen] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [calendarViewMonth, setCalendarViewMonth] = useState<{ year: number; month: number }>(() => {
@@ -1881,6 +1887,9 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
   const lastLoadedSessionIdRef = useRef<string>('');
   const lastHydratedTopicRef = useRef<string>('');
   const isSessionTopicDirtyRef = useRef<boolean>(false);
+  const lastHydratedRoomOverrideRef = useRef<string>('');
+  const lastHydratedSessionNoticeRef = useRef<string>('');
+  const isSessionChangesDirtyRef = useRef<boolean>(false);
   const prefilledAbsenceKeysRef = useRef<Set<string>>(new Set());
   const manualAttendanceOverridesRef = useRef<Set<string>>(new Set());
   const prevReportedAbsenceIdsRef = useRef<Set<string>>(new Set());
@@ -1889,6 +1898,8 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
     const sessionIdKey = matchingClassSession?.id || 'none';
     const contextChanged = lastSessionContextKeyRef.current !== sessionContextKey;
     const hydratedTopic = normalizeSessionNotes(matchingClassSession?.topic, activeClassActivity?.name);
+    const hydratedRoomOverride = (matchingClassSession?.roomOverride || '').trim();
+    const hydratedSessionNotice = (matchingClassSession?.sessionNotice || '').trim();
 
     if (contextChanged) {
       lastSessionContextKeyRef.current = sessionContextKey;
@@ -1896,6 +1907,12 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
       isSessionTopicDirtyRef.current = false;
       lastHydratedTopicRef.current = hydratedTopic;
       setSessionTopic(hydratedTopic);
+      isSessionChangesDirtyRef.current = false;
+      lastHydratedRoomOverrideRef.current = hydratedRoomOverride;
+      lastHydratedSessionNoticeRef.current = hydratedSessionNotice;
+      setSessionRoomOverride(hydratedRoomOverride);
+      setSessionNotice(hydratedSessionNotice);
+      setIsSessionChangesOpen(Boolean(hydratedRoomOverride || hydratedSessionNotice));
       prevReportedAbsenceIdsRef.current = new Set(reportedAbsencesByStudentId.keys());
 
       if (matchingClassSession?.attendanceRecords?.length) {
@@ -1950,6 +1967,20 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
     if (!isSessionTopicDirtyRef.current && hydratedTopic !== lastHydratedTopicRef.current) {
       lastHydratedTopicRef.current = hydratedTopic;
       setSessionTopic(hydratedTopic);
+    }
+
+    if (
+      !isSessionChangesDirtyRef.current &&
+      (hydratedRoomOverride !== lastHydratedRoomOverrideRef.current ||
+        hydratedSessionNotice !== lastHydratedSessionNoticeRef.current)
+    ) {
+      lastHydratedRoomOverrideRef.current = hydratedRoomOverride;
+      lastHydratedSessionNoticeRef.current = hydratedSessionNotice;
+      setSessionRoomOverride(hydratedRoomOverride);
+      setSessionNotice(hydratedSessionNotice);
+      if (hydratedRoomOverride || hydratedSessionNotice) {
+        setIsSessionChangesOpen(true);
+      }
     }
   }, [sessionContextKey, activeClassActivity?.name, matchingClassSession, reportedAbsencesByStudentId]);
 
@@ -2053,6 +2084,8 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
       attendance: status,
       durationMinutes: sessionDuration,
       topic: sessionTopic.trim(),
+      roomOverride: sessionRoomOverride.trim() || undefined,
+      sessionNotice: sessionNotice.trim() || undefined,
       paid: pay?.status === 'paid' || pay?.status === 'partial',
       paidAmount: pay?.amount,
       paymentMethod: pay?.paymentMethod || 'cash',
@@ -2842,8 +2875,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
     }
   };
 
-  const handleSaveClassSession = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveClassSession = async () => {
     if (!activeClassActivity || !currentTeacher?.id || isCurrentClassClosed) return;
 
     const attendanceRecords = enrolledStudentsInClass.map(s => {
@@ -2861,10 +2893,17 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
 
     const attendees = attendanceRecords.filter(r => r.attendance !== 'absent').length;
     const trimmedNotes = sessionTopic.trim();
+    const trimmedRoomOverride = sessionRoomOverride.trim();
+    const trimmedSessionNotice = sessionNotice.trim();
 
     isSessionTopicDirtyRef.current = false;
     lastHydratedTopicRef.current = trimmedNotes;
     setSessionTopic(trimmedNotes);
+    isSessionChangesDirtyRef.current = false;
+    lastHydratedRoomOverrideRef.current = trimmedRoomOverride;
+    lastHydratedSessionNoticeRef.current = trimmedSessionNotice;
+    setSessionRoomOverride(trimmedRoomOverride);
+    setSessionNotice(trimmedSessionNotice);
 
     await addClassSession({
       activityId: activeClassActivity.id,
@@ -2873,6 +2912,8 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
       attendeesCount: attendees,
       durationMinutes: sessionDuration,
       topic: trimmedNotes,
+      roomOverride: trimmedRoomOverride,
+      sessionNotice: trimmedSessionNotice,
       attendanceRecords
     });
 
@@ -2882,6 +2923,11 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
         : t('teacherPortal.messages.sessionSaved', { date: sessionDate, count: attendees })
     );
     setTimeout(() => setSaveSuccessMsg(null), 4000);
+  };
+
+  const handleSaveClassSession = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveClassSession();
   };
 
   const handleCloseClass = async () => {
@@ -2904,10 +2950,17 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
 
       const attendees = attendanceRecords.filter(r => r.attendance !== 'absent').length;
       const trimmedNotes = sessionTopic.trim();
+      const trimmedRoomOverride = sessionRoomOverride.trim();
+      const trimmedSessionNotice = sessionNotice.trim();
 
       isSessionTopicDirtyRef.current = false;
       lastHydratedTopicRef.current = trimmedNotes;
       setSessionTopic(trimmedNotes);
+      isSessionChangesDirtyRef.current = false;
+      lastHydratedRoomOverrideRef.current = trimmedRoomOverride;
+      lastHydratedSessionNoticeRef.current = trimmedSessionNotice;
+      setSessionRoomOverride(trimmedRoomOverride);
+      setSessionNotice(trimmedSessionNotice);
 
       const res = await closeClassSession({
         sessionId: matchingClassSession?.id,
@@ -2918,6 +2971,8 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
         attendeesCount: attendees,
         durationMinutes: sessionDuration,
         topic: trimmedNotes,
+        roomOverride: trimmedRoomOverride,
+        sessionNotice: trimmedSessionNotice,
         attendanceRecords
       });
 
@@ -3905,6 +3960,18 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                       <span>{t('teacherPortal.classControl.classClosedBadge')}</span>
                     </span>
                   )}
+                  {sessionRoomOverride.trim() && (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                      <MapPin className="h-2.5 w-2.5 shrink-0" />
+                      <span>{sessionRoomOverride.trim()}</span>
+                    </span>
+                  )}
+                  {sessionNotice.trim() && (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
+                      <Info className="h-2.5 w-2.5 shrink-0" />
+                      <span className="truncate max-w-[160px]">{sessionNotice.trim()}</span>
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -3919,8 +3986,51 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
 
             {/* Contenido del Acordeón: Selectores + Información + Lista de Alumnos */}
             {isWorkshopAccordionOpen && (
-              <div className="border-t border-slate-200 dark:border-slate-800 p-4 space-y-4">
-                <div className="space-y-3">
+              <div className="border-t border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 space-y-3 sm:space-y-4">
+                {/* Barra móvil compacta para abrir/cerrar selectores y acceder directo a la lista de alumnos */}
+                <div className="md:hidden flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums">
+                      <Calendar className="h-3 w-3 text-indigo-500 shrink-0" />
+                      <span>{sessionDate}</span>
+                    </span>
+                    {activeClassActivity && (
+                      <button
+                        type="button"
+                        onClick={() => setIsWorkshopInfoOpen(prev => !prev)}
+                        aria-expanded={isWorkshopInfoOpen}
+                        aria-label={
+                          isWorkshopInfoOpen
+                            ? t('teacherPortal.classControl.hideWorkshopInfoAria')
+                            : t('teacherPortal.classControl.showWorkshopInfoAria')
+                        }
+                        className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition touch-manipulation active:scale-95 ${
+                          isWorkshopInfoOpen
+                            ? 'bg-indigo-600 text-white shadow-xs'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        <Info className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsClassSelectorsOpen(prev => !prev)}
+                    aria-expanded={isClassSelectorsOpen}
+                    className={`min-h-[38px] inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold transition shrink-0 touch-manipulation active:scale-95 ${
+                      isClassSelectorsOpen
+                        ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300'
+                        : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                    <span>{t('teacherPortal.classControl.changeClassCompact')}</span>
+                  </button>
+                </div>
+
+                <div className={`${isClassSelectorsOpen ? 'block' : 'hidden md:block'} space-y-3`}>
                   {/* Fila 1: Desplegable de Taller + botón Info */}
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-1">
@@ -3943,13 +4053,13 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                               ? t('teacherPortal.classControl.hideWorkshopInfoTooltip')
                               : t('teacherPortal.classControl.showWorkshopInfoTooltip')
                           }
-                          className={`inline-flex items-center justify-center h-11 w-11 md:h-7 md:w-7 rounded-full transition touch-manipulation active:scale-95 ${
+                          className={`hidden md:inline-flex items-center justify-center h-7 w-7 rounded-full transition touch-manipulation active:scale-95 ${
                             isWorkshopInfoOpen
                               ? 'bg-indigo-600 text-white shadow-xs'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/50 dark:hover:text-indigo-300'
                           }`}
                         >
-                          <Info className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                          <Info className="h-3.5 w-3.5" />
                         </button>
                       )}
                     </div>
@@ -4279,7 +4389,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                 )}
 
                 {/* Divisor entre selectores y lista de alumnos / registro de clase no programada */}
-                <div className="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-3">
+                <div className={`${isClassSelectorsOpen ? 'border-t border-slate-200 dark:border-slate-800 pt-3 sm:pt-4' : 'md:border-t md:border-slate-200 md:dark:border-slate-800 md:pt-4'} space-y-3`}>
                   {isUnscheduledSelectedDate && activeClassActivity ? (
                     <form
                       onSubmit={handleRegisterUnscheduledClass}
@@ -5311,58 +5421,165 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                         )}
                       </div>
 
-                      {/* Notas de la Clase/Taller + Botón Guardar y Cerrar/Reabrir clase */}
+                      {/* Notas de la Clase/Taller, cambios puntuales (aula/aviso) y acciones de sesión */}
                       {enrolledStudentsInClass.length > 0 && (
-                        <form
-                          onSubmit={handleSaveClassSession}
-                          className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-1"
-                        >
-                          <input
-                            type="text"
-                            disabled={isCurrentClassClosed}
-                            placeholder={t('teacherPortal.classControl.sessionNotesPlaceholder')}
-                            value={sessionTopic}
-                            onChange={e => {
-                              isSessionTopicDirtyRef.current = true;
-                              setSessionTopic(e.target.value);
-                            }}
-                            className="flex-1 min-w-[180px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[44px] md:min-h-[40px] shadow-xs disabled:opacity-65 disabled:cursor-not-allowed"
-                          />
-                          <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
-                            {!isCurrentClassClosed && (
-                              <button
-                                type="submit"
-                                className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 shadow-xs transition min-h-[44px] md:min-h-[40px] shrink-0 active:scale-95 touch-manipulation"
-                              >
-                                {t('teacherPortal.classControl.save')}
-                              </button>
-                            )}
-                            {isCurrentClassClosed ? (
+                        <>
+                          <form
+                            onSubmit={handleSaveClassSession}
+                            className="space-y-2.5 pt-1"
+                          >
+                            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                              <input
+                                type="text"
+                                disabled={isCurrentClassClosed}
+                                placeholder={t('teacherPortal.classControl.sessionNotesPlaceholder')}
+                                value={sessionTopic}
+                                onChange={e => {
+                                  isSessionTopicDirtyRef.current = true;
+                                  setSessionTopic(e.target.value);
+                                }}
+                                className="flex-1 min-w-[180px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[44px] md:min-h-[40px] shadow-xs disabled:opacity-65 disabled:cursor-not-allowed"
+                              />
                               <button
                                 type="button"
-                                onClick={openReopenClassModal}
-                                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/30 px-3.5 py-2 text-xs font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/50 shadow-xs transition min-h-[44px] md:min-h-[40px] shrink-0 active:scale-95 touch-manipulation"
+                                onClick={() => setIsSessionChangesOpen(prev => !prev)}
+                                aria-expanded={isSessionChangesOpen}
+                                className={`min-h-[44px] md:min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition shrink-0 touch-manipulation ${
+                                  sessionRoomOverride.trim() || sessionNotice.trim()
+                                    ? 'border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300'
+                                    : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
+                                }`}
                               >
-                                <Unlock className="h-3.5 w-3.5 shrink-0" />
-                                <span>{t('teacherPortal.classControl.reopenClassButton')}</span>
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled={isClosingClass}
-                                onClick={onRequestCloseClass}
-                                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 shadow-xs transition min-h-[44px] md:min-h-[40px] shrink-0 active:scale-95 touch-manipulation disabled:opacity-50"
-                              >
-                                {isClosingClass ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                                <MapPin className="h-3.5 w-3.5 shrink-0" />
+                                <span>{t('teacherPortal.classControl.sessionChangesToggle')}</span>
+                                {isSessionChangesOpen ? (
+                                  <ChevronUp className="h-3.5 w-3.5 shrink-0" />
                                 ) : (
-                                  <Lock className="h-3.5 w-3.5 shrink-0" />
+                                  <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                                 )}
-                                <span>{t('teacherPortal.classControl.closeClassButton')}</span>
                               </button>
+                              <div className="hidden md:flex items-center gap-2 shrink-0 justify-end">
+                                {!isCurrentClassClosed && (
+                                  <button
+                                    type="submit"
+                                    className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 shadow-xs transition min-h-[40px] shrink-0 active:scale-95 touch-manipulation"
+                                  >
+                                    {t('teacherPortal.classControl.save')}
+                                  </button>
+                                )}
+                                {isCurrentClassClosed ? (
+                                  <button
+                                    type="button"
+                                    onClick={openReopenClassModal}
+                                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/30 px-3.5 py-2 text-xs font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/50 shadow-xs transition min-h-[40px] shrink-0 active:scale-95 touch-manipulation"
+                                  >
+                                    <Unlock className="h-3.5 w-3.5 shrink-0" />
+                                    <span>{t('teacherPortal.classControl.reopenClassButton')}</span>
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={isClosingClass}
+                                    onClick={onRequestCloseClass}
+                                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 shadow-xs transition min-h-[40px] shrink-0 active:scale-95 touch-manipulation disabled:opacity-50"
+                                  >
+                                    {isClosingClass ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                                    ) : (
+                                      <Lock className="h-3.5 w-3.5 shrink-0" />
+                                    )}
+                                    <span>{t('teacherPortal.classControl.closeClassButton')}</span>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            {isSessionChangesOpen && (
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/35 p-3">
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                                    {t('teacherPortal.classControl.roomOverrideLabel')}
+                                  </label>
+                                  <input
+                                    type="text"
+                                    disabled={isCurrentClassClosed}
+                                    value={sessionRoomOverride}
+                                    onChange={e => {
+                                      isSessionChangesDirtyRef.current = true;
+                                      setSessionRoomOverride(e.target.value);
+                                    }}
+                                    placeholder={t('teacherPortal.classControl.roomOverridePlaceholder')}
+                                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[40px] disabled:opacity-65 disabled:cursor-not-allowed"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                                    {t('teacherPortal.classControl.sessionNoticeLabel')}
+                                  </label>
+                                  <input
+                                    type="text"
+                                    disabled={isCurrentClassClosed}
+                                    value={sessionNotice}
+                                    onChange={e => {
+                                      isSessionChangesDirtyRef.current = true;
+                                      setSessionNotice(e.target.value);
+                                    }}
+                                    placeholder={t('teacherPortal.classControl.sessionNoticePlaceholder')}
+                                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[40px] disabled:opacity-65 disabled:cursor-not-allowed"
+                                  />
+                                </div>
+                              </div>
                             )}
+                          </form>
+
+                          {/* Barra móvil fija de acciones de sesión (Guardar / Cerrar / Reabrir) siempre al alcance del pulgar */}
+                          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+0.35rem)] z-20 md:hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-3 py-2 shadow-lg flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200 tabular-nums truncate">
+                              {t('teacherPortal.classControl.stickySummary', {
+                                present: classSessionStats.presentCount,
+                                total: classSessionStats.totalCount,
+                                paid: classSessionStats.settledCount
+                              })}
+                            </span>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {!isCurrentClassClosed && (
+                                <button
+                                  type="button"
+                                  onClick={() => void saveClassSession()}
+                                  className="min-h-[42px] inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700 shadow-xs transition active:scale-95 touch-manipulation"
+                                >
+                                  <Save className="h-3.5 w-3.5 shrink-0" />
+                                  <span>{t('teacherPortal.classControl.saveShort')}</span>
+                                </button>
+                              )}
+                              {isCurrentClassClosed ? (
+                                <button
+                                  type="button"
+                                  onClick={openReopenClassModal}
+                                  className="min-h-[42px] inline-flex items-center justify-center gap-1 rounded-xl border border-amber-500/40 bg-amber-50/90 dark:bg-amber-950/50 px-3.5 py-2 text-xs font-bold text-amber-800 dark:text-amber-200 shadow-xs transition active:scale-95 touch-manipulation"
+                                >
+                                  <Unlock className="h-3.5 w-3.5 shrink-0" />
+                                  <span>{t('teacherPortal.classControl.reopenShort')}</span>
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={isClosingClass}
+                                  onClick={onRequestCloseClass}
+                                  className="min-h-[42px] inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 shadow-xs transition active:scale-95 touch-manipulation disabled:opacity-50"
+                                >
+                                  {isClosingClass ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                                  ) : (
+                                    <Lock className="h-3.5 w-3.5 shrink-0" />
+                                  )}
+                                  <span>{t('teacherPortal.classControl.closeShort')}</span>
+                                </button>
+                              )}
+                            </div>
                           </div>
-                        </form>
+                        </>
                       )}
                     </>
                   )}

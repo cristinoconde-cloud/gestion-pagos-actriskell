@@ -193,8 +193,14 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          {/* 2. Navegador de Mes / Período (Optimizado) */}
-          <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-0.5 sm:p-1 shadow-xs shrink-0">
+          {/* 2. Navegador de Mes / Período (en móvil se oculta en portales de sesión inmediata) */}
+          <div
+            className={`${
+              ['student-portal', 'teacher-portal', 'socio-portal'].includes(currentTab)
+                ? 'hidden sm:flex'
+                : 'flex'
+            } items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-0.5 sm:p-1 shadow-xs shrink-0`}
+          >
             <button
               onClick={goToPrevPeriod}
               title={t('header.prevMonth')}
