@@ -1251,6 +1251,7 @@
     "title": "Calendario de Actividades",
     "subtitle": "Agenda semanal de talleres y sesiones registradas",
     "addSessionButton": "Registrar Clase Impartida",
+    "addSessionButtonShort": "Reg. clase",
     "prevWeek": "Semana anterior",
     "nextWeek": "Semana siguiente",
     "backToToday": "Hoy",

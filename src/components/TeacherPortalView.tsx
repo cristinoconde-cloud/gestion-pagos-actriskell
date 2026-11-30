@@ -1540,7 +1540,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
   const [partialInputOpen, setPartialInputOpen] = useState<Record<string, boolean>>({});
   const [partialAmountMap, setPartialAmountMap] = useState<Record<string, number>>({});
   const [paymentMethodMap, setPaymentMethodMap] = useState<Record<string, PaymentMethod>>({});
-  const [defaultClassMethod, setDefaultClassMethod] = useState<'cash' | 'bizum'>('cash');
+  const defaultClassMethod: 'cash' | 'bizum' = 'cash';
   const [showOnlyUnpaidStudents, setShowOnlyUnpaidStudents] = useState(false);
   const [busyPaymentKeys, setBusyPaymentKeys] = useState<Record<string, boolean>>({});
 
@@ -4489,13 +4489,6 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                       </span>
                     </span>
                   )}
-                {activeClassActivity && (
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                    · {t('teacherPortal.classControl.enrolledStudentsHeader', {
-                      count: enrolledStudentsInClass.length
-                    })}
-                  </span>
-                )}
                 {matchingClassSession?.isClosed && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                     <span aria-hidden="true">·</span>
@@ -4784,7 +4777,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                 </div>
 
                 {/* Divisor entre selectores y lista de alumnos / registro de clase no programada */}
-                <div className="border-t border-slate-200 dark:border-slate-800 pt-3 sm:pt-4 space-y-3">
+                <div className="@container border-t border-slate-200 dark:border-slate-800 pt-3 sm:pt-4 space-y-3">
                   {isUnscheduledSelectedDate && activeClassActivity ? (
                     <form
                       onSubmit={handleRegisterUnscheduledClass}
@@ -4875,7 +4868,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                     </form>
                   ) : (
                     <>
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div className="hidden @[760px]:flex @[760px]:items-center justify-between gap-2.5">
                         <div className="flex items-center gap-2 flex-wrap text-xs font-bold text-slate-700 dark:text-slate-300">
                           <Users className="h-4 w-4 text-indigo-500 shrink-0" />
                           <span>{t('teacherPortal.classControl.enrolledStudentsHeader', { count: enrolledStudentsInClass.length })}</span>
@@ -4889,7 +4882,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                         </div>
 
                         {enrolledStudentsInClass.length > 0 && (
-                          <div className="hidden sm:flex items-center gap-2 shrink-0">
+                          <div className="flex items-center gap-2 shrink-0">
                             <button
                               type="button"
                               disabled={
@@ -5041,7 +5034,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                       )}
 
                       {enrolledStudentsInClass.length > 0 && (
-                        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/35 p-2.5 sm:px-3.5 sm:py-2.5 space-y-2.5">
+                        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/35 p-2.5 sm:px-3.5 sm:py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                           <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
                             <span className="inline-flex items-center justify-center sm:justify-start gap-1 rounded-lg bg-indigo-500/10 border border-indigo-500/20 px-1.5 sm:px-2.5 py-1 text-[10px] sm:text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 tabular-nums whitespace-nowrap min-w-0">
                               <UserCheck className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
@@ -5092,73 +5085,39 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                             </span>
                           </div>
 
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="inline-flex items-center gap-1.5 flex-wrap">
-                              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                                {t('teacherPortal.classControl.quickMethodLabel')}
-                              </span>
-                              <div className="inline-flex rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5">
-                                <button
-                                  type="button"
-                                  disabled={isCurrentClassClosed}
-                                  onClick={() => setDefaultClassMethod('cash')}
-                                  className={`min-h-[38px] md:min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition touch-manipulation disabled:opacity-50 ${
-                                    defaultClassMethod === 'cash'
-                                      ? 'bg-emerald-600 text-white shadow-2xs'
-                                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                  }`}
-                                >
-                                  {t('teacherPortal.classControl.methodCash')}
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={isCurrentClassClosed}
-                                  onClick={() => setDefaultClassMethod('bizum')}
-                                  className={`min-h-[38px] md:min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition touch-manipulation disabled:opacity-50 ${
-                                    defaultClassMethod === 'bizum'
-                                      ? 'bg-indigo-600 text-white shadow-2xs'
-                                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                  }`}
-                                >
-                                  {t('teacherPortal.classControl.methodBizum')}
-                                </button>
-                              </div>
-                            </div>
-
-                            <div className="inline-flex rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5">
-                              <button
-                                type="button"
-                                onClick={() => setShowOnlyUnpaidStudents(false)}
-                                className={`min-h-[38px] md:min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition touch-manipulation tabular-nums ${
-                                  !showOnlyUnpaidStudents
-                                    ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-2xs'
-                                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                }`}
-                              >
-                                {t('teacherPortal.classControl.filterAll', {
-                                  count: classSessionStats.totalCount
-                                })}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setShowOnlyUnpaidStudents(true)}
-                                className={`min-h-[38px] md:min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition touch-manipulation tabular-nums ${
-                                  showOnlyUnpaidStudents
-                                    ? 'bg-amber-600 text-white shadow-2xs'
-                                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                }`}
-                              >
-                                {t('teacherPortal.classControl.filterUnpaidOnly', {
-                                  count: classSessionStats.unpaidCount
-                                })}
-                              </button>
-                            </div>
+                          <div className="inline-flex self-start sm:self-auto rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setShowOnlyUnpaidStudents(false)}
+                              className={`min-h-[38px] md:min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition touch-manipulation tabular-nums ${
+                                !showOnlyUnpaidStudents
+                                  ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-2xs'
+                                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              {t('teacherPortal.classControl.filterAll', {
+                                count: classSessionStats.totalCount
+                              })}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setShowOnlyUnpaidStudents(true)}
+                              className={`min-h-[38px] md:min-h-[30px] rounded-lg px-2.5 py-1 text-[11px] font-bold transition touch-manipulation tabular-nums ${
+                                showOnlyUnpaidStudents
+                                  ? 'bg-amber-600 text-white shadow-2xs'
+                                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              {t('teacherPortal.classControl.filterUnpaidOnly', {
+                                count: classSessionStats.unpaidCount
+                              })}
+                            </button>
                           </div>
                         </div>
                       )}
 
                       {/* Lista de Alumnos para Asistencia & Cobro */}
-                      <div className="@container space-y-1.5 @[760px]:space-y-0 @[760px]:rounded-2xl @[760px]:border @[760px]:border-slate-200 @[760px]:dark:border-slate-800 @[760px]:bg-white @[760px]:dark:bg-slate-900 @[760px]:overflow-hidden @[760px]:shadow-xs">
+                      <div className="space-y-1.5 @[760px]:space-y-0 @[760px]:rounded-2xl @[760px]:border @[760px]:border-slate-200 @[760px]:dark:border-slate-800 @[760px]:bg-white @[760px]:dark:bg-slate-900 @[760px]:overflow-hidden @[760px]:shadow-xs">
                         {enrolledStudentsInClass.length === 0 ? (
                           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 @[760px]:border-0 bg-white dark:bg-slate-900 p-8 text-center text-xs text-slate-400">
                             <Users className="h-8 w-8 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
@@ -5999,51 +5958,41 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                           </form>
 
                           {/* Barra móvil fija de acciones de sesión (Guardar / Cerrar / Reabrir) siempre al alcance del pulgar */}
-                          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+0.35rem)] z-20 md:hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-3 py-2 shadow-lg flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200 tabular-nums truncate">
-                              {t('teacherPortal.classControl.stickySummary', {
-                                present: classSessionStats.presentCount,
-                                total: classSessionStats.totalCount,
-                                paid: classSessionStats.settledCount
-                              })}
-                            </span>
-
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              {!isCurrentClassClosed && (
-                                <button
-                                  type="button"
-                                  onClick={() => void saveClassSession()}
-                                  className="min-h-[42px] inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700 shadow-xs transition active:scale-95 touch-manipulation"
-                                >
-                                  <Save className="h-3.5 w-3.5 shrink-0" />
-                                  <span>{t('teacherPortal.classControl.saveShort')}</span>
-                                </button>
-                              )}
-                              {isCurrentClassClosed ? (
-                                <button
-                                  type="button"
-                                  onClick={openReopenClassModal}
-                                  className="min-h-[42px] inline-flex items-center justify-center gap-1 rounded-xl border border-amber-500/40 bg-amber-50/90 dark:bg-amber-950/50 px-3.5 py-2 text-xs font-bold text-amber-800 dark:text-amber-200 shadow-xs transition active:scale-95 touch-manipulation"
-                                >
-                                  <Unlock className="h-3.5 w-3.5 shrink-0" />
-                                  <span>{t('teacherPortal.classControl.reopenShort')}</span>
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  disabled={isClosingClass}
-                                  onClick={onRequestCloseClass}
-                                  className="min-h-[42px] inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 shadow-xs transition active:scale-95 touch-manipulation disabled:opacity-50"
-                                >
-                                  {isClosingClass ? (
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-                                  ) : (
-                                    <Lock className="h-3.5 w-3.5 shrink-0" />
-                                  )}
-                                  <span>{t('teacherPortal.classControl.closeShort')}</span>
-                                </button>
-                              )}
-                            </div>
+                          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+0.35rem)] z-20 md:hidden w-fit max-w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-1.5 shadow-lg inline-flex items-center gap-1.5">
+                            {!isCurrentClassClosed && (
+                              <button
+                                type="button"
+                                onClick={() => void saveClassSession()}
+                                className="min-h-[42px] inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700 shadow-xs transition active:scale-95 touch-manipulation"
+                              >
+                                <Save className="h-3.5 w-3.5 shrink-0" />
+                                <span>{t('teacherPortal.classControl.saveShort')}</span>
+                              </button>
+                            )}
+                            {isCurrentClassClosed ? (
+                              <button
+                                type="button"
+                                onClick={openReopenClassModal}
+                                className="min-h-[42px] inline-flex items-center justify-center gap-1 rounded-xl border border-amber-500/40 bg-amber-50/90 dark:bg-amber-950/50 px-3.5 py-2 text-xs font-bold text-amber-800 dark:text-amber-200 shadow-xs transition active:scale-95 touch-manipulation"
+                              >
+                                <Unlock className="h-3.5 w-3.5 shrink-0" />
+                                <span>{t('teacherPortal.classControl.reopenShort')}</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={isClosingClass}
+                                onClick={onRequestCloseClass}
+                                className="min-h-[42px] inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 shadow-xs transition active:scale-95 touch-manipulation disabled:opacity-50"
+                              >
+                                {isClosingClass ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                                ) : (
+                                  <Lock className="h-3.5 w-3.5 shrink-0" />
+                                )}
+                                <span>{t('teacherPortal.classControl.closeShort')}</span>
+                              </button>
+                            )}
                           </div>
                         </>
                       )}

@@ -1251,6 +1251,7 @@
     "title": "Activity Calendar",
     "subtitle": "Weekly schedule of workshops and sessions registered.",
     "addSessionButton": "Log Taught Class",
+    "addSessionButtonShort": "Log class",
     "prevWeek": "Previous week",
     "nextWeek": "Next week",
     "backToToday": "Today",

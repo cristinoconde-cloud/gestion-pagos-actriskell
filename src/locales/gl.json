@@ -1251,6 +1251,7 @@
     "title": "Calendario de Actividades",
     "subtitle": "Axenda semanal de obradoiros e sesións rexistradas",
     "addSessionButton": "Rexistrar Clase Impartida",
+    "addSessionButtonShort": "Rex. clase",
     "prevWeek": "Semana anterior",
     "nextWeek": "Semana seguinte",
     "backToToday": "Hoxe",

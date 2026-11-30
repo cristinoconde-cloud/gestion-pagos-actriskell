@@ -682,18 +682,18 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto min-w-0">
             {canFilterByMyClasses && (
               <div
                 role="group"
                 aria-label={t('calendarView.scopeMine')}
-                className="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/80 p-1"
+                className="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/80 p-0.5 sm:p-1 shrink-0"
               >
                 <button
                   type="button"
                   onClick={() => setCalendarScope('mine')}
                   aria-pressed={calendarScope === 'mine'}
-                  className={`min-h-[36px] sm:min-h-0 rounded-lg px-3 py-1.5 text-xs font-bold transition whitespace-nowrap ${
+                  className={`min-h-[34px] sm:min-h-[34px] rounded-lg px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold transition whitespace-nowrap ${
                     calendarScope === 'mine'
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -705,7 +705,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   type="button"
                   onClick={() => setCalendarScope('all')}
                   aria-pressed={calendarScope === 'all'}
-                  className={`min-h-[36px] sm:min-h-0 rounded-lg px-3 py-1.5 text-xs font-bold transition whitespace-nowrap ${
+                  className={`min-h-[34px] sm:min-h-[34px] rounded-lg px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold transition whitespace-nowrap ${
                     calendarScope === 'all'
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -720,10 +720,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenAddSession}
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 text-[11px] sm:text-xs font-bold transition shadow-xs active:scale-95 whitespace-nowrap"
+                title={t('calendarView.addSessionButton')}
+                className="min-h-[38px] sm:min-h-[42px] inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold transition shadow-xs active:scale-95 whitespace-nowrap min-w-0 shrink ml-auto sm:ml-0"
               >
                 <Plus className="h-3.5 w-3.5 shrink-0" />
-                <span>{t('calendarView.addSessionButton')}</span>
+                <span className="sm:hidden truncate">{t('calendarView.addSessionButtonShort')}</span>
+                <span className="hidden sm:inline">{t('calendarView.addSessionButton')}</span>
               </button>
             )}
           </div>
