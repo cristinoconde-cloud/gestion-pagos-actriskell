@@ -124,7 +124,7 @@ const EnrollmentButton: React.FC<EnrollmentButtonProps> = ({
       onClick={onClick}
       title={buttonConfig.title}
       aria-busy={isLoading}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-bold transition shadow-xs whitespace-nowrap active:scale-[0.99] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+      className={`min-h-[44px] md:min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition shadow-xs whitespace-nowrap active:scale-[0.99] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
         fullWidth ? 'w-full' : responsiveFullWidth ? 'sm:w-full' : ''
       } ${buttonConfig.styleClasses}`}
     >
@@ -548,9 +548,9 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Cabecera */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
         <div>
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white tabular-nums">
             {t('activitiesView.title', { count: visibleActivities.length })}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -558,9 +558,9 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
           {isUnion && (
-            <div className="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs font-semibold">
+            <div className="grid grid-cols-3 sm:inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs font-semibold w-full sm:w-auto">
               {[
                 { id: 'all', label: t('activitiesView.unionFilters.all') },
                 { id: 'assigned', label: t('activitiesView.unionFilters.assigned') },
@@ -570,7 +570,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => setUnionFilter(opt.id as 'all' | 'assigned' | 'request')}
-                  className={`rounded-lg px-2.5 py-1 transition whitespace-nowrap ${
+                  className={`min-h-[40px] md:min-h-[32px] rounded-lg px-2.5 py-1 transition whitespace-nowrap truncate ${
                     unionFilter === opt.id
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs font-bold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -585,7 +585,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
           {isAdmin && (
             <button
               onClick={() => onOpenAddActivity()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs whitespace-nowrap"
+              className="w-full sm:w-auto min-h-[44px] md:min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs whitespace-nowrap"
             >
               <Plus className="h-4 w-4" />
               <span>{t('activitiesView.createActivityButton')}</span>
@@ -680,61 +680,9 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                 className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs flex flex-col justify-between"
               >
                 <div>
-                  {/* Encabezado simplificado: Categoría + Estado/Badges + Acciones Admin/Monitor */}
+                  {/* Encabezado limpio: Título interactivo + acciones Admin/Monitor en una sola fila superior */}
                   <div className="flex items-start justify-between gap-2">
-                    {/*<div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                      <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                        {act.category}
-                      </span>
-                      {showRequestAction && enrollmentButtonStatus === 'approved' && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                          <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                          {t('activitiesView.alreadyEnrolled')}
-                        </span>
-                      )}
-                      {(isTeacher || isUnion) && isAssignedToMe && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
-                          <GraduationCap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                          {t('activitiesView.assignedBadge')}
-                        </span>
-                      )}
-                      {showRosterAndManagement && pendingRequestsForActivity.length > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                          <Clock className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                          {pendingRequestsForActivity.length === 1
-                            ? t('activitiesView.requestSingular', { count: pendingRequestsForActivity.length })
-                            : t('activitiesView.requestPlural', { count: pendingRequestsForActivity.length })}
-                        </span>
-                      )}
-                    </div>*/}
-
-                    {(isAdmin || ((isTeacher || isUnion) && isAssignedToMe)) && (
-                      <div className="flex items-center gap-0.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => onOpenAddActivity(act)}
-                          title={t('activitiesView.editTooltip')}
-                          className="rounded-lg p-1 sm:p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                        >
-                          <Edit2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                        </button>
-                        {isAdmin && (
-                          <button
-                            type="button"
-                            onClick={() => setPendingActivityDelete(act)}
-                            title={t('activitiesView.deleteTooltip')}
-                            className="rounded-lg p-1 sm:p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-800"
-                          >
-                            <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Nombre interactivo del taller + categoría arriba a la derecha + estado flotante debajo */}
-                  <div className="mt-2 flex items-start justify-between gap-2">
-                    <h3 className="min-w-0 flex-1">
+                    <h3 className="min-w-0 flex-1 pt-0.5">
                       <button
                         type="button"
                         onClick={() => setSelectedActivityForModal(act)}
@@ -746,78 +694,101 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                       </button>
                     </h3>
 
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                        {act.category}
-                      </span>
-
-                      {showRequestAction && enrollmentButtonStatus === 'approved' && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
-                          <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                          {t('activitiesView.alreadyEnrolled')}
-                        </span>
-                      )}
-
-                      {(isTeacher || isUnion) && isAssignedToMe && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">
-                          <GraduationCap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                          {t('activitiesView.assignedBadge')}
-                        </span>
-                      )}
-
-                      {showRosterAndManagement && pendingRequestsForActivity.length > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-800 dark:text-amber-300 whitespace-nowrap">
-                          <Clock className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                          {pendingRequestsForActivity.length === 1
-                            ? t('activitiesView.requestSingular', { count: pendingRequestsForActivity.length })
-                            : t('activitiesView.requestPlural', { count: pendingRequestsForActivity.length })}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Cuerpo compacto: solo Espacio/Sala y Horarios (sin cajas grandes; Monitor y Tarifas en la ficha) */}
-                  <div className="mt-2.5 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <MapPin className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
-                      <span className="truncate font-medium">
-                        {act.room || t('studentPortal.noRoom')}
-                      </span>
-                    </div>
-
-                    <div className="flex items-start gap-1.5 min-w-0">
-                      <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                        {act.schedule.length === 0 ? (
-                          <span className="text-slate-400 dark:text-slate-500">
-                            {t('studentPortal.noSchedule')}
-                          </span>
-                        ) : (
-                          act.schedule.map((sch, i) =>
-                            isAdmin || ((isTeacher || isUnion) && isAssignedToMe) ? (
-                              <button
-                                key={i}
-                                type="button"
-                                onClick={() =>
-                                  setQuickSessionTarget({ activity: act, scheduleLabel: sch })
-                                }
-                                title={t('quickSessionModal.scheduleChipTooltip')}
-                                className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-100 hover:text-indigo-700 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300 border border-transparent hover:border-indigo-300 dark:hover:border-indigo-700 transition cursor-pointer"
-                              >
-                                {sch}
-                              </button>
-                            ) : (
-                              <span
-                                key={i}
-                                className="inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300"
-                              >
-                                {sch}
-                              </span>
-                            )
-                          )
+                    {(isAdmin || ((isTeacher || isUnion) && isAssignedToMe)) && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onOpenAddActivity(act)}
+                          title={t('activitiesView.editTooltip')}
+                          className="inline-flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                        >
+                          <Edit2 className="h-4 w-4" />
+                        </button>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => setPendingActivityDelete(act)}
+                            title={t('activitiesView.deleteTooltip')}
+                            className="inline-flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-800 transition"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
                         )}
                       </div>
-                    </div>
+                    )}
+                  </div>
+
+                  {/* Metadatos unificados en texto limpio sin cajas ni pila de etiquetas */}
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <span className="text-emerald-700 dark:text-emerald-300 font-bold uppercase tracking-wider text-[10px]">
+                      {act.category}
+                    </span>
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                    <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300">
+                      <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
+                      <span>{act.room || t('studentPortal.noRoom')}</span>
+                    </span>
+                    {showRequestAction && enrollmentButtonStatus === 'approved' && (
+                      <>
+                        <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                        <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-bold">
+                          <CheckCircle2 className="h-3 w-3 shrink-0" />
+                          <span>{t('activitiesView.alreadyEnrolled')}</span>
+                        </span>
+                      </>
+                    )}
+                    {(isTeacher || isUnion) && isAssignedToMe && (
+                      <>
+                        <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                        <span className="inline-flex items-center gap-1 text-indigo-700 dark:text-indigo-300 font-bold">
+                          <GraduationCap className="h-3 w-3 shrink-0" />
+                          <span>{t('activitiesView.assignedBadge')}</span>
+                        </span>
+                      </>
+                    )}
+                    {showRosterAndManagement && pendingRequestsForActivity.length > 0 && (
+                      <>
+                        <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                        <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300 font-bold tabular-nums">
+                          <Clock className="h-3 w-3 shrink-0" />
+                          <span>
+                            {pendingRequestsForActivity.length === 1
+                              ? t('activitiesView.requestSingular', { count: pendingRequestsForActivity.length })
+                              : t('activitiesView.requestPlural', { count: pendingRequestsForActivity.length })}
+                          </span>
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Horarios */}
+                  <div className="mt-2 flex items-start gap-1.5 min-w-0 text-xs text-slate-600 dark:text-slate-300">
+                    <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    {act.schedule.length === 0 ? (
+                      <span className="text-slate-400 dark:text-slate-500">
+                        {t('studentPortal.noSchedule')}
+                      </span>
+                    ) : isAdmin || ((isTeacher || isUnion) && isAssignedToMe) ? (
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        {act.schedule.map((sch, i) => (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() =>
+                              setQuickSessionTarget({ activity: act, scheduleLabel: sch })
+                            }
+                            title={t('quickSessionModal.scheduleChipTooltip')}
+                            className="inline-flex items-center gap-1 min-h-[34px] md:min-h-0 rounded-md bg-slate-100 dark:bg-slate-800/80 px-2 py-1 md:py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-100 hover:text-indigo-700 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300 border border-transparent hover:border-indigo-300 dark:hover:border-indigo-700 transition cursor-pointer tabular-nums"
+                          >
+                            {sch}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 tabular-nums break-words">
+                        {act.schedule.join(' · ')}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -849,7 +820,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         title={t('activitiesView.whatsappTooltip')}
-                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30 p-2.5 sm:px-3 sm:py-2.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition whitespace-nowrap shrink-0"
+                        className="min-h-[44px] md:min-h-[38px] min-w-[44px] inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30 p-2.5 sm:px-3 sm:py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition whitespace-nowrap shrink-0"
                       >
                         <MessageCircle className="h-3.5 w-3.5 shrink-0" />
                         <span className="hidden sm:inline">{t('activitiesView.whatsapp')}</span>
@@ -872,12 +843,14 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                   <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-3">
                     {/* Solicitudes pendientes de confirmación por profesor/admin */}
                     {pendingRequestsForActivity.length > 0 && (
-                      <div className="rounded-xl border border-amber-500/35 bg-amber-50/70 dark:bg-amber-950/25 p-2.5 space-y-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          {t('activitiesView.pendingRequestsTitle', { count: pendingRequestsForActivity.length })}
-                        </span>
-                        <div className="@container space-y-1.5">
+                      <div className="@container rounded-xl border border-amber-500/35 bg-amber-50/50 dark:bg-amber-950/20 overflow-hidden">
+                        <div className="px-3 py-2 bg-amber-100/50 dark:bg-amber-950/35 border-b border-amber-500/20">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {t('activitiesView.pendingRequestsTitle', { count: pendingRequestsForActivity.length })}
+                          </span>
+                        </div>
+                        <div className="divide-y divide-amber-500/20">
                           {pendingRequestsForActivity.map(st => {
                             const confirmKey = `confirm:${st.id}:${act.id}`;
                             const rejectKey = `reject:${st.id}:${act.id}`;
@@ -885,7 +858,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                             return (
                               <div
                                 key={st.id}
-                                className="flex items-center justify-between gap-2 rounded-lg bg-white/90 dark:bg-slate-900/90 px-2.5 py-2 text-xs border border-amber-500/20"
+                                className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
                               >
                                 <div className="min-w-0 flex-1">
                                   <StudentNameButton
@@ -897,36 +870,36 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                                     className="font-bold text-slate-900 dark:text-white break-words text-left block"
                                   />
                                 </div>
-                                <div className="flex items-center gap-1 shrink-0">
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() => handleConfirmPendingEnrollment(st.id, st.name, act)}
-                                      title={t('activitiesView.confirmTooltip')}
-                                      aria-label={t('activitiesView.confirmTooltip')}
-                                      className="inline-flex h-11 min-w-[44px] w-11 @[340px]:w-auto md:h-auto md:min-w-0 items-center justify-center @[340px]:gap-1 rounded-lg bg-emerald-600 @[340px]:px-2.5 md:px-2 @[340px]:py-1 text-[11px] font-bold text-white hover:bg-emerald-700 transition disabled:opacity-50 whitespace-nowrap"
-                                    >
-                                      {busyActivityKey === confirmKey ? (
-                                        <Loader2 className="h-3.5 w-3.5 @[340px]:h-3 @[340px]:w-3 animate-spin" />
-                                      ) : (
-                                        <Check className="h-3.5 w-3.5 @[340px]:h-3 @[340px]:w-3" />
-                                      )}
-                                      <span className="hidden @[340px]:inline">{t('activitiesView.confirmButton')}</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() => handleRejectPendingEnrollment(st.id, st.name, act)}
-                                      title={t('activitiesView.rejectTooltip')}
-                                      aria-label={t('activitiesView.rejectAria', { name: st.name })}
-                                      className="inline-flex h-11 w-11 md:h-7 md:w-7 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition disabled:opacity-50"
-                                    >
-                                      {busyActivityKey === rejectKey ? (
-                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                      ) : (
-                                        <X className="h-3.5 w-3.5" />
-                                      )}
-                                    </button>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => handleConfirmPendingEnrollment(st.id, st.name, act)}
+                                    title={t('activitiesView.confirmTooltip')}
+                                    aria-label={t('activitiesView.confirmTooltip')}
+                                    className="inline-flex h-10 min-w-[40px] w-10 @[400px]:w-auto md:h-auto md:min-w-0 items-center justify-center @[400px]:gap-1 rounded-lg bg-emerald-600 @[400px]:px-2.5 md:px-2 @[400px]:py-1 text-[11px] font-bold text-white hover:bg-emerald-700 transition disabled:opacity-50 whitespace-nowrap"
+                                  >
+                                    {busyActivityKey === confirmKey ? (
+                                      <Loader2 className="h-3.5 w-3.5 @[400px]:h-3 @[400px]:w-3 animate-spin" />
+                                    ) : (
+                                      <Check className="h-3.5 w-3.5 @[400px]:h-3 @[400px]:w-3" />
+                                    )}
+                                    <span className="hidden @[400px]:inline">{t('activitiesView.confirmButton')}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => handleRejectPendingEnrollment(st.id, st.name, act)}
+                                    title={t('activitiesView.rejectTooltip')}
+                                    aria-label={t('activitiesView.rejectAria', { name: st.name })}
+                                    className="inline-flex h-10 w-10 md:h-7 md:w-7 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition disabled:opacity-50"
+                                  >
+                                    {busyActivityKey === rejectKey ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    ) : (
+                                      <X className="h-3.5 w-3.5" />
+                                    )}
+                                  </button>
                                 </div>
                               </div>
                             );
@@ -937,12 +910,14 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
 
                     {/* Solicitudes de baja pendientes de revisión por profesor/admin */}
                     {pendingDropsForActivity.length > 0 && (
-                      <div className="rounded-xl border border-rose-500/35 bg-rose-50/60 dark:bg-rose-950/20 p-2.5 space-y-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300 flex items-center gap-1">
-                          <AlertTriangle className="h-3 w-3" />
-                          {t('activitiesView.pendingDropsTitle', { count: pendingDropsForActivity.length })}
-                        </span>
-                        <div className="@container space-y-1.5">
+                      <div className="@container rounded-xl border border-rose-500/35 bg-rose-50/40 dark:bg-rose-950/20 overflow-hidden">
+                        <div className="px-3 py-2 bg-rose-100/50 dark:bg-rose-950/35 border-b border-rose-500/20">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300 flex items-center gap-1">
+                            <AlertTriangle className="h-3 w-3" />
+                            {t('activitiesView.pendingDropsTitle', { count: pendingDropsForActivity.length })}
+                          </span>
+                        </div>
+                        <div className="divide-y divide-rose-500/20">
                           {pendingDropsForActivity.map(st => {
                             const dropEnr = st.activities.find(a => a.activityId === act.id);
                             const rejectDropKey = `rejectDrop:${st.id}:${act.id}`;
@@ -955,32 +930,29 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                             return (
                               <div
                                 key={st.id}
-                                className="flex flex-wrap @[360px]:flex-nowrap items-center justify-between gap-2 rounded-lg bg-white/90 dark:bg-slate-900/90 px-2.5 py-2 text-xs border border-rose-500/20"
+                                className="flex flex-wrap @[460px]:flex-nowrap items-center justify-between gap-2 px-3 py-2 text-xs"
                               >
                                 <div className="min-w-0 flex-1 space-y-0.5">
-                                  <div>
-                                    <StudentNameButton
-                                      name={st.name}
-                                      phone={st.phone}
-                                      email={st.email}
-                                      subtitle={act.name}
-                                      canViewContact={isAdmin || ((isTeacher || isUnion) && isAssignedToMe)}
-                                      className="font-bold text-slate-900 dark:text-white break-words text-left"
-                                    />
-                                  </div>
+                                  <StudentNameButton
+                                    name={st.name}
+                                    phone={st.phone}
+                                    email={st.email}
+                                    subtitle={act.name}
+                                    canViewContact={isAdmin || ((isTeacher || isUnion) && isAssignedToMe)}
+                                    className="font-bold text-slate-900 dark:text-white break-words text-left block"
+                                  />
                                   {(unpaidCount > 0 || dropEnr?.dropReason) && (
-                                    <div className="flex flex-wrap items-center gap-1.5">
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 break-words tabular-nums">
                                       {unpaidCount > 0 && (
-                                        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-800 dark:text-amber-300">
+                                        <span className="font-bold text-amber-700 dark:text-amber-300">
                                           ! {unpaidCount}
                                         </span>
                                       )}
-                                      {dropEnr?.dropReason && (
-                                        <span className="text-[10px] text-slate-500 dark:text-slate-400 break-words">
-                                          {dropEnr.dropReason}
-                                        </span>
+                                      {unpaidCount > 0 && dropEnr?.dropReason && (
+                                        <span aria-hidden="true"> · </span>
                                       )}
-                                    </div>
+                                      {dropEnr?.dropReason && <span>{dropEnr.dropReason}</span>}
+                                    </p>
                                   )}
                                 </div>
                                 <div className="flex items-center gap-1.5 shrink-0 ml-auto">
@@ -997,7 +969,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                                         dropReason: dropEnr?.dropReason
                                       })
                                     }
-                                    className="inline-flex min-h-[44px] md:min-h-0 items-center gap-1 rounded-lg bg-amber-600 px-3 py-2 md:px-2.5 md:py-1 text-[11px] font-bold text-white hover:bg-amber-700 transition disabled:opacity-50 whitespace-nowrap"
+                                    className="inline-flex min-h-[40px] md:min-h-0 items-center gap-1 rounded-lg bg-amber-600 px-3 py-1.5 md:px-2.5 md:py-1 text-[11px] font-bold text-white hover:bg-amber-700 transition disabled:opacity-50 whitespace-nowrap"
                                   >
                                     <AlertTriangle className="h-3 w-3" />
                                     <span>{t('activitiesView.reviewDropButton')}</span>
@@ -1006,7 +978,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => handleRejectDrop(st.id, st.name, act.id, act.name)}
-                                    className="inline-flex min-h-[44px] md:min-h-0 items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 md:px-2 md:py-1 text-[11px] font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50 whitespace-nowrap"
+                                    className="inline-flex min-h-[40px] md:min-h-0 items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 md:px-2 md:py-1 text-[11px] font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50 whitespace-nowrap"
                                   >
                                     {busyActivityKey === rejectDropKey ? (
                                       <Loader2 className="h-3 w-3 animate-spin" />
@@ -1025,7 +997,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
 
                     <div>
                       <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                        <span className="flex items-center gap-1.5">
+                        <span className="flex items-center gap-1.5 tabular-nums">
                           <Users className="h-3.5 w-3.5 text-emerald-600" />
                           <span>{t('activitiesView.enrolledCount', { count: enrolledStudents.length })}</span>
                         </span>
@@ -1037,7 +1009,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                                 ? onOpenEnrollStudent(act.id)
                                 : onOpenAddStudent()
                             }
-                            className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+                            className="min-h-[36px] md:min-h-0 inline-flex items-center text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline px-1"
                           >
                             {t('activitiesView.enrollShortButton')}
                           </button>
@@ -1048,7 +1020,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                         <span className="text-xs text-slate-400 italic">{t('activitiesView.noStudentsYet')}</span>
                       ) : (
                         <div className="@container rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900">
-                          <div className="hidden @[360px]:grid @[360px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_52px] items-center gap-3 px-3 py-1.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                          <div className="hidden @[520px]:grid @[520px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_52px] items-center gap-3 px-3 py-1.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                             <span>{t('common.columns.student')}</span>
                             <span>{t('common.columns.status')}</span>
                             <span className="text-right">{t('common.columns.action')}</span>
@@ -1064,7 +1036,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                               return (
                                 <div
                                   key={st.id}
-                                  className="px-3 py-2 grid grid-cols-[minmax(0,1fr)_auto] @[360px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_52px] items-center gap-2 @[360px]:gap-3 text-xs hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition"
+                                  className="px-3 py-2 grid grid-cols-[minmax(0,1fr)_auto] @[520px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_52px] items-center gap-2 @[520px]:gap-3 text-xs hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition"
                                 >
                                   <div className="min-w-0">
                                     <StudentNameButton
@@ -1075,31 +1047,32 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                                       canViewContact={isAdmin || ((isTeacher || isUnion) && isAssignedToMe)}
                                       className="font-semibold text-slate-800 dark:text-slate-200 break-words text-left"
                                     />
-                                    <div className="flex items-center gap-1.5 flex-wrap mt-0.5 @[360px]:hidden">
-                                      {isPending && (
-                                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
-                                          {t('activitiesView.pendingDotBadge')}
-                                        </span>
-                                      )}
-                                      {isDropPending && (
-                                        <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-rose-800 dark:text-rose-300">
-                                          {t('activitiesView.dropPendingTag')}
-                                        </span>
-                                      )}
-                                    </div>
+                                    {(isPending || isDropPending) && (
+                                      <p className="text-[11px] font-bold mt-0.5 @[520px]:hidden">
+                                        {isPending ? (
+                                          <span className="text-amber-700 dark:text-amber-300">
+                                            {t('activitiesView.pendingDotBadge')}
+                                          </span>
+                                        ) : (
+                                          <span className="text-rose-700 dark:text-rose-300">
+                                            {t('activitiesView.dropPendingTag')}
+                                          </span>
+                                        )}
+                                      </p>
+                                    )}
                                   </div>
 
-                                  <div className="hidden @[360px]:flex items-center gap-1.5 flex-wrap min-w-0">
+                                  <div className="hidden @[520px]:flex items-center gap-1.5 min-w-0">
                                     {isPending ? (
-                                      <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300 shrink-0">
+                                      <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
                                         {t('activitiesView.pendingDotBadge')}
                                       </span>
                                     ) : isDropPending ? (
-                                      <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-rose-800 dark:text-rose-300 shrink-0">
+                                      <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300">
                                         {t('activitiesView.dropPendingTag')}
                                       </span>
                                     ) : (
-                                      <span className="inline-flex items-center rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                      <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                                         {t('adminUsers.studentStatus.active')}
                                       </span>
                                     )}
@@ -1117,7 +1090,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                                         })
                                       }
                                       title={t('activitiesView.removeStudentTooltip', { name: st.name, activity: act.name })}
-                                      className="inline-flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50/60 dark:bg-rose-950/20 text-rose-500 dark:text-rose-400 hover:text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition"
+                                      className="inline-flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50/60 dark:bg-rose-950/20 text-rose-500 dark:text-rose-400 hover:text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-950/50 transition"
                                     >
                                       <UserMinus className="h-3.5 w-3.5" />
                                     </button>
@@ -1169,7 +1142,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                 type="button"
                 disabled={isRemoving}
                 onClick={() => setPendingRemoval(null)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                className="min-h-[44px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
               >
                 {t('activitiesView.removalModal.cancel')}
               </button>
@@ -1177,7 +1150,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                 type="button"
                 disabled={isRemoving}
                 onClick={handleConfirmUnenroll}
-                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white transition disabled:opacity-60 bg-rose-600 hover:bg-rose-700"
+                className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white transition disabled:opacity-60 bg-rose-600 hover:bg-rose-700"
               >
                 {isRemoving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 <span>
@@ -1229,7 +1202,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
               <button
                 type="button"
                 onClick={() => setPendingActivityDelete(null)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                className="min-h-[44px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
               >
                 {t('activitiesView.deleteModal.cancel')}
               </button>
@@ -1240,7 +1213,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                   setPendingActivityDelete(null);
                   await deleteActivity(idToDelete);
                 }}
-                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 transition"
+                className="min-h-[44px] md:min-h-0 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 transition"
               >
                 {t('activitiesView.deleteModal.confirm')}
               </button>

@@ -824,7 +824,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
     if (msgs.length === 0) return null;
 
     return (
-      <div className="mt-3 pt-2.5 border-t border-slate-200/70 dark:border-slate-700/60 space-y-2">
+      <div className="mt-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/60 divide-y divide-slate-200/60 dark:divide-slate-800">
         {msgs.map(msg => {
           const isApproved = msg.status === 'approved';
           const isRejected = msg.status === 'rejected';
@@ -833,68 +833,63 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
             : '';
 
           return (
-            <div
-              key={msg.id}
-              className={`rounded-lg border p-2.5 text-[11px] space-y-1.5 ${
-                isApproved
-                  ? 'border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/25'
-                  : isRejected
-                  ? 'border-rose-500/30 bg-rose-50/70 dark:bg-rose-950/25'
-                  : 'border-indigo-500/25 bg-indigo-50/60 dark:bg-indigo-950/20'
-              }`}
-            >
+            <div key={msg.id} className="py-2 first:pt-0 last:pb-0 text-[11px] space-y-1">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    isApproved
-                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                  <span
+                    className={`font-bold ${
+                      isApproved
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : isRejected
+                        ? 'text-rose-700 dark:text-rose-300'
+                        : 'text-indigo-700 dark:text-indigo-300'
+                    }`}
+                  >
+                    {isApproved
+                      ? t('studentPortal.paymentMessages.statusApproved')
                       : isRejected
-                      ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                      : 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
-                  }`}
-                >
-                  {isApproved
-                    ? t('studentPortal.paymentMessages.statusApproved')
-                    : isRejected
-                    ? t('studentPortal.paymentMessages.statusRejected')
-                    : t('studentPortal.paymentMessages.statusPending')}
-                </span>
-
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-slate-400">
+                      ? t('studentPortal.paymentMessages.statusRejected')
+                      : t('studentPortal.paymentMessages.statusPending')}
+                  </span>
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                  <span className="text-[10px] text-slate-400 tabular-nums">
                     {new Date(msg.createdAt).toLocaleDateString()}
                   </span>
-                  {msg.status === 'pending' && (
-                    <button
-                      type="button"
-                      disabled={cancellingPaymentMsgId === msg.id}
-                      onClick={() => handleCancelPaymentMsg(msg.id)}
-                      className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400 hover:underline disabled:opacity-50"
-                      title={t('studentPortal.paymentMessages.cancelTooltip')}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                      <span>
-                        {cancellingPaymentMsgId === msg.id
-                          ? '...'
-                          : t('studentPortal.paymentMessages.cancelButton')}
-                      </span>
-                    </button>
-                  )}
                 </div>
+
+                {msg.status === 'pending' && (
+                  <button
+                    type="button"
+                    disabled={cancellingPaymentMsgId === msg.id}
+                    onClick={() => handleCancelPaymentMsg(msg.id)}
+                    className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1 px-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline disabled:opacity-50"
+                    title={t('studentPortal.paymentMessages.cancelTooltip')}
+                  >
+                    <Trash2 className="h-3 w-3 shrink-0" />
+                    <span>
+                      {cancellingPaymentMsgId === msg.id
+                        ? '...'
+                        : t('studentPortal.paymentMessages.cancelButton')}
+                    </span>
+                  </button>
+                )}
               </div>
 
               {msg.reportedPaid && (
-                <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 flex flex-wrap items-center gap-1.5">
-                  <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300">
+                <p className="text-[11px] text-slate-700 dark:text-slate-200">
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-300">
                     {t('studentPortal.paymentMessages.reportedPaidTag')}
                   </span>
                   {msg.paidToName && (
-                    <span>
+                    <>
+                      {' · '}
                       {t('studentPortal.paymentMessages.paidToPrefix')} <strong>{msg.paidToName}</strong>
-                    </span>
+                    </>
                   )}
-                  {methodLabel && <span className="text-slate-500 dark:text-slate-400">({methodLabel})</span>}
-                </div>
+                  {methodLabel && (
+                    <span className="text-slate-500 dark:text-slate-400"> ({methodLabel})</span>
+                  )}
+                </p>
               )}
 
               {msg.message && (
@@ -904,15 +899,13 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
               )}
 
               {msg.teacherEvaluation && (
-                <div className="rounded-md bg-white/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700/70 px-2.5 py-1.5 text-[11px]">
-                  <span className="font-bold text-slate-700 dark:text-slate-200 block text-[10px] uppercase tracking-wide">
+                <div className="pt-1 text-[11px] text-slate-700 dark:text-slate-300">
+                  <span className="font-bold text-slate-600 dark:text-slate-200">
                     {t('studentPortal.paymentMessages.teacherEvaluationLabel', {
                       teacher: msg.teacherName || t('studentPortal.paymentMessageModal.paidToTeacherFallback')
-                    })}
-                  </span>
-                  <p className="text-slate-800 dark:text-slate-200 mt-0.5">
-                    {msg.teacherEvaluation}
-                  </p>
+                    })}:
+                  </span>{' '}
+                  <span>{msg.teacherEvaluation}</span>
                 </div>
               )}
             </div>
@@ -1014,12 +1007,12 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
 
           {/* Selector de alumno para simulación rápida (solo Administrador) */}
           {currentRole === UserRole.Admin && (
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('studentPortal.viewAs')}</span>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <span className="text-xs text-slate-500 dark:text-slate-400 font-medium shrink-0">{t('studentPortal.viewAs')}</span>
               <select
                 value={currentStudentId}
                 onChange={e => setCurrentStudentId(e.target.value)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+                className="flex-1 sm:flex-initial min-h-[40px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
               >
                 {students.map(s => (
                   <option key={s.id} value={s.id}>
@@ -1067,27 +1060,31 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
             return (
               <div className="rounded-2xl border border-emerald-500/30 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap text-xs">
                     <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                       {t('studentPortal.nextClass.label')}
                     </span>
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap ${
+                      className={`inline-flex items-center gap-1 font-bold whitespace-nowrap ${
                         isToday
-                          ? 'bg-emerald-600 text-white'
+                          ? 'text-emerald-700 dark:text-emerald-300'
                           : isTomorrow
-                          ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                          ? 'text-sky-700 dark:text-sky-300'
+                          : 'text-slate-700 dark:text-slate-200'
                       }`}
                     >
                       <Calendar className="h-3 w-3 shrink-0" />
                       <span>{dateBadgeLabel}</span>
                     </span>
                     {nextOpt.timeLine && (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums">
-                        <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                        <span>{nextOpt.timeLine}</span>
-                      </span>
+                      <>
+                        <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                        <span className="inline-flex items-center gap-1 font-bold text-slate-700 dark:text-slate-200 tabular-nums whitespace-nowrap">
+                          <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <span>{nextOpt.timeLine}</span>
+                        </span>
+                      </>
                     )}
                   </div>
 
@@ -1102,9 +1099,9 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                   </div>
 
                   {hasSessionExceptions && (
-                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                    <div className="flex items-center gap-x-3 gap-y-1 flex-wrap pt-0.5 text-[11px]">
                       {substituteTeacherName && (
-                        <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300">
                           <AlertTriangle className="h-3 w-3 shrink-0" />
                           <span>
                             {t('studentPortal.nextClass.teacherChangeBadge', {
@@ -1114,7 +1111,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                         </span>
                       )}
                       {roomOverride && (
-                        <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300">
                           <MapPin className="h-3 w-3 shrink-0" />
                           <span>
                             {t('studentPortal.nextClass.roomChangeBadge', {
@@ -1124,7 +1121,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                         </span>
                       )}
                       {sessionNotice && (
-                        <span className="inline-flex items-center gap-1 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[11px] font-semibold text-indigo-800 dark:text-indigo-200">
+                        <span className="inline-flex items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-300">
                           <Info className="h-3 w-3 shrink-0" />
                           <span>
                             {t('studentPortal.nextClass.sessionNoticeBadge', {
@@ -1137,7 +1134,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
                   <ClassParticipantsTrigger
                     activity={nextAct}
                     sessionDate={nextOpt.dateStr}
@@ -1160,10 +1157,10 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                   {activeAbsence ? (
                     <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-between sm:justify-end">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold ${
+                        className={`inline-flex items-center gap-1 text-xs font-bold ${
                           activeAbsence.status === 'approved'
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                            ? 'text-emerald-700 dark:text-emerald-300'
+                            : 'text-sky-700 dark:text-sky-300'
                         }`}
                       >
                         <CalendarX2 className="h-3.5 w-3.5 shrink-0" />
@@ -1282,36 +1279,38 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                   {' '}{t('studentPortal.yourActivitiesSchedules')}
                 </span>
               </h3>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap shrink-0">
+              <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap text-[11px] font-semibold tabular-nums">
+                <span className="text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
                   {enrolledActivities.length === 1
                     ? t('studentPortal.workshopSingular', { count: enrolledActivities.length })
                     : t('studentPortal.workshopPlural', { count: enrolledActivities.length })}
                 </span>
                 {pendingRequestedActivities.length > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 whitespace-nowrap shrink-0">
-                    <Clock className="h-3 w-3" />
-                    <span className="sm:hidden">
-                      {pendingRequestedActivities.length === 1
-                        ? t('studentPortal.pendingCountMobileOne', { count: pendingRequestedActivities.length })
-                        : t('studentPortal.pendingCountMobileMany', { count: pendingRequestedActivities.length })}
+                  <>
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                    <span className="text-amber-700 dark:text-amber-300 whitespace-nowrap">
+                      <span className="sm:hidden">
+                        {pendingRequestedActivities.length === 1
+                          ? t('studentPortal.pendingCountMobileOne', { count: pendingRequestedActivities.length })
+                          : t('studentPortal.pendingCountMobileMany', { count: pendingRequestedActivities.length })}
+                      </span>
+                      <span className="hidden sm:inline">
+                        {pendingRequestedActivities.length === 1
+                          ? t('studentPortal.pendingCountDesktopOne', { count: pendingRequestedActivities.length })
+                          : t('studentPortal.pendingCountDesktopMany', { count: pendingRequestedActivities.length })}
+                      </span>
                     </span>
-                    <span className="hidden sm:inline">
-                      {pendingRequestedActivities.length === 1
-                        ? t('studentPortal.pendingCountDesktopOne', { count: pendingRequestedActivities.length })
-                        : t('studentPortal.pendingCountDesktopMany', { count: pendingRequestedActivities.length })}
-                    </span>
-                  </span>
+                  </>
                 )}
                 {myActiveAbsencesCount > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300 whitespace-nowrap shrink-0">
-                    <CalendarX2 className="h-3 w-3" />
-                    <span>
+                  <>
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                    <span className="text-sky-700 dark:text-sky-300 whitespace-nowrap">
                       {myActiveAbsencesCount === 1
                         ? t('studentPortal.absencesBadgeOne', { count: myActiveAbsencesCount })
                         : t('studentPortal.absencesBadgeMany', { count: myActiveAbsencesCount })}
                     </span>
-                  </span>
+                  </>
                 )}
               </div>
               <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -1403,14 +1402,18 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                               type="button"
                               onClick={() => handleOpenPaymentFromActivity(act.id)}
                               aria-label={t('studentPortal.payFeeActionAria', { activity: act.name })}
-                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0 whitespace-nowrap min-h-[28px] hover:brightness-95 active:scale-95 transition cursor-pointer ${paymentBadge.className}`}
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold shrink-0 whitespace-nowrap min-h-[36px] sm:min-h-[28px] hover:brightness-95 active:scale-95 transition cursor-pointer ${paymentBadge.className}`}
                             >
                               {badgeIcon}
                               <span>{paymentBadge.label}</span>
                             </button>
                           ) : (
                             <span
-                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0 whitespace-nowrap ${paymentBadge.className}`}
+                              className={`inline-flex items-center gap-1 text-[11px] font-bold shrink-0 whitespace-nowrap ${
+                                paymentBadge.icon === 'paid'
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-slate-400 dark:text-slate-500'
+                              }`}
                             >
                               {badgeIcon}
                               <span>{paymentBadge.label}</span>
@@ -1419,33 +1422,24 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                         </div>
 
                         {isDropPending && (
-                          <div className="mt-1">
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 whitespace-nowrap">
-                              <Clock className="h-3 w-3 shrink-0" />
-                              <span>{t('studentPortal.dropPendingBadge')}</span>
-                            </span>
+                          <div className="mt-1 flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                            <Clock className="h-3 w-3 shrink-0" />
+                            <span>{t('studentPortal.dropPendingBadge')}</span>
                           </div>
                         )}
 
                         {/* Horarios compactos (sin repetir aula/profesor habitual) */}
                         <div className="mt-1.5 flex items-start gap-1.5 min-w-0 text-xs text-slate-600 dark:text-slate-300">
                           <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                          <div className="flex flex-wrap items-center gap-1 min-w-0">
-                            {act.schedule.length === 0 ? (
-                              <span className="text-slate-400 dark:text-slate-500">
-                                {t('studentPortal.noSchedule')}
-                              </span>
-                            ) : (
-                              act.schedule.map((sch, i) => (
-                                <span
-                                  key={i}
-                                  className="inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800/80 px-1.5 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300"
-                                >
-                                  {sch}
-                                </span>
-                              ))
-                            )}
-                          </div>
+                          {act.schedule.length === 0 ? (
+                            <span className="text-slate-400 dark:text-slate-500">
+                              {t('studentPortal.noSchedule')}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 tabular-nums break-words">
+                              {act.schedule.join(' · ')}
+                            </span>
+                          )}
                         </div>
 
                         {/* Excepciones puntuales de la próxima sesión (solo si cambian respecto a lo habitual) */}
@@ -1453,10 +1447,10 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                           (nextSessionInfo.substituteTeacherName ||
                             nextSessionInfo.roomOverride ||
                             nextSessionInfo.sessionNotice) && (
-                            <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
                               {nextSessionInfo.substituteTeacherName && (
-                                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                                  <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
+                                <span className="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300">
+                                  <AlertTriangle className="h-3 w-3 shrink-0" />
                                   <span>
                                     {t('studentPortal.nextClass.teacherChangeBadge', {
                                       teacher: nextSessionInfo.substituteTeacherName
@@ -1465,8 +1459,8 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                                 </span>
                               )}
                               {nextSessionInfo.roomOverride && (
-                                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                                  <MapPin className="h-2.5 w-2.5 shrink-0" />
+                                <span className="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300">
+                                  <MapPin className="h-3 w-3 shrink-0" />
                                   <span>
                                     {t('studentPortal.nextClass.roomChangeBadge', {
                                       room: nextSessionInfo.roomOverride
@@ -1475,8 +1469,8 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                                 </span>
                               )}
                               {nextSessionInfo.sessionNotice && (
-                                <span className="inline-flex items-center gap-1 rounded-md border border-indigo-500/25 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800 dark:text-indigo-200">
-                                  <Info className="h-2.5 w-2.5 shrink-0" />
+                                <span className="inline-flex items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-300">
+                                  <Info className="h-3 w-3 shrink-0" />
                                   <span>
                                     {t('studentPortal.nextClass.sessionNoticeBadge', {
                                       notice: nextSessionInfo.sessionNotice
@@ -1496,7 +1490,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                             onClick={() => openReportAbsenceModal(act)}
                             title={t('studentPortal.reportAbsenceButton')}
                             aria-label={t('studentPortal.reportAbsenceAria', { name: act.name })}
-                            className="flex-1 min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-200 dark:border-sky-800/80 bg-sky-50/70 dark:bg-sky-950/25 px-3 py-1.5 text-xs font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-600 hover:text-white dark:hover:bg-sky-600 dark:hover:text-white transition whitespace-nowrap active:scale-[0.99]"
+                            className="flex-1 min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-200 dark:border-sky-800/80 bg-sky-50/70 dark:bg-sky-950/25 px-3 py-1.5 text-xs font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-600 hover:text-white dark:hover:bg-sky-600 dark:hover:text-white transition whitespace-nowrap active:scale-[0.99]"
                           >
                             <CalendarX2 className="h-3.5 w-3.5 shrink-0" />
                             <span className="truncate">{t('studentPortal.reportAbsenceButton')}</span>
@@ -1509,23 +1503,33 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
               </div>
             )}
 
-            {/* Sub-bloque agrupado: Solicitudes de inscripción pendientes */}
+            {/* Sub-bloque agrupado: Solicitudes de inscripción pendientes (lista plana sin tarjetas anidadas) */}
             {pendingRequestedActivities.length > 0 && currentStudent && (
               <div
                 className={`${
                   enrolledActivities.length > 0 ? 'pt-2.5 border-t border-slate-100 dark:border-slate-800' : ''
                 }`}
               >
-                <div className="rounded-xl border border-amber-500/35 bg-amber-50/70 dark:bg-amber-950/20 p-2.5 sm:p-3.5 space-y-2">
-                  <h4 className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-                    <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                    <span>{t('studentPortal.pendingConfirmTitle', { count: pendingRequestedActivities.length })}</span>
-                  </h4>
+                <div className="@container rounded-xl border border-amber-500/35 bg-amber-50/50 dark:bg-amber-950/15 overflow-hidden">
+                  <div className="px-3 py-2 bg-amber-100/50 dark:bg-amber-950/35 border-b border-amber-500/20">
+                    <h4 className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                      <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                      <span>{t('studentPortal.pendingConfirmTitle', { count: pendingRequestedActivities.length })}</span>
+                    </h4>
+                  </div>
 
-                  {/* Móvil: tarjetas compactas */}
-                  <div className="md:hidden space-y-2">
-                    {pendingRequestedActivities.map(({ activity }) => {
+                  {/* Escritorio cabecera */}
+                  <div className="hidden @[640px]:grid @[640px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_104px_116px] items-center gap-3 px-3 py-1.5 bg-amber-100/30 dark:bg-amber-950/20 border-b border-amber-500/15 text-[10px] font-bold uppercase tracking-wider text-amber-800/80 dark:text-amber-300/80">
+                    <span>{t('common.columns.workshop')}</span>
+                    <span>{t('common.columns.teacher')}</span>
+                    <span>{t('common.columns.requestedAt')}</span>
+                    <span className="text-right">{t('common.columns.action')}</span>
+                  </div>
+
+                  <div className="divide-y divide-amber-500/20">
+                    {pendingRequestedActivities.map(({ enrollment, activity }) => {
                       if (!activity) return null;
+                      const teacherItem = teachers.find(tc => tc.id === activity.teacherId);
                       const isBusy = cancellingActivityId === activity.id;
                       const rateText =
                         activity.billingMode === 'per_class'
@@ -1536,84 +1540,62 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                               monthly: activity.defaultPriceMonthly
                             });
                       return (
-                        <div
-                          key={activity.id}
-                          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-xs space-y-2"
-                        >
-                          <div className="flex items-start justify-between gap-2">
+                        <div key={activity.id} className="px-3 py-2.5">
+                          {/* Móvil: fila limpia de 2 líneas */}
+                          <div className="@[640px]:hidden space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedActivityForModal(activity)}
+                                className="min-w-0 flex-1 text-left text-sm font-bold text-slate-900 dark:text-white leading-tight break-words hover:text-indigo-600"
+                              >
+                                {activity.name}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={async () => {
+                                  setCancellingActivityId(activity.id);
+                                  try {
+                                    await cancelActivityEnrollmentRequest(currentStudent.id, activity.id);
+                                  } finally {
+                                    setCancellingActivityId(null);
+                                  }
+                                }}
+                                className="min-h-[40px] inline-flex items-center justify-center gap-1 rounded-xl border border-rose-300 dark:border-rose-800 bg-white dark:bg-slate-900 px-3 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white transition whitespace-nowrap shrink-0 disabled:opacity-50"
+                              >
+                                {isBusy ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                                ) : (
+                                  <X className="h-3.5 w-3.5 shrink-0" />
+                                )}
+                                <span>{isBusy ? t('studentPortal.cancelling') : t('studentPortal.cancel')}</span>
+                              </button>
+                            </div>
+                            <p className="text-[11px] text-slate-600 dark:text-slate-300 tabular-nums break-words">
+                              <span className="font-semibold text-amber-800 dark:text-amber-300">
+                                {t('activitiesView.requestPending')}
+                              </span>
+                              <span aria-hidden="true"> · </span>
+                              <span className="font-bold text-slate-900 dark:text-white">{rateText}</span>
+                              {activity.schedule.length > 0 && (
+                                <>
+                                  <span aria-hidden="true"> · </span>
+                                  <span>{activity.schedule.join(', ')}</span>
+                                </>
+                              )}
+                            </p>
+                          </div>
+
+                          {/* Escritorio */}
+                          <div className="hidden @[640px]:grid @[640px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_104px_116px] items-center gap-3 text-xs">
                             <button
                               type="button"
                               onClick={() => setSelectedActivityForModal(activity)}
-                              className="text-left text-sm font-bold text-slate-900 dark:text-white leading-tight break-words hover:text-indigo-600"
+                              className="text-left font-bold text-slate-900 dark:text-white break-words min-w-0 hover:text-indigo-600"
                             >
                               {activity.name}
                             </button>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 whitespace-nowrap shrink-0">
-                              <Clock className="h-2.5 w-2.5" />
-                              <span>{t('activitiesView.requestPending')}</span>
-                            </span>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
-                            <span className="font-bold tabular-nums text-slate-900 dark:text-white">
-                              {rateText}
-                            </span>
-                            {activity.schedule.length > 0 && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="truncate">{activity.schedule.join(', ')}</span>
-                              </>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={async () => {
-                                setCancellingActivityId(activity.id);
-                                try {
-                                  await cancelActivityEnrollmentRequest(currentStudent.id, activity.id);
-                                } finally {
-                                  setCancellingActivityId(null);
-                                }
-                              }}
-                              className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/30 px-3 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white transition whitespace-nowrap active:scale-[0.99] disabled:opacity-50"
-                            >
-                              {isBusy ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-                              ) : (
-                                <X className="h-3.5 w-3.5 shrink-0" />
-                              )}
-                              <span>{isBusy ? t('studentPortal.cancelling') : t('studentPortal.cancel')}</span>
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Escritorio */}
-                  <div className="hidden md:block rounded-xl border border-amber-500/25 bg-white/80 dark:bg-slate-900/60 overflow-hidden">
-                    <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_104px_116px] items-center gap-3 px-3 py-2 bg-amber-100/50 dark:bg-amber-950/40 border-b border-amber-500/20 text-[10px] font-bold uppercase tracking-wider text-amber-800/80 dark:text-amber-300/80">
-                      <span>{t('common.columns.workshop')}</span>
-                      <span>{t('common.columns.teacher')}</span>
-                      <span>{t('common.columns.requestedAt')}</span>
-                      <span className="text-right">{t('common.columns.action')}</span>
-                    </div>
-                    <div className="divide-y divide-amber-500/20">
-                      {pendingRequestedActivities.map(({ enrollment, activity }) => {
-                        if (!activity) return null;
-                        const teacherItem = teachers.find(tc => tc.id === activity.teacherId);
-                        const isBusy = cancellingActivityId === activity.id;
-                        return (
-                          <div
-                            key={activity.id}
-                            className="px-3 py-2.5 grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_104px_116px] items-center gap-3 text-xs hover:bg-amber-50/40 dark:hover:bg-amber-950/20 transition"
-                          >
-                            <span className="font-bold text-slate-900 dark:text-white break-words min-w-0">
-                              {activity.name}
-                            </span>
                             <span className="text-[11px] text-slate-600 dark:text-slate-300 break-words min-w-0">
                               {teacherItem?.name || '—'}
                             </span>
@@ -1639,9 +1621,9 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                               </button>
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -1672,26 +1654,27 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                         <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug">
                           {t('studentPortal.historyPanel.title')}
                         </h4>
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="inline-flex items-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap tabular-nums">
+                        <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap text-[11px] font-semibold tabular-nums">
+                          <span className="text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
                             {t('studentPortal.historyPanel.attendancesBadge', {
                               count: historySummaryStats.attendancesCount
                             })}
                           </span>
-                          <span className="inline-flex items-center rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300 whitespace-nowrap tabular-nums">
+                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                          <span className="text-sky-700 dark:text-sky-300 whitespace-nowrap">
                             {t('studentPortal.historyPanel.absencesBadge', {
                               count: historySummaryStats.absencesCount
                             })}
                           </span>
                           {historySummaryStats.pendingCount > 0 && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200 whitespace-nowrap tabular-nums">
-                              <Clock className="h-2.5 w-2.5 shrink-0" />
-                              <span>
+                            <>
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                              <span className="text-amber-700 dark:text-amber-300 whitespace-nowrap">
                                 {t('studentPortal.historyPanel.pendingBadge', {
                                   count: historySummaryStats.pendingCount
                                 })}
                               </span>
-                            </span>
+                            </>
                           )}
                         </div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
@@ -1706,98 +1689,100 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                   </button>
 
                   {isHistoryOpen && (
-                    <div className="p-3 sm:p-4 pt-3 border-t border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 space-y-4">
+                    <div className="border-t border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70">
                       {/* Barra de Filtros: Curso / Taller + Tipo */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-2 min-w-0 sm:max-w-xs w-full">
-                          <Filter className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                          <label className="sr-only" htmlFor="student-history-activity-filter">
-                            {t('studentPortal.historyPanel.filterByWorkshopLabel')}
-                          </label>
-                          <select
-                            id="student-history-activity-filter"
-                            value={historyActivityFilter}
-                            onChange={e => setHistoryActivityFilter(e.target.value)}
-                            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-sky-500"
-                          >
-                            <option value="all">{t('studentPortal.historyPanel.allWorkshopsOption')}</option>
-                            {historyFilterActivities.map(act => (
-                              <option key={act.id} value={act.id}>
-                                {act.name}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 self-start sm:self-auto">
-                          {(
-                            [
-                              { key: 'all', label: t('studentPortal.historyPanel.typeAll') },
-                              { key: 'attendance', label: t('studentPortal.historyPanel.typeAttendances') },
-                              { key: 'absence', label: t('studentPortal.historyPanel.typeAbsences') },
-                              { key: 'pending', label: t('studentPortal.historyPanel.typePending') }
-                            ] as const
-                          ).map(tab => (
-                            <button
-                              key={tab.key}
-                              type="button"
-                              onClick={() => setHistoryTypeFilter(tab.key)}
-                              className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition whitespace-nowrap ${
-                                historyTypeFilter === tab.key
-                                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                              }`}
+                      <div className="p-3 sm:p-4 space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                          <div className="flex items-center gap-2 min-w-0 sm:max-w-xs w-full">
+                            <Filter className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                            <label className="sr-only" htmlFor="student-history-activity-filter">
+                              {t('studentPortal.historyPanel.filterByWorkshopLabel')}
+                            </label>
+                            <select
+                              id="student-history-activity-filter"
+                              value={historyActivityFilter}
+                              onChange={e => setHistoryActivityFilter(e.target.value)}
+                              className="w-full min-h-[40px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-sky-500"
                             >
-                              {tab.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
+                              <option value="all">{t('studentPortal.historyPanel.allWorkshopsOption')}</option>
+                              {historyFilterActivities.map(act => (
+                                <option key={act.id} value={act.id}>
+                                  {act.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
 
-                      {/* Tarjetas resumen según el curso/taller seleccionado */}
-                      <div className="grid grid-cols-3 gap-2.5">
-                        <div className="rounded-xl border border-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-950/20 p-3">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 block">
-                            {t('studentPortal.historyPanel.kpiAttendances')}
-                          </span>
-                          <div className="flex items-baseline gap-1.5 mt-1">
-                            <span className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tabular-nums">
-                              {historySummaryStats.attendancesCount}
-                            </span>
-                            {historySummaryStats.rate !== null && (
-                              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                                ({historySummaryStats.rate}%)
-                              </span>
-                            )}
+                          <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 w-full sm:w-auto">
+                            {(
+                              [
+                                { key: 'all', label: t('studentPortal.historyPanel.typeAll') },
+                                { key: 'attendance', label: t('studentPortal.historyPanel.typeAttendances') },
+                                { key: 'absence', label: t('studentPortal.historyPanel.typeAbsences') },
+                                { key: 'pending', label: t('studentPortal.historyPanel.typePending') }
+                              ] as const
+                            ).map(tab => (
+                              <button
+                                key={tab.key}
+                                type="button"
+                                onClick={() => setHistoryTypeFilter(tab.key)}
+                                className={`min-h-[38px] md:min-h-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition whitespace-nowrap ${
+                                  historyTypeFilter === tab.key
+                                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                }`}
+                              >
+                                {tab.label}
+                              </button>
+                            ))}
                           </div>
                         </div>
 
-                        <div className="rounded-xl border border-sky-500/20 bg-sky-50/50 dark:bg-sky-950/20 p-3">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 block">
-                            {t('studentPortal.historyPanel.kpiAbsences')}
-                          </span>
-                          <span className="text-lg sm:text-xl font-black text-slate-900 dark:text-white mt-1 block tabular-nums">
-                            {historySummaryStats.absencesCount}
-                          </span>
-                        </div>
+                        {/* Tarjetas resumen según el curso/taller seleccionado */}
+                        <div className="grid grid-cols-3 gap-2">
+                          <div className="rounded-xl border border-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-950/20 p-2.5 sm:p-3">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 block">
+                              {t('studentPortal.historyPanel.kpiAttendances')}
+                            </span>
+                            <div className="flex items-baseline gap-1 mt-0.5">
+                              <span className="text-base sm:text-xl font-black text-slate-900 dark:text-white tabular-nums">
+                                {historySummaryStats.attendancesCount}
+                              </span>
+                              {historySummaryStats.rate !== null && (
+                                <span className="text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                  ({historySummaryStats.rate}%)
+                                </span>
+                              )}
+                            </div>
+                          </div>
 
-                        <div className="rounded-xl border border-amber-500/20 bg-amber-50/50 dark:bg-amber-950/20 p-3">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 block">
-                            {t('studentPortal.historyPanel.kpiPending')}
-                          </span>
-                          <span className="text-lg sm:text-xl font-black text-slate-900 dark:text-white mt-1 block tabular-nums">
-                            {historySummaryStats.pendingCount}
-                          </span>
+                          <div className="rounded-xl border border-sky-500/20 bg-sky-50/50 dark:bg-sky-950/20 p-2.5 sm:p-3">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 block">
+                              {t('studentPortal.historyPanel.kpiAbsences')}
+                            </span>
+                            <span className="text-base sm:text-xl font-black text-slate-900 dark:text-white mt-0.5 block tabular-nums">
+                              {historySummaryStats.absencesCount}
+                            </span>
+                          </div>
+
+                          <div className="rounded-xl border border-amber-500/20 bg-amber-50/50 dark:bg-amber-950/20 p-2.5 sm:p-3">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 block">
+                              {t('studentPortal.historyPanel.kpiPending')}
+                            </span>
+                            <span className="text-base sm:text-xl font-black text-slate-900 dark:text-white mt-0.5 block tabular-nums">
+                              {historySummaryStats.pendingCount}
+                            </span>
+                          </div>
                         </div>
                       </div>
 
-                      {/* Listado cronológico de asistencias y ausencias en columnas */}
+                      {/* Listado cronológico plano (sin borde doble) */}
                       {filteredHistoryEntries.length === 0 ? (
-                        <div className="py-6 text-center text-xs text-slate-400 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+                        <div className="py-6 px-3 text-center text-xs text-slate-400 border-t border-slate-100 dark:border-slate-800">
                           {t('studentPortal.historyPanel.empty')}
                         </div>
                       ) : (
-                        <div className="@container rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+                        <div className="@container border-t border-slate-200/80 dark:border-slate-800 overflow-hidden">
                           {/* Cabecera de columnas (escritorio/tablet) */}
                           <div className="hidden @[760px]:grid @[760px]:grid-cols-[92px_minmax(0,1fr)_140px_114px_minmax(0,1.4fr)_124px] items-center gap-3 px-3.5 py-2 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                             <span>{t('studentPortal.historyPanel.colDate')}</span>
@@ -1821,53 +1806,53 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                                 entry.status === 'present'
                                   ? {
                                       label: t('studentPortal.historyPanel.statusPresent'),
-                                      cls: 'border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-                                      icon: <CheckCircle2 className="h-2.5 w-2.5 shrink-0" />
+                                      textCls: 'text-emerald-700 dark:text-emerald-300',
+                                      icon: <CheckCircle2 className="h-3 w-3 shrink-0" />
                                     }
                                   : entry.status === 'partial'
                                   ? {
                                       label: t('studentPortal.historyPanel.statusPartial'),
-                                      cls: 'border-teal-500/35 bg-teal-500/15 text-teal-700 dark:text-teal-300',
-                                      icon: <Clock className="h-2.5 w-2.5 shrink-0" />
+                                      textCls: 'text-teal-700 dark:text-teal-300',
+                                      icon: <Clock className="h-3 w-3 shrink-0" />
                                     }
                                   : entry.status === 'absence_pending'
                                   ? {
                                       label: t('studentPortal.absenceStatus.pending'),
-                                      cls: 'border-amber-500/35 bg-amber-500/15 text-amber-800 dark:text-amber-200',
-                                      icon: <Clock className="h-2.5 w-2.5 shrink-0" />
+                                      textCls: 'text-amber-700 dark:text-amber-300',
+                                      icon: <Clock className="h-3 w-3 shrink-0" />
                                     }
                                   : entry.status === 'absence_approved'
                                   ? {
                                       label: t('studentPortal.absenceStatus.approved'),
-                                      cls: 'border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-                                      icon: <CheckCircle2 className="h-2.5 w-2.5 shrink-0" />
+                                      textCls: 'text-emerald-700 dark:text-emerald-300',
+                                      icon: <CheckCircle2 className="h-3 w-3 shrink-0" />
                                     }
                                   : entry.status === 'absence_rejected'
                                   ? {
                                       label: t('studentPortal.absenceStatus.rejected'),
-                                      cls: 'border-rose-500/35 bg-rose-500/15 text-rose-700 dark:text-rose-300',
-                                      icon: <X className="h-2.5 w-2.5 shrink-0" />
+                                      textCls: 'text-rose-700 dark:text-rose-300',
+                                      icon: <X className="h-3 w-3 shrink-0" />
                                     }
                                   : entry.status === 'absence_reported'
                                   ? {
                                       label: t('studentPortal.absenceStatus.reported'),
-                                      cls: 'border-sky-500/35 bg-sky-500/15 text-sky-700 dark:text-sky-300',
-                                      icon: <CalendarX2 className="h-2.5 w-2.5 shrink-0" />
+                                      textCls: 'text-sky-700 dark:text-sky-300',
+                                      icon: <CalendarX2 className="h-3 w-3 shrink-0" />
                                     }
                                   : {
                                       label: t('studentPortal.historyPanel.statusAbsent'),
-                                      cls: 'border-rose-500/35 bg-rose-500/15 text-rose-700 dark:text-rose-300',
-                                      icon: <AlertCircle className="h-2.5 w-2.5 shrink-0" />
+                                      textCls: 'text-rose-700 dark:text-rose-300',
+                                      icon: <AlertCircle className="h-3 w-3 shrink-0" />
                                     };
 
                               return (
                                 <div
                                   key={entry.key}
-                                  className="px-3.5 py-3 grid grid-cols-[minmax(0,1fr)_auto] @[760px]:grid-cols-[92px_minmax(0,1fr)_140px_114px_minmax(0,1.4fr)_124px] items-center gap-2.5 @[760px]:gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition"
+                                  className="px-3 sm:px-3.5 py-2.5 grid grid-cols-[minmax(0,1fr)_auto] @[760px]:grid-cols-[92px_minmax(0,1fr)_140px_114px_minmax(0,1.4fr)_124px] items-center gap-2.5 @[760px]:gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition"
                                 >
-                                  <div className="min-w-0 space-y-1.5 @[760px]:contents">
-                                    {/* Columna 1 y 2 en móvil en cabecera compacta; columnas separadas en @[760px]+ */}
-                                    <div className="flex items-center justify-between gap-2 @[760px]:contents">
+                                  <div className="min-w-0 space-y-1 @[760px]:contents">
+                                    {/* Columna 1 y 2: Fecha + Taller */}
+                                    <div className="flex items-baseline gap-2 @[760px]:contents">
                                       <span className="font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                                         {entry.date}
                                       </span>
@@ -1876,20 +1861,17 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                                       </span>
                                     </div>
 
-                                    {/* Columna 3 y 4: Estado y Clase cerrada/abierta */}
-                                    <div className="flex flex-wrap items-center gap-1.5 @[760px]:contents">
-                                      <div className="min-w-0">
-                                        <span
-                                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${badgeConfig.cls}`}
-                                        >
-                                          {badgeConfig.icon}
-                                          <span>{badgeConfig.label}</span>
-                                        </span>
-                                      </div>
+                                    {/* Columna 3 y 4: Estado + Cerrada sin cápsulas */}
+                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 @[760px]:contents text-[11px]">
+                                      <span className={`inline-flex items-center gap-1 font-bold whitespace-nowrap ${badgeConfig.textCls}`}>
+                                        {badgeConfig.icon}
+                                        <span>{badgeConfig.label}</span>
+                                      </span>
 
                                       <div className="min-w-0">
                                         {entry.isClosed ? (
-                                          <span className="inline-flex items-center gap-1 rounded-full border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                                          <span className="inline-flex items-center gap-1 font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                                            <span aria-hidden="true" className="@[760px]:hidden text-slate-300 dark:text-slate-600">·</span>
                                             <Lock className="h-2.5 w-2.5 shrink-0" />
                                             <span>{t('studentPortal.absenceClassClosedBadge')}</span>
                                           </span>
@@ -1948,7 +1930,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                                             entry.activityName
                                           )
                                         }
-                                        className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 md:px-2.5 md:py-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 transition shrink-0 whitespace-nowrap disabled:opacity-50"
+                                        className="min-h-[40px] md:min-h-0 inline-flex items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 md:px-2.5 md:py-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 transition shrink-0 whitespace-nowrap disabled:opacity-50"
                                       >
                                         {isBusy ? (
                                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1998,46 +1980,54 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
               <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
                 {t('studentPortal.feesTitle')}
               </h3>
-              <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap text-[11px] font-semibold tabular-nums">
                 {pendingCount > 0 && (
-                  <span className="inline-flex items-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0">
+                  <span className="text-amber-700 dark:text-amber-300 whitespace-nowrap">
                     {pendingCount === 1
                       ? t('studentPortal.pendingCountMobileOne', { count: pendingCount })
                       : t('studentPortal.pendingCountMobileMany', { count: pendingCount })}
                   </span>
                 )}
                 {partialCount > 0 && (
-                  <span className="inline-flex items-center rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0">
-                    {partialCount === 1
-                      ? t('studentPortal.partialCountOne', { count: partialCount })
-                      : t('studentPortal.partialCountMany', { count: partialCount })}
-                  </span>
+                  <>
+                    {pendingCount > 0 && <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>}
+                    <span className="text-orange-700 dark:text-orange-300 whitespace-nowrap">
+                      {partialCount === 1
+                        ? t('studentPortal.partialCountOne', { count: partialCount })
+                        : t('studentPortal.partialCountMany', { count: partialCount })}
+                    </span>
+                  </>
                 )}
                 {pendingCount === 0 && partialCount === 0 && (
-                  <span className="inline-flex items-center rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0">
+                  <span className="text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
                     {t('studentPortal.upToDate')}
                   </span>
                 )}
-                <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0">
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                <span className="text-slate-600 dark:text-slate-300 whitespace-nowrap">
                   {myAllPaidPayments.length === 1
                     ? t('studentPortal.receiptSingular', { count: myAllPaidPayments.length })
                     : t('studentPortal.receiptPlural', { count: myAllPaidPayments.length })}
                 </span>
                 {pendingPaymentMessagesCount > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0">
-                    <MessageSquare className="h-3 w-3" />
-                    {t('studentPortal.paymentMessages.headerPendingBadge', {
-                      count: pendingPaymentMessagesCount
-                    })}
-                  </span>
+                  <>
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                    <span className="text-indigo-700 dark:text-indigo-300 whitespace-nowrap">
+                      {t('studentPortal.paymentMessages.headerPendingBadge', {
+                        count: pendingPaymentMessagesCount
+                      })}
+                    </span>
+                  </>
                 )}
                 {evaluatedPaymentMessagesCount > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0">
-                    <CheckCircle2 className="h-3 w-3" />
-                    {t('studentPortal.paymentMessages.headerEvaluatedBadge', {
-                      count: evaluatedPaymentMessagesCount
-                    })}
-                  </span>
+                  <>
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                    <span className="text-sky-700 dark:text-sky-300 whitespace-nowrap">
+                      {t('studentPortal.paymentMessages.headerEvaluatedBadge', {
+                        count: evaluatedPaymentMessagesCount
+                      })}
+                    </span>
+                  </>
                 )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -2271,61 +2261,83 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                       <span className="text-right">{t('common.columns.action')}</span>
                     </div>
                     <div className="divide-y divide-amber-500/20">
-                      {otherPeriodUnsettled.map(p => (
-                        <div key={p.id} className="px-3.5 py-2.5 space-y-2 hover:bg-amber-50/60 dark:hover:bg-amber-950/25 transition">
-                          <div className="grid grid-cols-1 @[680px]:grid-cols-[minmax(0,1.3fr)_82px_108px_82px_96px_108px] items-start @[680px]:items-center gap-2 @[680px]:gap-3">
-                            <div className="flex items-center justify-between gap-2 @[680px]:contents">
+                      {otherPeriodUnsettled.map(p => {
+                        const statusLabel =
+                          p.status === 'partial'
+                            ? t('studentPortal.badges.partial')
+                            : p.status === 'overdue'
+                            ? t('studentPortal.badges.overdue')
+                            : t('studentPortal.badges.pending');
+                        const statusTextCls =
+                          p.status === 'partial'
+                            ? 'text-orange-700 dark:text-orange-300'
+                            : p.status === 'overdue'
+                            ? 'text-rose-700 dark:text-rose-300'
+                            : 'text-amber-800 dark:text-amber-300';
+
+                        return (
+                          <div key={p.id} className="px-3 sm:px-3.5 py-2.5 space-y-2 hover:bg-amber-50/60 dark:hover:bg-amber-950/25 transition">
+                            {/* Móvil: 2 líneas ordenadas */}
+                            <div className="@[680px]:hidden space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-bold text-slate-900 dark:text-white break-words min-w-0 flex-1">
+                                  {p.activityName} · <span className="font-mono text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">{p.periodMonth}</span>
+                                </span>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <span className="font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                                    {p.amount.toFixed(2)} €
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => openPaymentMessageModal(p)}
+                                    className="min-h-[40px] inline-flex items-center justify-center gap-1 rounded-xl border border-indigo-500/30 bg-white dark:bg-slate-900 px-2.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition whitespace-nowrap"
+                                    title={t('studentPortal.paymentMessages.sendToTeacher')}
+                                  >
+                                    <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                                    <span>{t('studentPortal.paymentMessages.sendShort')}</span>
+                                  </button>
+                                </div>
+                              </div>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                <span className="font-mono">{p.receiptNumber}</span>
+                                <span aria-hidden="true"> · </span>
+                                <span className={`font-bold ${statusTextCls}`}>{statusLabel}</span>
+                              </p>
+                            </div>
+
+                            {/* Escritorio */}
+                            <div className="hidden @[680px]:grid @[680px]:grid-cols-[minmax(0,1.3fr)_82px_108px_82px_96px_108px] items-center gap-3">
                               <span className="font-bold text-slate-900 dark:text-white break-words min-w-0">
                                 {p.activityName}
                               </span>
                               <span className="font-mono text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">
                                 {p.periodMonth}
                               </span>
-                            </div>
-
-                            <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 break-words min-w-0">
-                              {p.receiptNumber}
-                            </span>
-
-                            <div className="flex items-center justify-between gap-2 @[680px]:contents">
-                              <span className="font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap @[680px]:text-right">
+                              <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 break-words min-w-0">
+                                {p.receiptNumber}
+                              </span>
+                              <span className="font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap text-right">
                                 {p.amount.toFixed(2)} €
                               </span>
-                              <div>
-                                <span
-                                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold whitespace-nowrap ${
-                                    p.status === 'partial'
-                                      ? 'bg-orange-500/15 text-orange-700 dark:text-orange-300'
-                                      : p.status === 'overdue'
-                                      ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                                      : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                                  }`}
-                                >
-                                  {p.status === 'partial'
-                                    ? t('studentPortal.badges.partial')
-                                    : p.status === 'overdue'
-                                    ? t('studentPortal.badges.overdue')
-                                    : t('studentPortal.badges.pending')}
-                                </span>
-                              </div>
-                              <div className="flex items-center @[680px]:justify-end">
+                              <span className={`text-[11px] font-bold whitespace-nowrap ${statusTextCls}`}>
+                                {statusLabel}
+                              </span>
+                              <div className="flex items-center justify-end">
                                 <button
                                   type="button"
                                   onClick={() => openPaymentMessageModal(p)}
-                                  className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center gap-1 rounded-lg border border-indigo-500/30 bg-white dark:bg-slate-900 px-3 py-2 md:px-2.5 md:py-1.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition whitespace-nowrap"
+                                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-indigo-500/30 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition whitespace-nowrap"
                                   title={t('studentPortal.paymentMessages.sendToTeacher')}
                                 >
                                   <MessageSquare className="h-3.5 w-3.5 shrink-0" />
-                                  <span className="hidden @[680px]:inline">
-                                    {t('studentPortal.paymentMessages.sendShort')}
-                                  </span>
+                                  <span>{t('studentPortal.paymentMessages.sendShort')}</span>
                                 </button>
                               </div>
                             </div>
+                            {renderPaymentMessagesThread(p.id)}
                           </div>
-                          {renderPaymentMessagesThread(p.id)}
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -2338,7 +2350,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                 <h4 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                   {t('studentPortal.paymentHistoryTitle')}
                 </h4>
-                <span className="rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2.5 py-0.5 text-[10px] font-bold whitespace-nowrap">
+                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                   {myAllPaidPayments.length === 1
                     ? t('studentPortal.receiptSingular', { count: myAllPaidPayments.length })
                     : t('studentPortal.receiptPlural', { count: myAllPaidPayments.length })}
@@ -2361,17 +2373,55 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                   </div>
                   <div className="divide-y divide-slate-100 dark:divide-slate-800">
                     {myAllPaidPayments.map(p => (
-                      <div key={p.id} className="px-3.5 py-3 space-y-2 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition">
-                        <div className="grid grid-cols-1 @[720px]:grid-cols-[108px_minmax(0,1.3fr)_minmax(0,1.2fr)_84px_96px_100px] items-start @[720px]:items-center gap-2 @[720px]:gap-3">
-                          <div className="flex items-center justify-between gap-2 @[720px]:contents">
-                            <span className="font-mono text-emerald-600 dark:text-emerald-400 font-bold break-words min-w-0">
+                      <div key={p.id} className="px-3 sm:px-3.5 py-2.5 space-y-2 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition">
+                        {/* Móvil: 2 líneas limpias */}
+                        <div className="@[720px]:hidden space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-slate-900 dark:text-white break-words min-w-0 flex-1">
+                              {p.activityName} · <span className="tabular-nums text-slate-600 dark:text-slate-300">{p.periodMonth}</span>
+                            </span>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="font-extrabold text-sm text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                                {p.amount.toFixed(2)} €
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => openPaymentMessageModal(p)}
+                                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 px-2.5 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition"
+                                title={t('studentPortal.paymentMessages.sendToTeacher')}
+                                aria-label={t('studentPortal.paymentMessages.sendToTeacher')}
+                              >
+                                <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                              </button>
+                            </div>
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums break-words">
+                            <span className="font-mono text-emerald-600 dark:text-emerald-400 font-bold">
                               {p.receiptNumber}
                             </span>
-                            <span className="font-semibold text-slate-900 dark:text-white break-words min-w-0">
-                              {p.activityName} · {p.periodMonth}
+                            <span aria-hidden="true"> · </span>
+                            <span>
+                              {t('studentPortal.historicalPaidOn', {
+                                date: p.paymentDate || '',
+                                method: getPaymentMethodLabel(p.paymentMethod, t),
+                                teacherNote: p.collectedByTeacher ? t('studentPortal.collectedByTeacherNote') : ''
+                              })}
                             </span>
-                          </div>
+                            <span aria-hidden="true"> · </span>
+                            <span className="font-bold text-emerald-700 dark:text-emerald-300">
+                              {t('studentPortal.settledBadge')}
+                            </span>
+                          </p>
+                        </div>
 
+                        {/* Escritorio */}
+                        <div className="hidden @[720px]:grid @[720px]:grid-cols-[108px_minmax(0,1.3fr)_minmax(0,1.2fr)_84px_96px_100px] items-center gap-3">
+                          <span className="font-mono text-emerald-600 dark:text-emerald-400 font-bold break-words min-w-0">
+                            {p.receiptNumber}
+                          </span>
+                          <span className="font-semibold text-slate-900 dark:text-white break-words min-w-0">
+                            {p.activityName} · {p.periodMonth}
+                          </span>
                           <span className="text-[11px] text-slate-500 dark:text-slate-400 break-words min-w-0">
                             {t('studentPortal.historicalPaidOn', {
                               date: p.paymentDate || '',
@@ -2379,30 +2429,23 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                               teacherNote: p.collectedByTeacher ? t('studentPortal.collectedByTeacherNote') : ''
                             })}
                           </span>
-
-                          <div className="flex items-center justify-between gap-2 @[720px]:contents">
-                            <span className="font-extrabold text-sm text-slate-900 dark:text-white tabular-nums whitespace-nowrap @[720px]:text-right">
-                              {p.amount.toFixed(2)} €
-                            </span>
-                            <div>
-                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
-                                <CheckCircle2 className="h-3 w-3 shrink-0" />
-                                <span>{t('studentPortal.settledBadge')}</span>
-                              </span>
-                            </div>
-                            <div className="flex items-center @[720px]:justify-end">
-                              <button
-                                type="button"
-                                onClick={() => openPaymentMessageModal(p)}
-                                className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 md:px-2 md:py-1 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition whitespace-nowrap"
-                                title={t('studentPortal.paymentMessages.sendToTeacher')}
-                              >
-                                <MessageSquare className="h-3.5 w-3.5 shrink-0" />
-                                <span className="hidden @[720px]:inline">
-                                  {t('studentPortal.paymentMessages.sendShort')}
-                                </span>
-                              </button>
-                            </div>
+                          <span className="font-extrabold text-sm text-slate-900 dark:text-white tabular-nums whitespace-nowrap text-right">
+                            {p.amount.toFixed(2)} €
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
+                            <CheckCircle2 className="h-3 w-3 shrink-0" />
+                            <span>{t('studentPortal.settledBadge')}</span>
+                          </span>
+                          <div className="flex items-center justify-end">
+                            <button
+                              type="button"
+                              onClick={() => openPaymentMessageModal(p)}
+                              className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition whitespace-nowrap"
+                              title={t('studentPortal.paymentMessages.sendToTeacher')}
+                            >
+                              <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                              <span>{t('studentPortal.paymentMessages.sendShort')}</span>
+                            </button>
                           </div>
                         </div>
                         {renderPaymentMessagesThread(p.id)}
@@ -2650,7 +2693,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setMsgReportedPaid(true)}
-                  className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                  className={`min-h-[44px] md:min-h-0 rounded-xl border px-3 py-2 text-xs font-bold transition ${
                     msgReportedPaid
                       ? 'border-emerald-500 bg-emerald-600 text-white shadow-xs'
                       : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
@@ -2661,7 +2704,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setMsgReportedPaid(false)}
-                  className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                  className={`min-h-[44px] md:min-h-0 rounded-xl border px-3 py-2 text-xs font-bold transition ${
                     !msgReportedPaid
                       ? 'border-indigo-500 bg-indigo-600 text-white shadow-xs'
                       : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
@@ -2682,7 +2725,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setMsgPaidToType('teacher')}
-                      className={`rounded-lg border px-2 py-1.5 text-[11px] font-bold transition ${
+                      className={`min-h-[40px] md:min-h-0 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition ${
                         msgPaidToType === 'teacher'
                           ? 'border-emerald-600 bg-emerald-600 text-white'
                           : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
@@ -2693,7 +2736,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setMsgPaidToType('association')}
-                      className={`rounded-lg border px-2 py-1.5 text-[11px] font-bold transition ${
+                      className={`min-h-[40px] md:min-h-0 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition ${
                         msgPaidToType === 'association'
                           ? 'border-emerald-600 bg-emerald-600 text-white'
                           : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
@@ -2704,7 +2747,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setMsgPaidToType('other')}
-                      className={`rounded-lg border px-2 py-1.5 text-[11px] font-bold transition ${
+                      className={`min-h-[40px] md:min-h-0 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition ${
                         msgPaidToType === 'other'
                           ? 'border-emerald-600 bg-emerald-600 text-white'
                           : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
@@ -2746,7 +2789,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                   <select
                     value={msgPaymentMethod}
                     onChange={e => setMsgPaymentMethod(e.target.value as PaymentMethod)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:outline-emerald-500"
+                    className="w-full min-h-[40px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:outline-emerald-500"
                   >
                     <option value="cash">{t('common.paymentMethods.cash')}</option>
                     <option value="bizum">{t('common.paymentMethods.bizum')}</option>
@@ -2791,14 +2834,14 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                 type="button"
                 disabled={isSendingPaymentMsg}
                 onClick={() => setPaymentMessageTarget(null)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
+                className="min-h-[44px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
               >
                 {t('studentPortal.paymentMessageModal.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={isSendingPaymentMsg}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition disabled:opacity-60"
+                className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition disabled:opacity-60"
               >
                 {isSendingPaymentMsg ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
