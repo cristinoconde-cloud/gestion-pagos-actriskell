@@ -58,6 +58,7 @@ import {
   Power,
   Link2,
   RotateCcw,
+  RefreshCw,
   Loader2,
   Plus,
   ChevronDown,
@@ -119,7 +120,11 @@ const AdminSectionHeader: React.FC<{
       </div>
       <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>
     </div>
-    {action && <div className="shrink-0 flex items-center gap-2">{action}</div>}
+    {action && (
+      <div className="w-full sm:w-auto shrink-0 flex flex-col sm:flex-row sm:items-center gap-2">
+        {action}
+      </div>
+    )}
   </div>
 );
 
@@ -138,10 +143,7 @@ const AdminAccordion: React.FC<{
       wrapper: 'border-indigo-500/35 bg-indigo-50/60 dark:bg-indigo-950/20',
       title: 'text-indigo-950 dark:text-indigo-100',
       subtitle: 'text-indigo-800/80 dark:text-indigo-300/80',
-      badge:
-        count > 0
-          ? 'bg-indigo-600 text-white'
-          : 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300',
+      count: count > 0 ? 'text-indigo-700 dark:text-indigo-300' : 'text-indigo-500/70 dark:text-indigo-400/70',
       chevron: 'text-indigo-700 dark:text-indigo-300',
       divider: 'border-indigo-500/20'
     },
@@ -149,10 +151,7 @@ const AdminAccordion: React.FC<{
       wrapper: 'border-amber-500/35 bg-amber-50/60 dark:bg-amber-950/20',
       title: 'text-amber-950 dark:text-amber-100',
       subtitle: 'text-amber-800/80 dark:text-amber-300/80',
-      badge:
-        count > 0
-          ? 'bg-amber-600 text-white'
-          : 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
+      count: count > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-amber-600/70 dark:text-amber-400/70',
       chevron: 'text-amber-700 dark:text-amber-300',
       divider: 'border-amber-500/20'
     },
@@ -160,10 +159,7 @@ const AdminAccordion: React.FC<{
       wrapper: 'border-rose-500/35 bg-rose-50/60 dark:bg-rose-950/20',
       title: 'text-rose-950 dark:text-rose-100',
       subtitle: 'text-rose-800/80 dark:text-rose-300/80',
-      badge:
-        count > 0
-          ? 'bg-rose-600 text-white'
-          : 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
+      count: count > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-rose-600/70 dark:text-rose-400/70',
       chevron: 'text-rose-700 dark:text-rose-300',
       divider: 'border-rose-500/20'
     }
@@ -175,17 +171,15 @@ const AdminAccordion: React.FC<{
         type="button"
         aria-expanded={isOpen}
         onClick={onToggle}
-        className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition"
+        className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="shrink-0">{icon}</span>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
               <span className={`text-sm font-bold ${toneStyles.title}`}>{title}</span>
-              <span
-                className={`inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[10px] font-extrabold ${toneStyles.badge}`}
-              >
-                {count}
+              <span className={`text-xs font-extrabold tabular-nums ${toneStyles.count}`}>
+                · {count}
               </span>
             </div>
             {subtitle && (
@@ -202,7 +196,7 @@ const AdminAccordion: React.FC<{
         />
       </button>
       {isOpen && (
-        <div className={`px-4 pb-4 pt-3 border-t ${toneStyles.divider}`}>{children}</div>
+        <div className={`px-3.5 sm:px-4 pb-4 pt-3 border-t ${toneStyles.divider}`}>{children}</div>
       )}
     </div>
   );
@@ -227,34 +221,34 @@ const AdminFilterBar: React.FC<{
 }) => (
   <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3 flex flex-col lg:flex-row lg:items-center gap-2.5">
     <div className="relative flex-1 min-w-0">
-      <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 pointer-events-none" />
+      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
       <input
         type="text"
         value={searchQuery}
         onChange={e => onSearchChange(e.target.value)}
         placeholder={searchPlaceholder}
-        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-8 py-2 text-xs text-slate-900 dark:text-white focus:outline-emerald-500"
+        className="w-full min-h-[42px] sm:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-10 py-2 text-xs text-slate-900 dark:text-white focus:outline-emerald-500"
       />
       {searchQuery && (
         <button
           type="button"
           onClick={() => onSearchChange('')}
           aria-label={clearFiltersLabel}
-          className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+          className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
         >
           <X className="h-4 w-4" />
         </button>
       )}
     </div>
 
-    <div className="flex flex-wrap items-center gap-2 shrink-0">
+    <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
       {filters.map(f => (
         <select
           key={f.id}
           aria-label={f.label}
           value={f.value}
           onChange={e => f.onChange(e.target.value)}
-          className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
+          className="w-full sm:w-auto min-h-[42px] sm:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-emerald-500"
         >
           {f.options.map(opt => (
             <option key={opt.value} value={opt.value}>
@@ -268,7 +262,9 @@ const AdminFilterBar: React.FC<{
         type="button"
         disabled={!hasActiveFilters}
         onClick={onClearFilters}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
+        className={`${
+          filters.length % 2 === 0 ? 'col-span-2 sm:col-span-1' : ''
+        } inline-flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed`}
       >
         <RotateCcw className="h-3.5 w-3.5" />
         <span>{clearFiltersLabel}</span>
@@ -319,7 +315,7 @@ const AdminListContainer: React.FC<{
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400 px-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400 px-1 tabular-nums">
         <span>{showingLabel}</span>
         {rightSummary && <span className="hidden md:inline">{rightSummary}</span>}
       </div>
@@ -331,7 +327,7 @@ const AdminListContainer: React.FC<{
             <button
               type="button"
               onClick={onClearFilters}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{clearFiltersLabel}</span>
@@ -346,11 +342,11 @@ const AdminListContainer: React.FC<{
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between sm:justify-start gap-2 text-xs text-slate-500 dark:text-slate-400">
               <select
                 value={pageSize}
                 onChange={e => onPageSizeChange(Number(e.target.value))}
-                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                className="min-h-[42px] sm:min-h-0 rounded-xl sm:rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 sm:px-2 sm:py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums"
               >
                 {perPageOptions.map(opt => (
                   <option key={opt.value} value={opt.value}>
@@ -358,15 +354,15 @@ const AdminListContainer: React.FC<{
                   </option>
                 ))}
               </select>
-              <span className="font-semibold">{pageOfLabel}</span>
+              <span className="font-semibold tabular-nums">{pageOfLabel}</span>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 disabled={safePage <= 1}
                 onClick={() => onPageChange(safePage - 1)}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 min-h-[42px] sm:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 sm:py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 <span>{prevLabel}</span>
@@ -375,7 +371,7 @@ const AdminListContainer: React.FC<{
                 type="button"
                 disabled={safePage >= totalPages}
                 onClick={() => onPageChange(safePage + 1)}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 min-h-[42px] sm:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 sm:py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <span>{nextLabel}</span>
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -892,14 +888,14 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
   const getMemberTypeBadge = (memberType?: MemberType) => {
     if (memberType === 'alumno_no_socio') {
       return (
-        <span className="inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+        <span className="inline-flex items-center text-[11px] font-bold text-amber-700 dark:text-amber-300">
           {t('adminUsers.memberType.nonMemberStudent')}
         </span>
       );
     }
     if (memberType === 'monitor_no_socio') {
       return (
-        <span className="inline-flex items-center rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
+        <span className="inline-flex items-center text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
           {t('adminUsers.memberType.nonMemberTeacher')}
         </span>
       );
@@ -911,26 +907,26 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
     switch (status) {
       case 'active':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
             {t('adminUsers.studentStatus.active')}
           </span>
         );
       case 'pending_validation':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300">
             <Clock className="h-3 w-3" />
             {t('adminUsers.studentStatus.pendingValidation')}
           </span>
         );
       case 'trial':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 dark:text-sky-300">
             {t('adminUsers.studentStatus.trial')}
           </span>
         );
       case 'inactive':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-slate-500/15 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-400">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">
             {t('adminUsers.studentStatus.inactive')}
           </span>
         );
@@ -1980,13 +1976,13 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
             </span>
             <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
           </div>
-          <p className="mt-1.5 text-2xl font-black text-slate-900 dark:text-white">
+          <p className="mt-1.5 text-2xl font-black text-slate-900 dark:text-white tabular-nums">
             {totalEnrollmentsCount}
           </p>
-          <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+          <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold tabular-nums">
             {t('adminUsers.kpis.enrollmentsActiveCount', { count: activeEnrollmentsCount })}
             <br />
-            <span className="text-slate-500 dark:text-slate-400 font-medium">
+            <span className="text-slate-500 dark:text-slate-400 font-medium tabular-nums">
               {t('adminUsers.kpis.enrollmentsInactivePendingCount', {
                 inactive: inactiveEnrollmentsCount,
                 pending: pendingEnrollmentsCount
@@ -2012,13 +2008,13 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
             </span>
             <BookOpen className="h-4 w-4 text-emerald-600" />
           </div>
-          <p className="mt-1.5 text-2xl font-black text-slate-900 dark:text-white">
+          <p className="mt-1.5 text-2xl font-black text-slate-900 dark:text-white tabular-nums">
             {students.length}
           </p>
-          <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+          <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold tabular-nums">
             {t('adminUsers.kpis.studentsActiveCount', { count: activeStudentsCount })}
             <br />
-            <span className="text-slate-500 dark:text-slate-400 font-medium">
+            <span className="text-slate-500 dark:text-slate-400 font-medium tabular-nums">
               {t('adminUsers.kpis.studentsInactivePendingCount', {
                 inactive: inactiveStudentsCount,
                 pending: pendingStudentsCount
@@ -2042,13 +2038,13 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
             </span>
             <GraduationCap className="h-4 w-4 text-indigo-600" />
           </div>
-          <p className="mt-1.5 text-2xl font-black text-slate-900 dark:text-white">
+          <p className="mt-1.5 text-2xl font-black text-slate-900 dark:text-white tabular-nums">
             {teachers.length}
           </p>
-          <p className="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold">
+          <p className="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold tabular-nums">
             {t('adminUsers.kpis.teachersActiveCount', { count: activeTeachersCount })}
             <br />
-            <span className="text-slate-500 dark:text-slate-400 font-medium">
+            <span className="text-slate-500 dark:text-slate-400 font-medium tabular-nums">
               {t('adminUsers.kpis.teachersInactivePendingCount', {
                 inactive: inactiveTeachersCount,
                 pending: pendingTeachersCount
@@ -2085,37 +2081,15 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               {t('adminUsers.kpis.accountsTitle')}
             </span>
-            <div className="flex items-center gap-1.5">
-              {pendingProfilesCount > 0 && (
-                <span className="rounded-full bg-amber-500 px-1.5 py-0.2 text-[10px] font-black text-white">
-                  {pendingProfilesCount}
-                </span>
-              )}
-              {inactivityProposedTotalCount > 0 && (
-                <span
-                  title={t('adminUsers.kpis.accountsInactivityProposed', {
-                    count: inactivityProposedTotalCount
-                  })}
-                  className="rounded-full bg-orange-500 px-1.5 py-0.2 text-[10px] font-black text-white"
-                >
-                  {inactivityProposedTotalCount}
-                </span>
-              )}
-              {pendingWithdrawalRequests.length > 0 && (
-                <span className="rounded-full bg-rose-600 px-1.5 py-0.2 text-[10px] font-black text-white">
-                  {pendingWithdrawalRequests.length}
-                </span>
-              )}
-              <ShieldCheck className="h-4 w-4 text-purple-600" />
-            </div>
+            <ShieldCheck className="h-4 w-4 text-purple-600 shrink-0" />
           </div>
-          <p className="mt-1.5 text-2xl font-black text-slate-900 dark:text-white">
+          <p className="mt-1.5 text-2xl font-black text-slate-900 dark:text-white tabular-nums">
             {profiles.length}
           </p>
-          <p className="text-[11px] text-purple-600 dark:text-purple-400 font-semibold">
+          <p className="text-[11px] text-purple-600 dark:text-purple-400 font-semibold tabular-nums">
             {t('adminUsers.kpis.accountsActives', { count: activeProfilesCount })}
             <br />
-            <span className="text-slate-500 dark:text-slate-400 font-medium">
+            <span className="text-slate-500 dark:text-slate-400 font-medium tabular-nums">
               {t('adminUsers.kpis.accountsInactivePendingCount', {
                 inactive: inactiveProfilesCount,
                 pending: pendingProfilesCount
@@ -2189,7 +2163,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                       enrollmentActivityFilter !== 'all' ? enrollmentActivityFilter : undefined
                     )
                   }
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs whitespace-nowrap"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs whitespace-nowrap"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>{t('adminUsers.searchBar.newEnrollmentButton')}</span>
@@ -2279,26 +2253,23 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                       >
                         <div className="flex @[720px]:hidden items-center justify-between gap-2">
                           <div className="min-w-0 flex-1 space-y-0.5">
-                            <div className="min-w-0 flex items-center gap-1.5">
-                              <span className="h-2 w-2 rounded-full bg-indigo-500 shrink-0" />
-                              <StudentNameButton
-                                name={req.student.name}
-                                phone={req.student.phone}
-                                email={req.student.email}
-                                subtitle={req.activityName}
-                                className="truncate text-xs font-bold text-slate-900 dark:text-white"
-                              />
-                            </div>
-                            <div className="pl-3.5 truncate text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                            <StudentNameButton
+                              name={req.student.name}
+                              phone={req.student.phone}
+                              email={req.student.email}
+                              subtitle={req.activityName}
+                              className="truncate text-xs font-bold text-slate-900 dark:text-white"
+                            />
+                            <div className="truncate text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
                               {req.activityName}
                             </div>
-                            <div className="pl-3.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-slate-500 dark:text-slate-400">
                               <span className="truncate">
                                 {t('adminUsers.enrollmentsTab.teacherLabel')}{' '}
                                 <strong className="text-slate-700 dark:text-slate-300">{req.teacherName}</strong>
                               </span>
                               <span>·</span>
-                              <span className="font-mono">{req.enrolledSince}</span>
+                              <span className="tabular-nums">{req.enrolledSince}</span>
                             </div>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
@@ -2340,17 +2311,15 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             />
                           </div>
 
-                          <div className="min-w-0">
-                            <span className="inline-block rounded-lg bg-indigo-500/10 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 break-words">
-                              {req.activityName}
-                            </span>
+                          <div className="min-w-0 text-xs font-bold text-indigo-700 dark:text-indigo-300 break-words">
+                            {req.activityName}
                           </div>
 
                           <div className="min-w-0 text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
                             {req.teacherName}
                           </div>
 
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                             {req.enrolledSince}
                           </div>
 
@@ -2513,32 +2482,18 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   >
                     <div className="flex @[740px]:hidden items-center justify-between gap-2">
                       <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="min-w-0 flex items-center gap-1.5">
-                          <span
-                            className={`h-2 w-2 rounded-full shrink-0 ${
-                              row.isInactiveEnrollment
-                                ? 'bg-slate-400'
-                                : row.student.status === 'active'
-                                ? 'bg-emerald-500'
-                                : row.student.status === 'pending_validation'
-                                ? 'bg-amber-500'
-                                : row.student.status === 'trial'
-                                ? 'bg-sky-500'
-                                : 'bg-slate-400'
-                            }`}
-                          />
-                          <StudentNameButton
-                            name={row.student.name}
-                            phone={row.student.phone}
-                            email={row.student.email}
-                            subtitle={row.activityName}
-                            className="truncate text-xs font-bold text-slate-900 dark:text-white"
-                          />
-                        </div>
-                        <div className="pl-3.5 flex flex-wrap items-center gap-1.5 min-w-0">
+                        <StudentNameButton
+                          name={row.student.name}
+                          phone={row.student.phone}
+                          email={row.student.email}
+                          subtitle={row.activityName}
+                          className="truncate text-xs font-bold text-slate-900 dark:text-white"
+                        />
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0 text-[11px]">
                           {getStudentStatusBadge(row.student.status)}
+                          <span className="text-slate-300 dark:text-slate-600">·</span>
                           <span
-                            className={`truncate text-[11px] font-medium ${
+                            className={`truncate font-semibold ${
                               row.isInactiveEnrollment
                                 ? 'line-through text-slate-400 dark:text-slate-500'
                                 : 'text-emerald-700 dark:text-emerald-400'
@@ -2547,12 +2502,15 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             {row.activityName}
                           </span>
                           {row.isInactiveEnrollment && (
-                            <span className="shrink-0 rounded bg-slate-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-600 dark:text-slate-400">
-                              {t('adminUsers.enrollmentsTab.shortInactiveBadge')}
-                            </span>
+                            <>
+                              <span className="text-slate-300 dark:text-slate-600">·</span>
+                              <span className="shrink-0 text-[10px] font-bold uppercase text-rose-600 dark:text-rose-400">
+                                {t('adminUsers.enrollmentsTab.shortInactiveBadge')}
+                              </span>
+                            </>
                           )}
                         </div>
-                        <div className="pl-3.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
                           <span className="truncate">
                             {t('adminUsers.enrollmentsTab.teacherLabel')}{' '}
                             <strong className="text-slate-700 dark:text-slate-300">{row.teacherName}</strong>
@@ -2567,7 +2525,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             )
                           </span>
                           <span>·</span>
-                          <span className="font-mono">{row.enrolledSince}</span>
+                          <span>{row.enrolledSince}</span>
                           {row.isInactiveEnrollment && row.endedAt && (
                             <span className="text-rose-600 dark:text-rose-400 font-medium">
                               · {t('adminUsers.enrollmentsTab.endedDate', { date: row.endedAt })}
@@ -2677,30 +2635,30 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white"
                           />
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                           {getStudentStatusBadge(row.student.status)}
                           {row.addedByName && (
                             <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">
-                              {t('adminUsers.enrollmentsTab.signupAddedBy', { name: row.addedByName })}
+                              · {t('adminUsers.enrollmentsTab.signupAddedBy', { name: row.addedByName })}
                             </span>
                           )}
                         </div>
                       </div>
 
                       <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                           <span
-                            className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${
+                            className={`text-xs font-bold ${
                               row.isInactiveEnrollment
-                                ? 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400 line-through'
-                                : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                ? 'text-slate-500 dark:text-slate-400 line-through'
+                                : 'text-emerald-700 dark:text-emerald-300'
                             }`}
                           >
                             {row.activityName}
                           </span>
                           {row.isInactiveEnrollment && (
-                            <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
-                              {t('adminUsers.enrollmentsTab.inactiveBadge')}
+                            <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400">
+                              · {t('adminUsers.enrollmentsTab.inactiveBadge')}
                             </span>
                           )}
                         </div>
@@ -2710,7 +2668,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         </div>
                       </div>
 
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                         <strong className="text-slate-700 dark:text-slate-200">{row.price}€</strong>{' '}
                         <span className="block text-[10px]">
                           {row.billingMode === 'per_class'
@@ -2719,7 +2677,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         </span>
                       </div>
 
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5 tabular-nums">
                         <div>{row.enrolledSince}</div>
                         {row.isInactiveEnrollment && row.endedAt && (
                           <div className="text-rose-600 dark:text-rose-400 font-medium">
@@ -2826,7 +2784,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenAddStudent()}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs whitespace-nowrap"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs whitespace-nowrap"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 <span>{t('adminUsers.searchBar.newStudentButton')}</span>
@@ -2878,45 +2836,34 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     >
                       <div className="flex @[740px]:hidden items-center justify-between gap-2">
                         <div className="min-w-0 flex-1 space-y-1">
-                          <div className="min-w-0 flex items-center gap-2">
-                            <span
-                              className="h-2 w-2 rounded-full bg-amber-500 shrink-0"
-                              title={t('adminUsers.enrollmentsTab.pendingDotTooltip')}
-                            />
-                            <StudentNameButton
-                              name={st.name}
-                              phone={st.phone}
-                              email={st.email}
-                              className="truncate text-xs font-bold text-slate-900 dark:text-white"
-                            />
-                          </div>
-                          <div className="pl-4 flex flex-wrap items-center gap-1.5">
+                          <StudentNameButton
+                            name={st.name}
+                            phone={st.phone}
+                            email={st.email}
+                            className="truncate text-xs font-bold text-slate-900 dark:text-white"
+                          />
+                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px]">
                             {getStudentStatusBadge(st.status)}
                             {addedByName && (
-                              <span className="rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
-                                {t('adminUsers.enrollmentsTab.addedBy', { name: addedByName })}
+                              <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+                                · {t('adminUsers.enrollmentsTab.addedBy', { name: addedByName })}
                               </span>
                             )}
-                            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                              {st.registeredAt}
+                            <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                              · {st.registeredAt}
                             </span>
                           </div>
                           {stActivities.length > 0 && (
-                            <div className="pl-4 flex flex-wrap items-center gap-1">
-                              {stActivities.map(item => (
-                                <span
-                                  key={item.actId}
-                                  className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:text-slate-200"
-                                >
-                                  <Sparkles className="h-2.5 w-2.5 text-emerald-600 shrink-0" />
-                                  {item.actName}
-                                  {item.teacherName ? ` (${item.teacherName})` : ''}
-                                </span>
-                              ))}
-                            </div>
+                            <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 leading-snug">
+                              {stActivities
+                                .map(item =>
+                                  item.teacherName ? `${item.actName} (${item.teacherName})` : item.actName
+                                )
+                                .join(' · ')}
+                            </p>
                           )}
                           {st.notes && (
-                            <p className="pl-4 text-[10px] text-slate-500 dark:text-slate-400 italic line-clamp-2">
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400 italic line-clamp-2">
                               {t('adminUsers.enrollmentsTab.notePrefix', { note: st.notes })}
                             </p>
                           )}
@@ -2973,11 +2920,11 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                               className="font-bold text-sm text-slate-900 dark:text-white"
                             />
                           </div>
-                          <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                             {getStudentStatusBadge(st.status)}
                             {addedByName && (
-                              <span className="rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
-                                {t('adminUsers.enrollmentsTab.addedBy', { name: addedByName })}
+                              <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                                · {t('adminUsers.enrollmentsTab.addedBy', { name: addedByName })}
                               </span>
                             )}
                           </div>
@@ -2990,24 +2937,19 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
 
                         <div className="min-w-0">
                           {stActivities.length > 0 ? (
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {stActivities.map(item => (
-                                <span
-                                  key={item.actId}
-                                  className="inline-flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200"
-                                >
-                                  <Sparkles className="h-3 w-3 text-emerald-600" />
-                                  {item.actName}
-                                  {item.teacherName ? ` (${item.teacherName})` : ''}
-                                </span>
-                              ))}
-                            </div>
+                            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 leading-snug">
+                              {stActivities
+                                .map(item =>
+                                  item.teacherName ? `${item.actName} (${item.teacherName})` : item.actName
+                                )
+                                .join(' · ')}
+                            </p>
                           ) : (
                             <span className="text-[11px] text-slate-400">—</span>
                           )}
                         </div>
 
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                           {st.registeredAt}
                         </div>
 
@@ -3153,26 +3095,19 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   <div key={`nmt-${tc.id}`} className="px-3 py-2.5 md:px-3.5 md:py-3.5">
                     <div className="flex @[740px]:hidden items-center justify-between gap-2">
                       <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="min-w-0 flex items-center gap-2">
-                          <span
-                            className={`h-2 w-2 rounded-full shrink-0 ${
-                              tc.active ? 'bg-indigo-500' : 'bg-slate-400'
-                            }`}
-                          />
-                          <StudentNameButton
-                            name={tc.name}
-                            phone={tc.phone}
-                            email={tc.email}
-                            className="truncate text-xs font-bold text-slate-900 dark:text-white"
-                          />
-                        </div>
-                        <div className="pl-4 flex flex-wrap items-center gap-1">
-                          <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+                        <StudentNameButton
+                          name={tc.name}
+                          phone={tc.phone}
+                          email={tc.email}
+                          className="truncate text-xs font-bold text-slate-900 dark:text-white"
+                        />
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] font-bold uppercase">
+                          <span className="text-indigo-700 dark:text-indigo-300">
                             {t('adminUsers.memberType.shortNonMemberTeacher')}
                           </span>
                           {!tc.active && (
-                            <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase bg-slate-500/15 text-slate-600 dark:text-slate-400">
-                              {t('adminUsers.teachersTab.shortInactive')}
+                            <span className="text-slate-500 dark:text-slate-400">
+                              · {t('adminUsers.teachersTab.shortInactive')}
                             </span>
                           )}
                         </div>
@@ -3182,9 +3117,9 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         onClick={() => onOpenAddTeacher(tc)}
                         title={t('adminUsers.studentsTab.editTeacherTooltip')}
                         aria-label={t('adminUsers.studentsTab.editTeacherAria', { name: tc.name })}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
                       >
-                        <Edit2 className="h-3.5 w-3.5" />
+                        <Edit2 className="h-4 w-4" />
                       </button>
                     </div>
                     <div className="hidden @[740px]:grid @[740px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1.25fr)_125px_296px] gap-3 items-center">
@@ -3197,28 +3132,33 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             className="font-bold text-sm text-slate-900 dark:text-white"
                           />
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]">
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            className={`font-bold ${
                               tc.active
-                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                : 'bg-slate-500/15 text-slate-600 dark:text-slate-400'
+                                ? 'text-emerald-700 dark:text-emerald-300'
+                                : 'text-slate-500 dark:text-slate-400'
                             }`}
                           >
                             {tc.active
                               ? t('adminUsers.teachersTab.activeBadge')
                               : t('adminUsers.teachersTab.inactiveBadge')}
                           </span>
-                          {getMemberTypeBadge(tc.memberType)}
+                          {tc.memberType && tc.memberType !== 'socio' && (
+                            <>
+                              <span className="text-slate-300 dark:text-slate-600">·</span>
+                              {getMemberTypeBadge(tc.memberType)}
+                            </>
+                          )}
                           {tc.memberNumber && (
-                            <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-300">
-                              {t('adminUsers.studentsTab.memberNumber', { number: tc.memberNumber })}
+                            <span className="font-mono font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                              · {t('adminUsers.studentsTab.memberNumber', { number: tc.memberNumber })}
                             </span>
                           )}
                         </div>
                       </div>
                       <div className="text-[11px] text-slate-400 italic">—</div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5 tabular-nums">
                         {tc.startDate && <div>{t('adminUsers.studentsTab.startDate', { date: tc.startDate })}</div>}
                         {tc.endDate && <div>{t('adminUsers.studentsTab.leaveDate', { date: tc.endDate })}</div>}
                         {!tc.startDate && !tc.endDate && <span>—</span>}
@@ -3254,59 +3194,41 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                 >
                   <div className="flex @[740px]:hidden items-center justify-between gap-2">
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="min-w-0 flex items-center gap-2">
-                        <span
-                          className={`h-2 w-2 rounded-full shrink-0 ${
-                            isPending
-                              ? 'bg-amber-500'
-                              : st.status === 'active'
-                              ? 'bg-emerald-500'
-                              : st.status === 'trial'
-                              ? 'bg-sky-500'
-                              : 'bg-slate-400'
-                          }`}
-                          title={
-                            isPending
-                              ? t('adminUsers.studentStatus.pendingValidation')
-                              : st.status === 'active'
-                              ? t('adminUsers.studentStatus.active')
-                              : st.status === 'trial'
-                              ? t('adminUsers.studentStatus.trial')
-                              : t('adminUsers.studentStatus.inactive')
-                          }
-                        />
-                        <StudentNameButton
-                          name={st.name}
-                          phone={st.phone}
-                          email={st.email}
-                          className="truncate text-xs font-bold text-slate-900 dark:text-white"
-                        />
-                      </div>
+                      <StudentNameButton
+                        name={st.name}
+                        phone={st.phone}
+                        email={st.email}
+                        className="truncate text-xs font-bold text-slate-900 dark:text-white"
+                      />
                       {(st.memberType === 'alumno_no_socio' ||
                         st.memberType === 'monitor_no_socio' ||
                         isPending ||
                         st.status !== 'active') && (
-                        <div className="pl-4 flex flex-wrap items-center gap-1">
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] font-bold uppercase">
                           {st.memberType === 'alumno_no_socio' && (
-                            <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                            <span className="text-amber-700 dark:text-amber-300">
                               {t('adminUsers.memberType.shortNonMemberStudent')}
                             </span>
                           )}
                           {st.memberType === 'monitor_no_socio' && (
-                            <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+                            <span className="text-indigo-700 dark:text-indigo-300">
                               {t('adminUsers.memberType.shortNonMemberTeacher')}
                             </span>
                           )}
                           {(isPending || st.status !== 'active') && (
                             <span
-                              className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                              className={
                                 isPending
-                                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                  ? 'text-amber-700 dark:text-amber-300'
                                   : st.status === 'trial'
-                                  ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
-                                  : 'bg-slate-500/15 text-slate-600 dark:text-slate-400'
-                              }`}
+                                  ? 'text-sky-700 dark:text-sky-300'
+                                  : 'text-slate-500 dark:text-slate-400'
+                              }
                             >
+                              {(st.memberType === 'alumno_no_socio' ||
+                                st.memberType === 'monitor_no_socio') && (
+                                <span className="mr-1.5 text-slate-300 dark:text-slate-600">·</span>
+                              )}
                               {isPending
                                 ? t('adminUsers.studentStatus.shortPending')
                                 : st.status === 'trial'
@@ -3326,9 +3248,9 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                           onClick={() => handleValidateStudent(st, true)}
                           title={t('adminUsers.enrollmentsTab.confirmMemberTooltip')}
                           aria-label={t('adminUsers.enrollmentsTab.confirmMemberAria', { name: st.name })}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition disabled:opacity-50"
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition disabled:opacity-50"
                         >
-                          <UserCheck className="h-3.5 w-3.5" />
+                          <UserCheck className="h-4 w-4" />
                         </button>
                       )}
                       <button
@@ -3336,9 +3258,9 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         onClick={() => onOpenAddStudent(st)}
                         title={t('adminUsers.studentsTab.edit')}
                         aria-label={t('adminUsers.studentsTab.editAria', { name: st.name })}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                       >
-                        <Edit2 className="h-3.5 w-3.5" />
+                        <Edit2 className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
@@ -3375,16 +3297,16 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             ? t('adminUsers.studentsTab.reactivateAria', { name: st.name })
                             : t('adminUsers.studentsTab.deactivateAria', { name: st.name })
                         }
-                        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition disabled:opacity-50 ${
+                        className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border transition disabled:opacity-50 ${
                           isInactive
                             ? 'border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
                             : 'border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30'
                         }`}
                       >
                         {busyStudentIds[st.id] ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
-                          <Power className="h-3.5 w-3.5" />
+                          <Power className="h-4 w-4" />
                         )}
                       </button>
                       <button
@@ -3415,9 +3337,9 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         }
                         title={t('adminUsers.studentsTab.delete')}
                         aria-label={t('adminUsers.studentsTab.deleteAria', { name: st.name })}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
@@ -3432,17 +3354,22 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                           className="font-bold text-sm text-slate-900 dark:text-white"
                         />
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]">
                         {getStudentStatusBadge(st.status)}
-                        {getMemberTypeBadge(st.memberType)}
+                        {st.memberType && st.memberType !== 'socio' && (
+                          <>
+                            <span className="text-slate-300 dark:text-slate-600">·</span>
+                            {getMemberTypeBadge(st.memberType)}
+                          </>
+                        )}
                         {st.memberNumber && (
-                          <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-300">
-                            {t('adminUsers.studentsTab.memberNumber', { number: st.memberNumber })}
+                          <span className="font-mono font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                            · {t('adminUsers.studentsTab.memberNumber', { number: st.memberNumber })}
                           </span>
                         )}
                         {linkedProfile && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2 py-0.5 text-[10px] font-semibold text-purple-700 dark:text-purple-300">
-                            <Link2 className="h-3 w-3" /> {t('adminUsers.studentsTab.authLinked')}
+                          <span className="inline-flex items-center gap-1 font-semibold text-purple-700 dark:text-purple-300">
+                            · <Link2 className="h-3 w-3" /> {t('adminUsers.studentsTab.authLinked')}
                           </span>
                         )}
                       </div>
@@ -3454,25 +3381,18 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     </div>
 
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {enrolledActivities.length === 0 ? (
-                          <span className="text-[11px] text-slate-400 italic">
-                            {t('adminUsers.studentsTab.noWorkshopsAssigned')}
-                          </span>
-                        ) : (
-                          enrolledActivities.map(act => (
-                            <span
-                              key={act.id}
-                              className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200"
-                            >
-                              {act.name}
-                            </span>
-                          ))
-                        )}
-                      </div>
+                      {enrolledActivities.length === 0 ? (
+                        <span className="text-[11px] text-slate-400 italic">
+                          {t('adminUsers.studentsTab.noWorkshopsAssigned')}
+                        </span>
+                      ) : (
+                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 leading-snug">
+                          {enrolledActivities.map(act => act.name).join(' · ')}
+                        </p>
+                      )}
                     </div>
 
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5 tabular-nums">
                       <div>{st.registeredAt}</div>
                       {st.startDate && <div>{t('adminUsers.studentsTab.startDate', { date: st.startDate })}</div>}
                       {st.endDate && <div>{t('adminUsers.studentsTab.endDate', { date: st.endDate })}</div>}
@@ -3599,7 +3519,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenAddTeacher()}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs whitespace-nowrap"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs whitespace-nowrap"
               >
                 <GraduationCap className="h-3.5 w-3.5" />
                 <span>{t('adminUsers.searchBar.newTeacherButton')}</span>
@@ -3714,34 +3634,27 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         </div>
                       )}
                       <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="min-w-0 flex items-center gap-1.5">
+                        <StudentNameButton
+                          name={tc.name}
+                          phone={tc.phone}
+                          email={tc.email}
+                          className="truncate text-xs font-bold text-slate-900 dark:text-white"
+                        />
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] font-bold uppercase">
                           <span
-                            className={`h-2 w-2 rounded-full shrink-0 ${
-                              !isInactive ? 'bg-emerald-500' : 'bg-slate-400'
-                            }`}
-                          />
-                          <StudentNameButton
-                            name={tc.name}
-                            phone={tc.phone}
-                            email={tc.email}
-                            className="truncate text-xs font-bold text-slate-900 dark:text-white"
-                          />
-                        </div>
-                        <div className="pl-3.5 flex flex-wrap items-center gap-1">
-                          <span
-                            className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                            className={
                               !isInactive
-                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                : 'bg-slate-500/15 text-slate-600 dark:text-slate-400'
-                            }`}
+                                ? 'text-emerald-700 dark:text-emerald-300'
+                                : 'text-slate-500 dark:text-slate-400'
+                            }
                           >
                             {!isInactive
                               ? t('adminUsers.teachersTab.activeBadge')
                               : t('adminUsers.teachersTab.inactiveBadge')}
                           </span>
                           {tc.memberType === 'monitor_no_socio' && (
-                            <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
-                              {t('adminUsers.memberType.shortNonMemberTeacher')}
+                            <span className="text-indigo-700 dark:text-indigo-300">
+                              · {t('adminUsers.memberType.shortNonMemberTeacher')}
                             </span>
                           )}
                         </div>
@@ -3754,9 +3667,9 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         onClick={() => onOpenAddTeacher(tc)}
                         title={t('adminUsers.teachersTab.edit')}
                         aria-label={t('adminUsers.teachersTab.editAria', { name: tc.name })}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                       >
-                        <Edit2 className="h-3.5 w-3.5" />
+                        <Edit2 className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
@@ -3782,13 +3695,13 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             ? t('adminUsers.teachersTab.deactivateAria', { name: tc.name })
                             : t('adminUsers.teachersTab.reactivateAria', { name: tc.name })
                         }
-                        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${
+                        className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border transition ${
                           isInactive
                             ? 'border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
                             : 'border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30'
                         }`}
                       >
-                        <Power className="h-3.5 w-3.5" />
+                        <Power className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
@@ -3826,9 +3739,9 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         }
                         title={t('adminUsers.teachersTab.delete')}
                         aria-label={t('adminUsers.teachersTab.deleteAria', { name: tc.name })}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
@@ -3857,33 +3770,38 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             className="font-bold text-sm text-slate-900 dark:text-white"
                           />
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]">
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            className={`font-bold ${
                               !isInactive
-                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                : 'bg-slate-500/15 text-slate-600 dark:text-slate-400'
+                                ? 'text-emerald-700 dark:text-emerald-300'
+                                : 'text-slate-500 dark:text-slate-400'
                             }`}
                           >
                             {!isInactive
                               ? t('adminUsers.teachersTab.activeBadge')
                               : t('adminUsers.teachersTab.inactiveBadge')}
                           </span>
-                          {getMemberTypeBadge(tc.memberType)}
+                          {tc.memberType && tc.memberType !== 'socio' && (
+                            <>
+                              <span className="text-slate-300 dark:text-slate-600">·</span>
+                              {getMemberTypeBadge(tc.memberType)}
+                            </>
+                          )}
                           {tc.memberNumber && (
-                            <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-300">
-                              {t('adminUsers.studentsTab.memberNumber', { number: tc.memberNumber })}
+                            <span className="font-mono font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                              · {t('adminUsers.studentsTab.memberNumber', { number: tc.memberNumber })}
                             </span>
                           )}
                           {linkedProfile && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2 py-0.5 text-[10px] font-semibold text-purple-700 dark:text-purple-300">
-                              <Link2 className="h-3 w-3" /> {t('adminUsers.teachersTab.authLinked')}
+                            <span className="inline-flex items-center gap-1 font-semibold text-purple-700 dark:text-purple-300">
+                              · <Link2 className="h-3 w-3" /> {t('adminUsers.teachersTab.authLinked')}
                             </span>
                           )}
                         </div>
 
                         {(tc.startDate || tc.endDate) && (
-                          <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                             {tc.startDate && <span>{t('adminUsers.studentsTab.startDate', { date: tc.startDate })}</span>}
                             {tc.endDate && <span>{t('adminUsers.studentsTab.leaveDate', { date: tc.endDate })}</span>}
                           </div>
@@ -3892,9 +3810,9 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     </div>
 
                     <div className="min-w-0 space-y-1">
-                      <span className="inline-block rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
+                      <div className="text-xs font-bold text-indigo-700 dark:text-indigo-300 tabular-nums">
                         {schemeText}
-                      </span>
+                      </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">
                         {t('adminUsers.teachersTab.collectionLabel', {
                           type:
@@ -3906,22 +3824,15 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     </div>
 
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {tActivities.length === 0 ? (
-                          <span className="text-[11px] text-slate-400 italic">
-                            {t('adminUsers.teachersTab.noWorkshopsAssigned')}
-                          </span>
-                        ) : (
-                          tActivities.map(act => (
-                            <span
-                              key={act.id}
-                              className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200"
-                            >
-                              {act.name}
-                            </span>
-                          ))
-                        )}
-                      </div>
+                      {tActivities.length === 0 ? (
+                        <span className="text-[11px] text-slate-400 italic">
+                          {t('adminUsers.teachersTab.noWorkshopsAssigned')}
+                        </span>
+                      ) : (
+                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 leading-snug">
+                          {tActivities.map(act => act.name).join(' · ')}
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
@@ -4023,15 +3934,15 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
             title={t('adminUsers.accountsTab.screenTitle')}
             subtitle={t('adminUsers.accountsTab.screenSubtitle')}
             badge={
-              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                {t('adminUsers.accountsTab.badgeSelfRegisterDisabled')}
+              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                · {t('adminUsers.accountsTab.badgeSelfRegisterDisabled')}
               </span>
             }
             action={
               <button
                 type="button"
                 onClick={() => setIsAddingAuthUser(prev => !prev)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs whitespace-nowrap"
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs whitespace-nowrap min-h-[44px] sm:min-h-[38px]"
               >
                 {isAddingAuthUser ? (
                   <>
@@ -4104,7 +4015,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     placeholder={t('adminUsers.accountsTab.fullNamePlaceholder')}
                     value={authName}
                     onChange={e => setAuthName(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white min-h-[42px] sm:min-h-0"
                   />
                 </div>
                 <div>
@@ -4117,7 +4028,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     placeholder={t('adminUsers.accountsTab.emailPlaceholder')}
                     value={authEmail}
                     onChange={e => setAuthEmail(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white min-h-[42px] sm:min-h-0"
                   />
                 </div>
                 <div>
@@ -4129,7 +4040,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     placeholder={t('adminUsers.accountsTab.memberNumberPlaceholder')}
                     value={authMemberNumber}
                     onChange={e => setAuthMemberNumber(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white font-mono"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white font-mono min-h-[42px] sm:min-h-0"
                   />
                 </div>
               </div>
@@ -4142,7 +4053,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   <select
                     value={authRole}
                     onChange={e => setAuthRole(e.target.value as UserRole)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white font-semibold"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white font-semibold min-h-[42px] sm:min-h-0"
                   >
                     {USER_ROLE_VALUES.map(r => (
                       <option key={r} value={r}>
@@ -4160,7 +4071,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setAuthIsSocio(true)}
-                      className={`rounded-xl border px-2.5 py-2 text-[11px] font-bold transition ${
+                      className={`rounded-xl border px-2.5 py-2 text-[11px] font-bold transition min-h-[42px] sm:min-h-0 ${
                         authIsSocio
                           ? 'border-teal-500 bg-teal-500/15 text-teal-700 dark:text-teal-300'
                           : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400'
@@ -4171,7 +4082,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setAuthIsSocio(false)}
-                      className={`rounded-xl border px-2.5 py-2 text-[11px] font-bold transition ${
+                      className={`rounded-xl border px-2.5 py-2 text-[11px] font-bold transition min-h-[42px] sm:min-h-0 ${
                         !authIsSocio
                           ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300'
                           : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400'
@@ -4190,7 +4101,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setAuthAccess(true)}
-                      className={`rounded-xl border px-2.5 py-2 text-[11px] font-bold transition ${
+                      className={`rounded-xl border px-2.5 py-2 text-[11px] font-bold transition min-h-[42px] sm:min-h-0 ${
                         authAccess
                           ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                           : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400'
@@ -4201,7 +4112,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setAuthAccess(false)}
-                      className={`rounded-xl border px-2.5 py-2 text-[11px] font-bold transition ${
+                      className={`rounded-xl border px-2.5 py-2 text-[11px] font-bold transition min-h-[42px] sm:min-h-0 ${
                         !authAccess
                           ? 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300'
                           : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400'
@@ -4221,17 +4132,18 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                       type="text"
                       value={authPassword}
                       onChange={e => setAuthPassword(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-slate-900 dark:text-white"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-slate-900 dark:text-white min-h-[42px] sm:min-h-0"
                     />
                     <button
                       type="button"
                       onClick={() =>
                         setAuthPassword(generateCryptographicTempPassword(16))
                       }
-                      className="rounded-xl border border-slate-300 dark:border-slate-700 px-2.5 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      className="inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 min-h-[42px] min-w-[42px] sm:min-h-0 sm:min-w-[38px]"
                       title={t('adminUsers.accountsTab.generatePasswordTooltip')}
+                      aria-label={t('adminUsers.accountsTab.generatePasswordTooltip')}
                     >
-                      🎲
+                      <RefreshCw className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
@@ -4242,7 +4154,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
               </p>
 
               {(authRole === UserRole.Monitor || authRole === UserRole.Hibrido) && (
-                <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-900/60 space-y-2">
+                <div className="pt-2.5 border-t border-slate-200/80 dark:border-slate-700/80 space-y-2">
                   <span className="font-bold text-indigo-700 dark:text-indigo-300 block text-[11px]">
                     {t('adminUsers.accountsTab.linkTeacherHeading')}
                   </span>
@@ -4250,7 +4162,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     <select
                       value={authTeacherId}
                       onChange={e => setAuthTeacherId(e.target.value)}
-                      className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 px-2.5 py-2 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-white min-h-[42px] sm:min-h-0"
                     >
                       <option value="">{t('adminUsers.accountsTab.linkTeacherPlaceholder')}</option>
                       {teachers.map(tc => (
@@ -4260,7 +4172,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                       ))}
                     </select>
                     {!authTeacherId && (
-                      <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                      <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300 cursor-pointer min-h-[36px] sm:min-h-0">
                         <input
                           type="checkbox"
                           checked={authCreateTeacher}
@@ -4275,7 +4187,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
               )}
 
               {(authRole === UserRole.Alumno || authRole === UserRole.Hibrido || authRole === UserRole.Socio) && (
-                <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/60 space-y-2">
+                <div className="pt-2.5 border-t border-slate-200/80 dark:border-slate-700/80 space-y-2">
                   <span className="font-bold text-emerald-700 dark:text-emerald-300 block text-[11px]">
                     {authRole === UserRole.Socio
                       ? t('adminUsers.accountsTab.linkMemberHeading')
@@ -4285,7 +4197,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     <select
                       value={authStudentId}
                       onChange={e => setAuthStudentId(e.target.value)}
-                      className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 px-2.5 py-2 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-white min-h-[42px] sm:min-h-0"
                     >
                       <option value="">{t('adminUsers.accountsTab.linkStudentPlaceholder')}</option>
                       {students.map(s => (
@@ -4295,7 +4207,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                       ))}
                     </select>
                     {!authStudentId && (
-                      <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                      <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300 cursor-pointer min-h-[36px] sm:min-h-0">
                         <input
                           type="checkbox"
                           checked={authCreateStudent}
@@ -4313,18 +4225,18 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                 </div>
               )}
 
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setIsAddingAuthUser(false)}
-                  className="rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 font-semibold text-slate-700 dark:text-slate-300"
+                  className="flex-1 sm:flex-initial justify-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 font-semibold text-slate-700 dark:text-slate-300 min-h-[42px] sm:min-h-0"
                 >
                   {t('adminUsers.accountsTab.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingAuth}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-700 transition"
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-700 transition min-h-[42px] sm:min-h-0"
                 >
                   <Check className="h-4 w-4" />
                   <span>
@@ -4402,11 +4314,12 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                               className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate"
                             />
                           </div>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                            <span className="text-amber-700 dark:text-amber-300">
                               {t('adminUsers.accountsTab.pendingBadge')}
                             </span>
-                            <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
+                            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600 font-normal">·</span>
+                            <span className="text-rose-600 dark:text-rose-400">
                               {t('adminUsers.accountsTab.accessBadgeNo')}
                             </span>
                           </div>
@@ -4426,7 +4339,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                               }
                             }))
                           }
-                          className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition ${
+                          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition min-h-[40px] sm:min-h-0 ${
                             selectedIsSocio
                               ? 'border-teal-300 dark:border-teal-700 bg-teal-500/15 text-teal-700 dark:text-teal-300'
                               : 'border-amber-300 dark:border-amber-700 bg-amber-500/15 text-amber-700 dark:text-amber-300'
@@ -4449,7 +4362,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                               }
                             }))
                           }
-                          className="min-w-0 max-w-full flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200"
+                          className="min-w-0 max-w-full flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 min-h-[40px] sm:min-h-0"
                         >
                           <option value="">
                             {t('adminUsers.roles.none')} → {getRoleLabel(UserRole.Socio)}
@@ -4469,7 +4382,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                           onClick={() => openEditProfileModal(p)}
                           title={t('adminUsers.accountsTab.editRoleLinksTooltip')}
                           aria-label={t('adminUsers.accountsTab.editRoleLinksAria', { name: p.name })}
-                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50 min-h-[40px] sm:min-h-0"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
                           <span className="hidden sm:inline">{t('adminUsers.accountsTab.editLinksButton')}</span>
@@ -4479,7 +4392,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                           type="button"
                           disabled={isBusyApproval}
                           onClick={() => handleApprovePending(p)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition disabled:opacity-50"
+                          className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition disabled:opacity-50 min-h-[40px] sm:min-h-0"
                         >
                           {isBusyApproval ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -4498,7 +4411,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                           disabled={isBusyApproval || currentUser?.id === p.id}
                           onClick={() => handleRejectBlockPending(p)}
                           title={t('adminUsers.accountsTab.rejectBlockTooltip')}
-                          className="inline-flex items-center gap-1 rounded-xl border border-rose-300 dark:border-rose-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition disabled:opacity-50"
+                          className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1 rounded-xl border border-rose-300 dark:border-rose-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition disabled:opacity-50 min-h-[40px] sm:min-h-0"
                         >
                           <UserX className="h-3.5 w-3.5" />
                           <span>{t('adminUsers.accountsTab.rejectBlockButton')}</span>
@@ -4549,27 +4462,28 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     className="px-3 py-2.5 md:px-3.5 md:py-3"
                   >
                     {/* Vista móvil */}
-                    <div className="flex @[700px]:hidden items-center justify-between gap-2">
+                    <div className="flex @[700px]:hidden items-center justify-between gap-2.5">
                       <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
-                          <StudentNameButton
-                            name={req.userName}
-                            phone={reqContact.phone}
-                            email={reqContact.email}
-                            className="truncate text-xs font-bold text-slate-900 dark:text-white"
-                          />
-                        </div>
-                        <div className="pl-3.5 flex flex-wrap items-center gap-1">
-                          <span className="rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300 shrink-0">
+                        <StudentNameButton
+                          name={req.userName}
+                          phone={reqContact.phone}
+                          email={reqContact.email}
+                          className="truncate text-xs font-bold text-slate-900 dark:text-white"
+                        />
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-semibold">
+                          <span className="text-rose-600 dark:text-rose-400">
                             {getRoleLabel(req.userRole)}
+                          </span>
+                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                          <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                            {req.createdAt.split('T')[0]}
                           </span>
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => openWithdrawalModerationModal(req)}
-                        className="inline-flex min-h-[44px] items-center justify-center shrink-0 rounded-lg bg-rose-600 px-3 py-2 text-[11px] font-bold text-white hover:bg-rose-700 transition"
+                        className="inline-flex min-h-[44px] items-center justify-center shrink-0 rounded-xl bg-rose-600 px-3 py-2 text-[11px] font-bold text-white hover:bg-rose-700 transition"
                       >
                         {t('adminUsers.enrollmentsTab.reviewWithdrawalShort')}
                       </button>
@@ -4577,7 +4491,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
 
                     {/* Vista escritorio */}
                     <div className="hidden @[700px]:grid @[700px]:grid-cols-[minmax(0,1.3fr)_110px_minmax(0,1.1fr)_215px] gap-3 items-center">
-                      <div className="min-w-0 space-y-1">
+                      <div className="min-w-0 space-y-0.5">
                         <div>
                           <StudentNameButton
                             name={req.userName}
@@ -4586,14 +4500,12 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             className="font-bold text-sm text-slate-900 dark:text-white"
                           />
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
-                            {getRoleLabel(req.userRole)}
-                          </span>
+                        <div className="text-[11px] font-bold text-rose-600 dark:text-rose-400">
+                          {getRoleLabel(req.userRole)}
                         </div>
                       </div>
 
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                         {req.createdAt.split('T')[0]}
                       </div>
 
@@ -4724,15 +4636,16 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                                 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate"
                               />
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:text-slate-300">
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]">
+                              <span className="font-semibold text-slate-600 dark:text-slate-300">
                                 {getRoleLabel(p.hasExplicitRole === false ? '' : p.role)}
                               </span>
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                               <span
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                className={`font-bold ${
                                   effectiveIsSocio
-                                    ? 'bg-teal-500/15 text-teal-700 dark:text-teal-300'
-                                    : 'bg-slate-500/15 text-slate-600 dark:text-slate-300'
+                                    ? 'text-teal-600 dark:text-teal-400'
+                                    : 'text-slate-500 dark:text-slate-400'
                                 }`}
                               >
                                 {effectiveIsSocio
@@ -4743,20 +4656,21 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                           </div>
                         </div>
 
-                        <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] tabular-nums">
+                            <span className="font-bold text-amber-700 dark:text-amber-300">
                               {t('adminUsers.accountsTab.inactivityElapsedBadge', {
                                 months: evaluation.monthsElapsed
                               })}
                             </span>
-                            <span className="text-[11px] text-amber-700 dark:text-amber-400 font-semibold">
+                            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                            <span className="text-amber-700 dark:text-amber-400 font-semibold">
                               {t('adminUsers.accountsTab.inactivityDaysElapsed', {
                                 days: evaluation.daysElapsed
                               })}
                             </span>
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                             {lastLoginText}
                           </div>
                         </div>
@@ -4766,7 +4680,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             type="button"
                             disabled={isBusyRevoke}
                             onClick={() => openEditProfileModal(p)}
-                            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
+                            className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50 min-h-[40px] sm:min-h-0"
                           >
                             <Edit2 className="h-3.5 w-3.5" />
                             <span>{t('adminUsers.accountsTab.editLinksButton')}</span>
@@ -4775,7 +4689,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             type="button"
                             disabled={isBusyRevoke}
                             onClick={() => handleRevokeInactiveAppAccess(p)}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 transition shadow-xs disabled:opacity-50"
+                            className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 transition shadow-xs disabled:opacity-50 min-h-[40px] sm:min-h-0"
                           >
                             {isBusyRevoke ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -4873,12 +4787,12 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   })}
                 </span>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
                 <button
                   type="button"
                   disabled={isSavingAllDrafts}
                   onClick={() => setDraftProfileEdits({})}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
+                  className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50 min-h-[40px] sm:min-h-0"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>{t('adminUsers.accountsTab.discardAllDraftsButton')}</span>
@@ -4887,7 +4801,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   type="button"
                   disabled={isSavingAllDrafts}
                   onClick={handleConfirmAllDrafts}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-xs disabled:opacity-50"
+                  className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-xs disabled:opacity-50 min-h-[40px] sm:min-h-0 tabular-nums"
                 >
                   {isSavingAllDrafts ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -4987,11 +4901,12 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate"
                           />
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                          <span className="text-amber-700 dark:text-amber-300">
                             {t('adminUsers.accountsTab.pendingBadge')}
                           </span>
-                          <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
+                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600 font-normal">·</span>
+                          <span className="text-rose-600 dark:text-rose-400">
                             {t('adminUsers.accountsTab.accessBadgeNo')}
                           </span>
                         </div>
@@ -5011,7 +4926,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             }
                           }))
                         }
-                        className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition ${
+                        className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition min-h-[40px] sm:min-h-0 ${
                           selectedIsSocio
                             ? 'border-teal-300 dark:border-teal-700 bg-teal-500/15 text-teal-700 dark:text-teal-300'
                             : 'border-amber-300 dark:border-amber-700 bg-amber-500/15 text-amber-700 dark:text-amber-300'
@@ -5037,7 +4952,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             }
                           }))
                         }
-                        className="min-w-0 max-w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200"
+                        className="min-w-0 max-w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 min-h-[40px] sm:min-h-0"
                       >
                         <option value="">
                           {t('adminUsers.roles.none')} → {getRoleLabel(UserRole.Socio)}
@@ -5055,7 +4970,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         onClick={() => openEditProfileModal(p)}
                         title={t('adminUsers.accountsTab.editRoleLinksTooltip')}
                         aria-label={t('adminUsers.accountsTab.editRoleLinksAria', { name: p.name })}
-                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50 min-h-[40px] sm:min-h-0"
                       >
                         <Edit2 className="h-3.5 w-3.5" />
                         <span className="hidden sm:inline">{t('adminUsers.accountsTab.editLinksButton')}</span>
@@ -5065,7 +4980,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         type="button"
                         disabled={isBusyApproval}
                         onClick={() => handleApprovePending(p)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition disabled:opacity-50"
+                        className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition disabled:opacity-50 min-h-[40px] sm:min-h-0"
                       >
                         {isBusyApproval ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -5084,7 +4999,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         disabled={isBusyApproval || currentUser?.id === p.id}
                         onClick={() => handleRejectBlockPending(p)}
                         title={t('adminUsers.accountsTab.rejectBlockTooltip')}
-                        className="inline-flex items-center gap-1 rounded-xl border border-rose-300 dark:border-rose-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition disabled:opacity-50"
+                        className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1 rounded-xl border border-rose-300 dark:border-rose-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition disabled:opacity-50 min-h-[40px] sm:min-h-0"
                       >
                         <UserX className="h-3.5 w-3.5" />
                         <span>{t('adminUsers.accountsTab.rejectBlockButton')}</span>
@@ -5170,15 +5085,15 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             />
                           </div>
 
-                          <div className="flex items-center gap-1 shrink-0">
+                          <div className="flex items-center gap-1.5 shrink-0">
                             <button
                               type="button"
                               onClick={() => openEditProfileModal(p)}
                               title={t('adminUsers.accountsTab.editRoleLinksTooltip')}
                               aria-label={t('adminUsers.accountsTab.editRoleLinksAria', { name: p.name })}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                             >
-                              <Edit2 className="h-3.5 w-3.5" />
+                              <Edit2 className="h-4 w-4" />
                             </button>
                             {!isSelf && !isProtectedLastAdmin && (
                               <button
@@ -5191,21 +5106,21 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                                     ? t('adminUsers.accountsTab.deactivateAria', { name: p.name })
                                     : t('adminUsers.accountsTab.reactivateAria', { name: p.name })
                                 }
-                                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${
+                                className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border transition ${
                                   isProfileActive
                                     ? 'border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30'
                                     : 'border-emerald-200 dark:border-emerald-900/60 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
                                 }`}
                               >
-                                <Power className="h-3.5 w-3.5" />
+                                <Power className="h-4 w-4" />
                               </button>
                             )}
                           </div>
                         </div>
 
-                        <div className="pl-9 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+                        <div className="pl-9 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
                           {hasDraft && (
-                            <span className="shrink-0 rounded bg-indigo-600/15 px-1.5 py-0.5 text-[9px] font-bold text-indigo-700 dark:text-indigo-300">
+                            <span className="font-bold text-indigo-600 dark:text-indigo-400">
                               {t('adminUsers.accountsTab.unsavedRowBadge')}
                             </span>
                           )}
@@ -5214,7 +5129,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             disabled={isSavingRow}
                             onClick={handleToggleSocioDraft}
                             title={t('adminUsers.accountsTab.toggleSocioTooltip')}
-                            className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase transition ${
+                            className={`shrink-0 rounded-lg px-2 py-1 text-[10px] font-bold uppercase transition min-h-[34px] ${
                               effectiveDraft.isSocio
                                 ? 'bg-teal-500/15 text-teal-700 dark:text-teal-300'
                                 : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
@@ -5233,7 +5148,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             disabled={isSavingRow || isSelf || isProtectedLastAdmin}
                             onClick={handleToggleAccessDraft}
                             title={t('adminUsers.accountsTab.toggleAccessTooltip')}
-                            className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase transition ${
+                            className={`shrink-0 rounded-lg px-2 py-1 text-[10px] font-bold uppercase transition min-h-[34px] ${
                               isAccessDenied
                                 ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                                 : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
@@ -5247,34 +5162,46 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                               ? t('adminUsers.accountsTab.accessBadgeNo')
                               : t('adminUsers.accountsTab.accessBadgeYes')}
                           </button>
-                          <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-1.5 py-0.2 font-semibold text-slate-700 dark:text-slate-300">
+                          <span className="font-semibold text-slate-700 dark:text-slate-300">
                             {t('adminUsers.accountsTab.operationalRoleBadge', {
                               role: getOperationalRoleLabel(matrix.operationalRole)
                             })}
                           </span>
                           {inactivityEval && (
-                            <span className="rounded-full bg-amber-500/15 px-1.5 py-0.2 font-bold text-amber-800 dark:text-amber-300">
-                              {t('adminUsers.accountsTab.inactivityElapsedBadge', {
-                                months: inactivityEval.monthsElapsed
-                              })}
-                            </span>
+                            <>
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                              <span className="font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+                                {t('adminUsers.accountsTab.inactivityElapsedBadge', {
+                                  months: inactivityEval.monthsElapsed
+                                })}
+                              </span>
+                            </>
                           )}
                           {p.memberNumber && (
-                            <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-1.5 py-0.2 font-mono font-semibold text-slate-600 dark:text-slate-300">
-                              {t('adminUsers.studentsTab.memberNumber', { number: p.memberNumber })}
-                            </span>
+                            <>
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                              <span className="font-mono font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                                {t('adminUsers.studentsTab.memberNumber', { number: p.memberNumber })}
+                              </span>
+                            </>
                           )}
                           {isSelf && (
-                            <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.2 font-bold text-emerald-700 dark:text-emerald-300">
-                              {t('adminUsers.accountsTab.yourUserBadge')}
-                            </span>
+                            <>
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                              <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                                {t('adminUsers.accountsTab.yourUserBadge')}
+                              </span>
+                            </>
                           )}
                           {p.lastLogin && (
-                            <span className="font-mono">
-                              {t('adminUsers.accountsTab.lastLoginInline', {
-                                date: formatDateShort(p.lastLogin)
-                              }).replace(/^\s*·\s*/, '')}
-                            </span>
+                            <>
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                              <span className="font-mono tabular-nums">
+                                {t('adminUsers.accountsTab.lastLoginInline', {
+                                  date: formatDateShort(p.lastLogin)
+                                }).replace(/^\s*·\s*/, '')}
+                              </span>
+                            </>
                           )}
                         </div>
 
@@ -5288,7 +5215,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                                 role: e.target.value as UserRole
                               })
                             }
-                            className={`rounded-lg border px-2 py-1 text-[11px] font-bold bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 ${
+                            className={`rounded-xl border px-2.5 py-1.5 text-xs font-bold bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 min-h-[40px] ${
                               activeDraft && activeDraft.role !== baseDraft.role
                                 ? 'border-indigo-500 ring-1 ring-indigo-500'
                                 : 'border-slate-300 dark:border-slate-700'
@@ -5312,7 +5239,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                                 type="button"
                                 disabled={isSavingRow}
                                 onClick={handleDiscardRowDraft}
-                                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+                                className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 min-h-[40px]"
                               >
                                 {t('adminUsers.accountsTab.discardDraftButton')}
                               </button>
@@ -5320,12 +5247,12 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                                 type="button"
                                 disabled={isSavingRow}
                                 onClick={() => handleConfirmSingleDraft(p)}
-                                className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50 min-h-[40px]"
                               >
                                 {isSavingRow ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                 ) : (
-                                  <Check className="h-3 w-3" />
+                                  <Check className="h-3.5 w-3.5" />
                                 )}
                                 <span>
                                   {isSavingRow
@@ -5365,7 +5292,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             </div>
                             <div className="flex flex-wrap items-center gap-1.5">
                               {hasDraft && (
-                                <span className="rounded-full bg-indigo-600/15 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
+                                <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
                                   {t('adminUsers.accountsTab.unsavedRowBadge')}
                                 </span>
                               )}
@@ -5374,7 +5301,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                                 disabled={isSavingRow}
                                 onClick={handleToggleSocioDraft}
                                 title={t('adminUsers.accountsTab.toggleSocioTooltip')}
-                                className={`rounded-full border px-2 py-0.5 text-[10px] font-bold transition ${
+                                className={`rounded-lg border px-2 py-0.5 text-[10px] font-bold transition ${
                                   effectiveDraft.isSocio
                                     ? 'border-teal-300 dark:border-teal-700 bg-teal-500/15 text-teal-700 dark:text-teal-300 hover:bg-teal-500/25'
                                     : 'border-amber-300 dark:border-amber-700 bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25'
@@ -5393,7 +5320,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                                 disabled={isSavingRow || isSelf || isProtectedLastAdmin}
                                 onClick={handleToggleAccessDraft}
                                 title={t('adminUsers.accountsTab.toggleAccessTooltip')}
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+                                className={`rounded-lg px-2 py-0.5 text-[10px] font-bold transition ${
                                   isAccessDenied
                                     ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 hover:bg-rose-500/25'
                                     : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25'
@@ -5410,8 +5337,8 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                                     })}
                               </button>
                               {isSelf && (
-                                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                                  {t('adminUsers.accountsTab.yourUserBadge')}
+                                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                                  · {t('adminUsers.accountsTab.yourUserBadge')}
                                 </span>
                               )}
                             </div>
@@ -5419,41 +5346,53 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         </div>
 
                         <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:text-slate-300">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
+                            <span className="font-semibold text-slate-700 dark:text-slate-300">
                               {t('adminUsers.accountsTab.operationalRoleBadge', {
                                 role: getOperationalRoleLabel(matrix.operationalRole)
                               })}
                             </span>
                             {p.memberNumber && (
-                              <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-300">
-                                {t('adminUsers.studentsTab.memberNumber', { number: p.memberNumber })}
-                              </span>
+                              <>
+                                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                                <span className="font-mono font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                                  {t('adminUsers.studentsTab.memberNumber', { number: p.memberNumber })}
+                                </span>
+                              </>
                             )}
                             {linkedTeacher && (
-                              <span className="rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
-                                {t('adminUsers.accountsTab.linkedTeacherBadge', {
-                                  name: linkedTeacher.name
-                                })}
-                              </span>
+                              <>
+                                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                                <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                                  {t('adminUsers.accountsTab.linkedTeacherBadge', {
+                                    name: linkedTeacher.name
+                                  })}
+                                </span>
+                              </>
                             )}
                             {inactivityEval && (
-                              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                                {t('adminUsers.accountsTab.inactivityElapsedBadge', {
-                                  months: inactivityEval.monthsElapsed
-                                })}
-                              </span>
+                              <>
+                                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                                <span className="font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+                                  {t('adminUsers.accountsTab.inactivityElapsedBadge', {
+                                    months: inactivityEval.monthsElapsed
+                                  })}
+                                </span>
+                              </>
                             )}
                             {linkedStudent && (
-                              <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                                {t('adminUsers.accountsTab.linkedStudentBadge', {
-                                  name: linkedStudent.name
-                                })}
-                              </span>
+                              <>
+                                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                  {t('adminUsers.accountsTab.linkedStudentBadge', {
+                                    name: linkedStudent.name
+                                  })}
+                                </span>
+                              </>
                             )}
                           </div>
                           {(p.startDate || p.endDate || p.lastLogin) && (
-                            <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                            <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                               {[
                                 p.startDate ? t('adminUsers.accountsTab.startDateInline', { date: p.startDate }).replace(/^\s*·\s*/, '') : '',
                                 p.endDate ? t('adminUsers.accountsTab.endDateInline', { date: p.endDate }).replace(/^\s*·\s*/, '') : '',
@@ -5581,7 +5520,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
               <button
                 type="button"
                 onClick={() => setEditingProfile(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -5597,7 +5536,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   required
                   value={editProfileName}
                   onChange={e => setEditProfileName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white min-h-[42px] sm:min-h-0"
                 />
               </div>
 
@@ -5610,7 +5549,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     value={editProfileRole}
                     disabled={isLastActiveAdminProfile(editingProfile.id, profiles)}
                     onChange={e => setEditProfileRole(e.target.value as UserRole)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-semibold text-slate-900 dark:text-white disabled:opacity-60"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-semibold text-slate-900 dark:text-white disabled:opacity-60 min-h-[42px] sm:min-h-0"
                   >
                     {USER_ROLE_VALUES.map(r => (
                       <option key={r} value={r}>
@@ -5639,7 +5578,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         setEditProfileEndDate(getMadridDateIso());
                       }
                     }}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-semibold text-slate-900 dark:text-white disabled:opacity-60"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 font-semibold text-slate-900 dark:text-white disabled:opacity-60 min-h-[42px] sm:min-h-0"
                   >
                     <option value="active">{t('adminUsers.editModal.accountStatusActive')}</option>
                     <option value="inactive">{t('adminUsers.editModal.accountStatusInactive')}</option>
@@ -5659,7 +5598,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         setEditProfileIsSocio(true);
                         setEditProfileMemberType('socio');
                       }}
-                      className={`rounded-xl border px-2.5 py-2 text-xs font-bold transition ${
+                      className={`rounded-xl border px-2.5 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-0 ${
                         editProfileIsSocio
                           ? 'border-teal-500 bg-teal-500/15 text-teal-700 dark:text-teal-300'
                           : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400'
@@ -5675,7 +5614,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                           editProfileRole === UserRole.Monitor ? 'monitor_no_socio' : 'alumno_no_socio'
                         );
                       }}
-                      className={`rounded-xl border px-2.5 py-2 text-xs font-bold transition ${
+                      className={`rounded-xl border px-2.5 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-0 ${
                         !editProfileIsSocio
                           ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300'
                           : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400'
@@ -5694,7 +5633,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     placeholder={t('adminUsers.editModal.memberNumberPlaceholder')}
                     value={editProfileMemberNumber}
                     onChange={e => setEditProfileMemberNumber(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white min-h-[42px] sm:min-h-0"
                   />
                 </div>
               </div>
@@ -5719,7 +5658,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         role: getRoleLabel(previewMatrix.outcome.role)
                       });
                 return (
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/50 p-3 space-y-1.5">
+                  <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3 space-y-1">
                     <div className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
                       {t('adminUsers.editModal.autoSyncMatrixTitle')}
                     </div>
@@ -5731,10 +5670,10 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         </strong>
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 font-bold ${
+                        className={`font-bold ${
                           previewMatrix.outcome.access
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-rose-600 dark:text-rose-400'
                         }`}
                       >
                         {t('adminUsers.editModal.effectiveAccessLabel')} {previewAccessText}
@@ -5757,7 +5696,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                       nextType !== 'alumno_no_socio' && nextType !== 'monitor_no_socio'
                     );
                   }}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white min-h-[42px] sm:min-h-0"
                 >
                   <option value="socio">{t('adminUsers.editModal.memberTypeSocio')}</option>
                   <option value="alumno_no_socio">{t('adminUsers.editModal.memberTypeNonMemberStudent')}</option>
@@ -5774,7 +5713,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     type="date"
                     value={editProfileStartDate}
                     onChange={e => setEditProfileStartDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white min-h-[42px] sm:min-h-0 tabular-nums"
                   />
                 </div>
                 <div>
@@ -5785,7 +5724,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     type="date"
                     value={editProfileEndDate}
                     onChange={e => setEditProfileEndDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white min-h-[42px] sm:min-h-0 tabular-nums"
                   />
                 </div>
               </div>
@@ -5798,7 +5737,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   <select
                     value={editProfileTeacherId}
                     onChange={e => setEditProfileTeacherId(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white min-h-[42px] sm:min-h-0"
                   >
                     <option value="">{t('adminUsers.editModal.noTeacherOption')}</option>
                     {teachers.map(tc => (
@@ -5820,7 +5759,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   <select
                     value={editProfileStudentId}
                     onChange={e => setEditProfileStudentId(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white min-h-[42px] sm:min-h-0"
                   >
                     <option value="">{t('adminUsers.editModal.noStudentOption')}</option>
                     {students.map(s => (
@@ -5836,14 +5775,14 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditingProfile(null)}
-                  className="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 font-semibold text-slate-700 dark:text-slate-300"
+                  className="flex-1 sm:flex-initial justify-center rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 font-semibold text-slate-700 dark:text-slate-300 min-h-[44px] sm:min-h-[38px]"
                 >
                   {t('adminUsers.editModal.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingProfile}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-700 transition"
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-700 transition min-h-[44px] sm:min-h-[38px]"
                 >
                   <Check className="h-4 w-4" />
                   <span>
@@ -5887,7 +5826,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                 type="button"
                 disabled={isConfirming}
                 onClick={() => setConfirmAction(null)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="flex-1 sm:flex-initial justify-center rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 min-h-[44px] sm:min-h-[38px]"
               >
                 {t('adminUsers.confirmModal.cancel')}
               </button>
@@ -5895,7 +5834,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                 type="button"
                 disabled={isConfirming}
                 onClick={executeConfirmAction}
-                className={`rounded-xl px-4 py-2 text-xs font-bold text-white transition ${
+                className={`flex-1 sm:flex-initial justify-center rounded-xl px-4 py-2 text-xs font-bold text-white transition min-h-[44px] sm:min-h-[38px] ${
                   confirmAction.tone === 'danger'
                     ? 'bg-rose-600 hover:bg-rose-700'
                     : 'bg-amber-600 hover:bg-amber-700'
@@ -5962,7 +5901,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   type="button"
                   disabled={isModeratingWithdrawal}
                   onClick={() => setWithdrawalTarget(null)}
-                  className="rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -5975,7 +5914,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                 </div>
                 <div className="flex justify-between gap-2">
                   <span className="text-slate-500">{t('adminUsers.withdrawalModal.emailLabel')}</span>
-                  <span className="font-mono text-slate-800 dark:text-slate-200">
+                  <span className="font-mono text-slate-800 dark:text-slate-200 truncate">
                     {withdrawalTarget.userEmail}
                   </span>
                 </div>
@@ -6004,7 +5943,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     </span>
                   </div>
                 )}
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-400 tabular-nums">
                   {t('adminUsers.withdrawalModal.requestedAtLabel', {
                     date: withdrawalTarget.createdAt.split('T')[0]
                   })}
@@ -6031,7 +5970,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                 <span className="block text-[10px] font-bold uppercase tracking-wider opacity-80">
                   {t('adminUsers.withdrawalModal.debtsSectionTitle')}
                 </span>
-                <p className="font-bold">
+                <p className="font-bold tabular-nums">
                   {unpaidPayments.length > 0
                     ? t('adminUsers.withdrawalModal.debtsAlert', {
                         count: unpaidPayments.length,
@@ -6040,7 +5979,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     : t('adminUsers.withdrawalModal.debtsClear')}
                 </p>
                 {unpaidPayments.length > 0 && (
-                  <ul className="space-y-0.5 text-[11px] font-mono">
+                  <ul className="space-y-0.5 text-[11px] font-mono tabular-nums">
                     {unpaidPayments.map(p => (
                       <li key={p.id}>
                         {t('adminUsers.withdrawalModal.debtLine', {
@@ -6055,8 +5994,8 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                 )}
               </div>
 
-              <div className="space-y-2.5">
-                <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+              <div className="space-y-2">
+                <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-200 cursor-pointer py-1">
                   <input
                     type="checkbox"
                     checked={withdrawalMaterialsChecked}
@@ -6066,7 +6005,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   <span>{t('adminUsers.withdrawalModal.checkMaterials')}</span>
                 </label>
 
-                <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+                <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-200 cursor-pointer py-1">
                   <input
                     type="checkbox"
                     checked={withdrawalDebtsChecked}
@@ -6086,7 +6025,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   value={withdrawalNotes}
                   onChange={e => setWithdrawalNotes(e.target.value)}
                   placeholder={t('adminUsers.withdrawalModal.notesPlaceholder')}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-rose-500"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-rose-500 min-h-[42px] sm:min-h-0"
                 />
               </div>
 
@@ -6106,7 +6045,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   type="button"
                   disabled={isModeratingWithdrawal}
                   onClick={() => setWithdrawalTarget(null)}
-                  className="rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                  className="flex-1 sm:flex-initial justify-center rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition min-h-[44px] sm:min-h-[38px]"
                 >
                   {t('adminUsers.withdrawalModal.cancel')}
                 </button>
@@ -6138,7 +6077,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                       setIsModeratingWithdrawal(false);
                     }
                   }}
-                  className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition disabled:opacity-50"
+                  className="flex-1 sm:flex-initial justify-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition disabled:opacity-50 min-h-[44px] sm:min-h-[38px]"
                 >
                   {t('adminUsers.withdrawalModal.rejectButton')}
                 </button>
@@ -6171,7 +6110,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                       setIsModeratingWithdrawal(false);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700 transition disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px] sm:min-h-[38px]"
                 >
                   {isModeratingWithdrawal && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   <span>
@@ -6271,17 +6210,21 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                       {t('adminUsers.enrollmentsModal.title')}
                     </h3>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-0.5">
                     <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
                       {modalStudent.name}
                     </span>
                     {modalStudent.memberNumber && (
-                      <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300">
-                        {t('adminUsers.studentsTab.memberNumber', {
-                          number: modalStudent.memberNumber
-                        })}
-                      </span>
+                      <>
+                        <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                        <span className="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                          {t('adminUsers.studentsTab.memberNumber', {
+                            number: modalStudent.memberNumber
+                          })}
+                        </span>
+                      </>
                     )}
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                     {getStudentStatusBadge(modalStudent.status)}
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -6291,14 +6234,14 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setEnrollModalTarget(null)}
-                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               {/* Selector de profesor */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-3.5 py-2.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 px-3.5 py-2.5">
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
                   {t('adminUsers.enrollmentsModal.teacherFilterLabel')}
                 </label>
@@ -6311,7 +6254,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                       setQuickEnrollTeacherId(nextTeacherId);
                     }
                   }}
-                  className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 sm:min-w-[240px]"
+                  className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 sm:min-w-[240px] min-h-[42px] sm:min-h-0"
                 >
                   <option value="all">
                     {t('adminUsers.enrollmentsModal.allTeachersWithCount', {
@@ -6454,10 +6397,11 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                             <span className="text-xs font-bold text-slate-900 dark:text-white">
                               {item.activityName}
                             </span>
+                            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                             <span className="text-[11px] text-slate-500 dark:text-slate-400">
                               {t('adminUsers.enrollmentsTab.teacherLabel')}{' '}
                               <strong className="text-slate-700 dark:text-slate-200">
@@ -6466,12 +6410,12 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                             </span>
                           </div>
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            className={`text-[11px] font-bold ${
                               item.kind === 'active'
-                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                ? 'text-emerald-600 dark:text-emerald-400'
                                 : item.kind === 'pending'
-                                ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
-                                : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                                ? 'text-indigo-600 dark:text-indigo-400'
+                                : 'text-rose-600 dark:text-rose-400'
                             }`}
                           >
                             {item.kind === 'active'
@@ -6497,7 +6441,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                                   billingMode: nextAct?.billingMode || draft.billingMode
                                 });
                               }}
-                              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100"
+                              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100 min-h-[42px] sm:min-h-0"
                             >
                               {workshopOptions.map(actOpt => {
                                 const tcOpt = teachers.find(tc => tc.id === actOpt.teacherId);
@@ -6523,7 +6467,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                                   billingMode: e.target.value as 'monthly' | 'per_class'
                                 })
                               }
-                              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100"
+                              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100 min-h-[42px] sm:min-h-0"
                             >
                               <option value="monthly">
                                 {t('adminUsers.enrollmentsTab.billingMonthly')}
@@ -6547,7 +6491,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                               placeholder={t('adminUsers.enrollmentsModal.defaultPricePlaceholder', {
                                 price: targetDefaultPrice
                               })}
-                              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100"
+                              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100 min-h-[42px] sm:min-h-0 tabular-nums"
                             />
                           </div>
 
@@ -6560,7 +6504,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                                 type="date"
                                 value={draft.enrolledSince}
                                 onChange={e => updateDraft({ enrolledSince: e.target.value })}
-                                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100"
+                                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100 min-h-[42px] sm:min-h-0 tabular-nums"
                               />
                             </div>
                           </div>
@@ -6755,7 +6699,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     <select
                       value={quickEnrollTeacherId}
                       onChange={e => setQuickEnrollTeacherId(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100 min-h-[42px] sm:min-h-0"
                     >
                       <option value="">{t('adminUsers.enrollmentsTab.allTeachersOption')}</option>
                       {teachers.map(tc => (
@@ -6774,7 +6718,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                       value={quickEnrollActivityId}
                       onChange={e => setQuickEnrollActivityId(e.target.value)}
                       disabled={addableActivities.length === 0}
-                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100 disabled:opacity-50"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100 disabled:opacity-50 min-h-[42px] sm:min-h-0"
                     >
                       {addableActivities.length === 0 ? (
                         <option value="">
@@ -6816,7 +6760,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                           price: def
                         });
                       })()}
-                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100 min-h-[42px] sm:min-h-0 tabular-nums"
                     />
                   </div>
                 </div>
@@ -6864,7 +6808,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                         setQuickEnrollBusy(false);
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition disabled:opacity-40 disabled:cursor-not-allowed min-h-[42px] sm:min-h-0"
                   >
                     {quickEnrollBusy ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -6884,7 +6828,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setEnrollModalTarget(null)}
-                  className="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                  className="w-full sm:w-auto justify-center rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition min-h-[44px] sm:min-h-[38px]"
                 >
                   {t('adminUsers.enrollmentsModal.closeButton')}
                 </button>

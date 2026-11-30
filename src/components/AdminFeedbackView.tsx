@@ -405,16 +405,16 @@ export const AdminFeedbackView: React.FC = () => {
     );
   }
 
-  const getPriorityBadgeStyle = (priority: FeedbackReportPriority) => {
+  const getPriorityTextStyle = (priority: FeedbackReportPriority) => {
     switch (priority) {
       case 'critical':
-        return 'bg-rose-600 text-white border-rose-700';
+        return 'text-rose-600 dark:text-rose-400';
       case 'high':
-        return 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
+        return 'text-amber-700 dark:text-amber-300';
       case 'medium':
-        return 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30';
+        return 'text-sky-700 dark:text-sky-300';
       case 'low':
-        return 'bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/20';
+        return 'text-slate-600 dark:text-slate-300';
     }
   };
 
@@ -479,7 +479,7 @@ export const AdminFeedbackView: React.FC = () => {
           type="button"
           onClick={() => void loadReports()}
           disabled={isLoading}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 transition disabled:opacity-50"
+          className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 transition min-h-[44px] sm:min-h-[38px] disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           <span>{t('adminFeedback.refresh')}</span>
@@ -492,13 +492,13 @@ export const AdminFeedbackView: React.FC = () => {
           <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
             {t('adminFeedback.stats.total')}
           </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{stats.total}</div>
+          <div className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">{stats.total}</div>
         </div>
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-rose-200/80 dark:border-rose-900/50 p-3.5">
           <div className="text-[11px] font-bold text-rose-600 dark:text-rose-400">
             {t('adminFeedback.stats.highPriority')}
           </div>
-          <div className="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1">
+          <div className="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1 tabular-nums">
             {stats.highPriority}
           </div>
         </div>
@@ -506,7 +506,7 @@ export const AdminFeedbackView: React.FC = () => {
           <div className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
             {t('adminFeedback.stats.pending')}
           </div>
-          <div className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">
+          <div className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1 tabular-nums">
             {stats.pending}
           </div>
         </div>
@@ -514,7 +514,7 @@ export const AdminFeedbackView: React.FC = () => {
           <div className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
             {t('adminFeedback.stats.inReview')}
           </div>
-          <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1">
+          <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">
             {stats.inReview}
           </div>
         </div>
@@ -522,29 +522,29 @@ export const AdminFeedbackView: React.FC = () => {
           <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
             {t('adminFeedback.stats.resolved')}
           </div>
-          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
             {stats.resolved}
           </div>
         </div>
       </div>
 
       {/* Filtros */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="relative">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="relative sm:col-span-2 lg:col-span-1">
+          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
             placeholder={t('adminFeedback.filters.searchPlaceholder')}
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-emerald-500"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-emerald-500 min-h-[42px] sm:min-h-0"
           />
         </div>
 
         <select
           value={statusFilter}
           onChange={e => setStatusFilter(e.target.value as 'all' | FeedbackReportStatus)}
-          className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-emerald-500"
+          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-emerald-500 min-h-[42px] sm:min-h-0"
         >
           <option value="all">{t('adminFeedback.filters.allStatuses')}</option>
           <option value="pending">{t('adminFeedback.statuses.pending')}</option>
@@ -556,7 +556,7 @@ export const AdminFeedbackView: React.FC = () => {
         <select
           value={priorityFilter}
           onChange={e => setPriorityFilter(e.target.value as 'all' | FeedbackReportPriority)}
-          className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-emerald-500"
+          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-emerald-500 min-h-[42px] sm:min-h-0"
         >
           <option value="all">{t('adminFeedback.filters.allPriorities')}</option>
           <option value="critical">{t('adminFeedback.priorities.critical')}</option>
@@ -568,7 +568,7 @@ export const AdminFeedbackView: React.FC = () => {
         <select
           value={typeFilter}
           onChange={e => setTypeFilter(e.target.value as 'all' | FeedbackReportType)}
-          className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-emerald-500"
+          className="w-full sm:col-span-2 lg:col-span-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-emerald-500 min-h-[42px] sm:min-h-0"
         >
           <option value="all">{t('adminFeedback.filters.allTypes')}</option>
           <option value="bug">{t('adminFeedback.types.bug')}</option>
@@ -619,52 +619,45 @@ export const AdminFeedbackView: React.FC = () => {
                 }`}
               >
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                  <div className="flex-1 space-y-3">
-                    {/* Badges superiores */}
-                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-lg font-extrabold border ${getPriorityBadgeStyle(
-                          report.priority
-                        )}`}
-                      >
-                        {t(`adminFeedback.priorities.${report.priority}` as TranslationKey)}
-                      </span>
-
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold border border-slate-200 dark:border-slate-700">
-                        {getTypeIcon(report.type)}
-                        <span>{t(`adminFeedback.types.${report.type}` as TranslationKey)}</span>
-                      </span>
-
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-mono font-semibold border border-indigo-200/60 dark:border-indigo-900/50">
-                        {getModuleLabel(report.affected_module)}
-                      </span>
-                    </div>
-
-                    {/* Fechas de creación y última actualización */}
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 px-2.5 py-1 text-slate-600 dark:text-slate-300">
-                        <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                        <span className="font-semibold text-slate-500 dark:text-slate-400">
-                          {t('adminFeedback.labels.createdAtLabel')}
+                  <div className="flex-1 space-y-2.5 min-w-0">
+                    {/* Metadatos y fechas sin encapsulado redundante */}
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                        <span className={`font-extrabold ${getPriorityTextStyle(report.priority)}`}>
+                          {t(`adminFeedback.priorities.${report.priority}` as TranslationKey)}
                         </span>
-                        <span className="font-bold text-slate-700 dark:text-slate-200">
-                          {formatTimestamp(report.created_at)}
+                        <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                        <span className="inline-flex items-center gap-1 font-bold text-slate-800 dark:text-slate-100">
+                          {getTypeIcon(report.type)}
+                          <span>{t(`adminFeedback.types.${report.type}` as TranslationKey)}</span>
                         </span>
-                      </span>
+                        <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                        <span className="font-mono font-semibold text-indigo-700 dark:text-indigo-300">
+                          {getModuleLabel(report.affected_module)}
+                        </span>
+                      </div>
 
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 px-2.5 py-1 text-slate-600 dark:text-slate-300">
-                        <Clock className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
-                        <span className="font-semibold text-slate-500 dark:text-slate-400">
-                          {t('adminFeedback.labels.updatedAtLabel')}
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                        <span className="inline-flex items-center gap-1">
+                          <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                          <span>{t('adminFeedback.labels.createdAtLabel')}</span>
+                          <span className="font-semibold text-slate-700 dark:text-slate-200">
+                            {formatTimestamp(report.created_at)}
+                          </span>
                         </span>
-                        <span className="font-bold text-slate-700 dark:text-slate-200">
-                          {formatTimestamp(report.updated_at || report.created_at)}
+                        <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
+                          <span>{t('adminFeedback.labels.updatedAtLabel')}</span>
+                          <span className="font-semibold text-slate-700 dark:text-slate-200">
+                            {formatTimestamp(report.updated_at || report.created_at)}
+                          </span>
                         </span>
-                      </span>
+                      </div>
                     </div>
 
                     {/* Prompt técnico listo para copiar en Google AI Studio */}
-                    <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-indigo-950/20 p-3">
+                    <div className="rounded-xl bg-indigo-50/55 dark:bg-indigo-950/25 p-3">
                       <div className="flex items-center justify-between gap-2 mb-1.5">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
                           {t('adminFeedback.labels.technicalSummary')}
@@ -672,7 +665,7 @@ export const AdminFeedbackView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => void handleCopyPrompt(report)}
-                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition shrink-0 cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition shrink-0 cursor-pointer min-h-[38px] sm:min-h-0 ${
                             copiedReportId === report.id
                               ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                               : 'border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100/70 dark:hover:bg-indigo-900/40'
@@ -697,8 +690,8 @@ export const AdminFeedbackView: React.FC = () => {
                     </div>
 
                     {/* Texto original del usuario */}
-                    <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-800 p-3">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                         {t('adminFeedback.labels.rawMessage')}
                       </div>
                       <p className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
@@ -707,9 +700,9 @@ export const AdminFeedbackView: React.FC = () => {
                     </div>
 
                     {/* Metadatos del usuario */}
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
                       <span className="inline-flex items-center gap-1.5">
-                        <User className="h-3.5 w-3.5 text-slate-400" />
+                        <User className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                         <span>
                           {t('adminFeedback.labels.reportedBy')}{' '}
                           <strong className="text-slate-700 dark:text-slate-200">
@@ -718,16 +711,20 @@ export const AdminFeedbackView: React.FC = () => {
                           ({report.user_email || '—'})
                         </span>
                       </span>
-                      <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                      <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">
                         {t(`common.roles.${ROLE_I18N_KEY_MAP[normalizeUserRole(report.user_role)]}` as TranslationKey)}
                       </span>
                       {report.current_tab && (
-                        <span>
-                          {t('adminFeedback.labels.screenContext')}{' '}
-                          <span className="font-mono text-slate-600 dark:text-slate-300">
-                            {report.current_tab}
+                        <>
+                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                          <span>
+                            {t('adminFeedback.labels.screenContext')}{' '}
+                            <span className="font-mono text-slate-600 dark:text-slate-300">
+                              {report.current_tab}
+                            </span>
                           </span>
-                        </span>
+                        </>
                       )}
                     </div>
                   </div>
@@ -749,7 +746,7 @@ export const AdminFeedbackView: React.FC = () => {
                               type="button"
                               disabled={isUpdating || isSelected}
                               onClick={() => void handlePriorityChange(report.id, opt.value)}
-                              className={`inline-flex items-center justify-center rounded-xl border px-2 py-1.5 text-[11px] font-bold transition disabled:cursor-default ${
+                              className={`inline-flex items-center justify-center rounded-xl border px-2 py-2 lg:py-1.5 text-[11px] font-bold transition min-h-[42px] lg:min-h-[34px] disabled:cursor-default ${
                                 isSelected ? opt.activeClass : opt.inactiveClass
                               }`}
                             >
@@ -787,7 +784,7 @@ export const AdminFeedbackView: React.FC = () => {
                                   void handleStatusChange(report.id, opt.value);
                                 }
                               }}
-                              className={`inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition disabled:cursor-default min-w-0 ${
+                              className={`inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 lg:py-1.5 text-[11px] font-bold transition min-h-[42px] lg:min-h-[34px] disabled:cursor-default min-w-0 ${
                                 isSelected ? opt.activeClass : opt.inactiveClass
                               }`}
                               title={label}

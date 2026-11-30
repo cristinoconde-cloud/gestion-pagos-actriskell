@@ -548,7 +548,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
         <button
           type="button"
           onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 text-xs font-bold transition shadow-md shadow-emerald-600/20 active:scale-95 shrink-0 min-h-[42px]"
+          className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 text-xs font-bold transition shadow-md shadow-emerald-600/20 active:scale-95 shrink-0 min-h-[44px] sm:min-h-[40px]"
         >
           <Plus className="h-4 w-4" />
           <span>{t('adminConfig.newParamButton')}</span>
@@ -574,11 +574,18 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 <MessageSquarePlus className="h-4 w-4" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     {t('adminConfig.feedbackSettings.title')}
                   </h3>
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                  <span
+                    className={`text-xs font-bold ${
+                      feedbackConfig.masterEnabled
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
                     {feedbackConfig.masterEnabled
                       ? t('adminConfig.feedbackSettings.masterOn')
                       : t('adminConfig.feedbackSettings.masterOff')}
@@ -610,10 +617,10 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
           <div className="p-3.5 sm:p-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-5">
             {/* Interruptor Maestro */}
             <div
-              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border p-4 transition ${
+              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl p-3.5 sm:p-4 transition ${
                 feedbackConfig.masterEnabled
-                  ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40'
+                  ? 'bg-emerald-50/70 dark:bg-emerald-950/25'
+                  : 'bg-slate-50 dark:bg-slate-800/40'
               }`}
             >
               <div>
@@ -632,7 +639,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 role="switch"
                 aria-checked={feedbackConfig.masterEnabled}
                 onClick={() => void handleToggleFeedbackMaster()}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[40px] shrink-0 active:scale-95 ${
+                className={`inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-[40px] shrink-0 active:scale-95 ${
                   feedbackConfig.masterEnabled
                     ? 'bg-emerald-600 text-white shadow-xs'
                     : 'bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
@@ -734,14 +741,18 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 <Lock className="h-4 w-4" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     {t('adminConfig.autoCloseSettings.title')}
                   </h3>
-                  <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300">
-                    {CLASS_AUTO_CLOSE_CONFIG_KEY}
-                  </span>
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                  <span
+                    className={`text-xs font-bold tabular-nums ${
+                      autoCloseConfig.enabled
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
                     {autoCloseConfig.enabled
                       ? autoCloseConfig.delayHours >= 24 && autoCloseConfig.delayHours % 24 === 0
                         ? `${autoCloseConfig.delayHours / 24} ${
@@ -781,11 +792,14 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
 
         {isAutoCloseExpanded && (
           <div className="p-3.5 sm:p-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-4">
+            <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+              {CLASS_AUTO_CLOSE_CONFIG_KEY}
+            </div>
             <div
-              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border p-4 transition ${
+              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl p-3.5 sm:p-4 transition ${
                 autoCloseConfig.enabled
-                  ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40'
+                  ? 'bg-emerald-50/70 dark:bg-emerald-950/25'
+                  : 'bg-slate-50 dark:bg-slate-800/40'
               }`}
             >
               <div>
@@ -815,7 +829,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 role="switch"
                 aria-checked={autoCloseConfig.enabled}
                 onClick={() => void handleToggleAutoClose()}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[40px] shrink-0 active:scale-95 ${
+                className={`inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-[40px] shrink-0 active:scale-95 ${
                   autoCloseConfig.enabled
                     ? 'bg-emerald-600 text-white shadow-xs'
                     : 'bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
@@ -836,7 +850,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
 
             <form
               onSubmit={handleSaveAutoCloseHours}
-              className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 p-4"
+              className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/35 p-3.5 sm:p-4"
             >
               <div className="flex-1 space-y-2">
                 <label
@@ -855,7 +869,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                       step={0.5}
                       value={autoCloseHoursDraft}
                       onChange={e => setAutoCloseHoursDraft(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-emerald-500 min-h-[40px] tabular-nums"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-emerald-500 min-h-[42px] sm:min-h-[40px] tabular-nums"
                     />
                   </div>
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -887,7 +901,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                         key={days}
                         type="button"
                         onClick={() => setAutoCloseHoursDraft(String(presetHours))}
-                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition tabular-nums ${
+                        className={`rounded-lg px-2.5 py-1.5 sm:py-1 text-[11px] font-bold transition min-h-[36px] sm:min-h-0 tabular-nums ${
                           isAutoCloseDraftValid && parsedAutoCloseDraft === presetHours
                             ? 'bg-indigo-600 text-white shadow-xs'
                             : 'border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -903,7 +917,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
               <button
                 type="submit"
                 disabled={!isAutoCloseDraftValid}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[40px] shrink-0 active:scale-95 disabled:opacity-40 ${
+                className={`inline-flex w-full lg:w-auto items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-[40px] shrink-0 active:scale-95 disabled:opacity-40 ${
                   hasAutoCloseChanged
                     ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs'
                     : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90'
@@ -940,14 +954,18 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 <Award className="h-4 w-4" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     {t('adminConfig.annualFeeSettings.title')}
                   </h3>
-                  <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300">
-                    {ANNUAL_FEE_CONFIG_KEY}
-                  </span>
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                  <span
+                    className={`text-xs font-bold tabular-nums ${
+                      annualFeeConfig.enabled
+                        ? 'text-indigo-600 dark:text-indigo-400'
+                        : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
                     {annualFeeConfig.enabled
                       ? `${annualFeeConfig.defaultAmount.toFixed(2)} €`
                       : t('adminConfig.feedbackSettings.masterOff')}
@@ -981,11 +999,14 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
 
         {isAnnualFeeExpanded && (
           <div className="p-3.5 sm:p-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-4">
+            <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+              {ANNUAL_FEE_CONFIG_KEY}
+            </div>
             <div
-              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border p-4 transition ${
+              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl p-3.5 sm:p-4 transition ${
                 annualFeeConfig.enabled
-                  ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40'
+                  ? 'bg-emerald-50/70 dark:bg-emerald-950/25'
+                  : 'bg-slate-50 dark:bg-slate-800/40'
               }`}
             >
               <div>
@@ -1006,7 +1027,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 role="switch"
                 aria-checked={annualFeeConfig.enabled}
                 onClick={() => void handleToggleAnnualFee()}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[40px] shrink-0 active:scale-95 ${
+                className={`inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-[40px] shrink-0 active:scale-95 ${
                   annualFeeConfig.enabled
                     ? 'bg-emerald-600 text-white shadow-xs'
                     : 'bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
@@ -1027,7 +1048,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
 
             <form
               onSubmit={handleSaveAnnualFeeAmount}
-              className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 p-4"
+              className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/35 p-3.5 sm:p-4"
             >
               <div className="flex-1 space-y-2">
                 <label
@@ -1045,7 +1066,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                       step="0.5"
                       value={annualFeeAmountDraft}
                       onChange={e => setAnnualFeeAmountDraft(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[40px] tabular-nums"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[42px] sm:min-h-[40px] tabular-nums"
                     />
                   </div>
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -1062,7 +1083,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                       key={preset}
                       type="button"
                       onClick={() => setAnnualFeeAmountDraft(String(preset))}
-                      className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition tabular-nums ${
+                      className={`rounded-lg px-2.5 py-1.5 sm:py-1 text-[11px] font-bold transition min-h-[36px] sm:min-h-0 tabular-nums ${
                         isAnnualFeeDraftValid && parsedAnnualFeeDraft === preset
                           ? 'bg-indigo-600 text-white shadow-xs'
                           : 'border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -1077,7 +1098,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
               <button
                 type="submit"
                 disabled={!isAnnualFeeDraftValid}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[40px] shrink-0 active:scale-95 disabled:opacity-40 ${
+                className={`inline-flex w-full lg:w-auto items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-[40px] shrink-0 active:scale-95 disabled:opacity-40 ${
                   hasAnnualFeeChanged
                     ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs'
                     : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90'
@@ -1114,14 +1135,18 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 <Smartphone className="h-4 w-4" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     {t('adminConfig.bizumSettings.title')}
                   </h3>
-                  <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300">
-                    {BIZUM_GENERAL_CONFIG_KEY}
-                  </span>
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                  <span
+                    className={`text-xs font-bold tabular-nums ${
+                      officialBizumConfig.isConfigured
+                        ? 'text-sky-600 dark:text-sky-400'
+                        : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
                     {officialBizumConfig.isConfigured
                       ? officialBizumConfig.phone
                       : t('adminConfig.feedbackSettings.masterOff')}
@@ -1155,11 +1180,14 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
 
         {isBizumExpanded && (
           <div className="p-3.5 sm:p-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-4">
+            <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+              {BIZUM_GENERAL_CONFIG_KEY}
+            </div>
             <div
-              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border p-4 transition ${
+              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl p-3.5 sm:p-4 transition ${
                 officialBizumConfig.enabled
-                  ? 'border-sky-200 dark:border-sky-900/60 bg-sky-50/50 dark:bg-sky-950/20'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40'
+                  ? 'bg-sky-50/70 dark:bg-sky-950/25'
+                  : 'bg-slate-50 dark:bg-slate-800/40'
               }`}
             >
               <div>
@@ -1180,7 +1208,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 role="switch"
                 aria-checked={officialBizumConfig.enabled}
                 onClick={() => void handleToggleOfficialBizum()}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[40px] shrink-0 active:scale-95 ${
+                className={`inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-[40px] shrink-0 active:scale-95 ${
                   officialBizumConfig.enabled
                     ? 'bg-sky-600 text-white shadow-xs'
                     : 'bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
@@ -1201,7 +1229,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
 
             <form
               onSubmit={handleSaveOfficialBizum}
-              className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 p-4"
+              className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/35 p-3.5 sm:p-4"
             >
               <div className="flex-1 space-y-2">
                 <label
@@ -1218,7 +1246,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                     placeholder={t('adminConfig.bizumSettings.phonePlaceholder')}
                     value={officialBizumPhoneDraft}
                     onChange={e => setOfficialBizumPhoneDraft(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-xs font-mono font-bold text-slate-900 dark:text-white focus:outline-sky-500 min-h-[40px]"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-xs font-mono font-bold text-slate-900 dark:text-white focus:outline-sky-500 min-h-[42px] sm:min-h-[40px] tabular-nums"
                   />
                 </div>
                 {!isOfficialBizumDraftValid && (
@@ -1231,7 +1259,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
               <button
                 type="submit"
                 disabled={!isOfficialBizumDraftValid}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[40px] shrink-0 active:scale-95 disabled:opacity-40 ${
+                className={`inline-flex w-full lg:w-auto items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-[40px] shrink-0 active:scale-95 disabled:opacity-40 ${
                   hasOfficialBizumChanged
                     ? 'bg-sky-600 hover:bg-sky-700 text-white shadow-xs'
                     : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90'
@@ -1263,15 +1291,16 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 <ShieldAlert className="h-4 w-4" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     {t('adminConfig.inactivitySettings.title')}
                   </h3>
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                   <span
-                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                    className={`text-xs font-bold tabular-nums ${
                       sessionInactivityConfig.enabled
-                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {sessionInactivityConfig.enabled
@@ -1280,11 +1309,12 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                         })
                       : t('adminConfig.inactivitySettings.sessionSummaryOff')}
                   </span>
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                   <span
-                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                    className={`text-xs font-bold tabular-nums ${
                       loginInactivityConfig.enabled
-                        ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {loginInactivityConfig.enabled
@@ -1327,22 +1357,24 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
         {isInactivityExpanded && (
           <div className="p-3.5 sm:p-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-5">
             {/* Bloque 1: Inactividad de Sesión Actual (Minutos) */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-4">
-              <div className="flex items-center gap-2 flex-wrap">
-                <Timer className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                  {t('adminConfig.inactivitySettings.sessionTitle')}
-                </h4>
-                <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <Timer className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    {t('adminConfig.inactivitySettings.sessionTitle')}
+                  </h4>
+                </div>
+                <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
                   {SESSION_INACTIVITY_CONFIG_KEY}
                 </span>
               </div>
 
               <div
-                className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border p-4 transition ${
+                className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl p-3.5 sm:p-4 transition ${
                   sessionInactivityConfig.enabled
-                    ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20'
-                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40'
+                    ? 'bg-emerald-50/70 dark:bg-emerald-950/25'
+                    : 'bg-slate-50 dark:bg-slate-800/40'
                 }`}
               >
                 <div>
@@ -1363,7 +1395,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                   role="switch"
                   aria-checked={sessionInactivityConfig.enabled}
                   onClick={() => void handleToggleSessionInactivity()}
-                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[40px] shrink-0 active:scale-95 ${
+                  className={`inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-[40px] shrink-0 active:scale-95 ${
                     sessionInactivityConfig.enabled
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
@@ -1384,7 +1416,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
 
               <form
                 onSubmit={handleSaveSessionMinutes}
-                className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 p-4"
+                className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/35 p-3.5 sm:p-4"
               >
                 <div className="flex-1 space-y-2">
                   <label
@@ -1403,7 +1435,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                         step={1}
                         value={sessionMinutesDraft}
                         onChange={e => setSessionMinutesDraft(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-emerald-500 min-h-[40px] tabular-nums"
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-emerald-500 min-h-[42px] sm:min-h-[40px] tabular-nums"
                       />
                     </div>
                     <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -1420,7 +1452,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                         key={mins}
                         type="button"
                         onClick={() => setSessionMinutesDraft(String(mins))}
-                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition tabular-nums ${
+                        className={`rounded-lg px-2.5 py-1.5 sm:py-1 text-[11px] font-bold transition min-h-[36px] sm:min-h-0 tabular-nums ${
                           isSessionMinutesValid && parsedSessionMinutes === mins
                             ? 'bg-emerald-600 text-white shadow-xs'
                             : 'border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -1435,7 +1467,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 <button
                   type="submit"
                   disabled={!isSessionMinutesValid}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[40px] shrink-0 active:scale-95 disabled:opacity-40 ${
+                  className={`inline-flex w-full lg:w-auto items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-[40px] shrink-0 active:scale-95 disabled:opacity-40 ${
                     hasSessionMinutesChanged
                       ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
                       : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90'
@@ -1452,22 +1484,24 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
             </div>
 
             {/* Bloque 2: Inactividad de Inicio de Sesión (Meses -> Propuesta baja acceso a app) */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-4">
-              <div className="flex items-center gap-2 flex-wrap">
-                <UserX className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                  {t('adminConfig.inactivitySettings.loginTitle')}
-                </h4>
-                <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300">
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <UserX className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    {t('adminConfig.inactivitySettings.loginTitle')}
+                  </h4>
+                </div>
+                <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
                   {LOGIN_INACTIVITY_CONFIG_KEY}
                 </span>
               </div>
 
               <div
-                className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border p-4 transition ${
+                className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl p-3.5 sm:p-4 transition ${
                   loginInactivityConfig.enabled
-                    ? 'border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20'
-                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40'
+                    ? 'bg-amber-50/70 dark:bg-amber-950/25'
+                    : 'bg-slate-50 dark:bg-slate-800/40'
                 }`}
               >
                 <div>
@@ -1492,7 +1526,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                   role="switch"
                   aria-checked={loginInactivityConfig.enabled}
                   onClick={() => void handleToggleLoginInactivity()}
-                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[40px] shrink-0 active:scale-95 ${
+                  className={`inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-[40px] shrink-0 active:scale-95 ${
                     loginInactivityConfig.enabled
                       ? 'bg-amber-600 text-white shadow-xs'
                       : 'bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
@@ -1513,7 +1547,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
 
               <form
                 onSubmit={handleSaveLoginMonths}
-                className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 p-4"
+                className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/35 p-3.5 sm:p-4"
               >
                 <div className="flex-1 space-y-2">
                   <label
@@ -1532,7 +1566,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                         step={1}
                         value={loginMonthsDraft}
                         onChange={e => setLoginMonthsDraft(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-amber-500 min-h-[40px] tabular-nums"
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-amber-500 min-h-[42px] sm:min-h-[40px] tabular-nums"
                       />
                     </div>
                     <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -1556,7 +1590,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                           key={months}
                           type="button"
                           onClick={() => setLoginMonthsDraft(String(months))}
-                          className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition tabular-nums ${
+                          className={`rounded-lg px-2.5 py-1.5 sm:py-1 text-[11px] font-bold transition min-h-[36px] sm:min-h-0 tabular-nums ${
                             isLoginMonthsValid && parsedLoginMonths === months
                               ? 'bg-amber-600 text-white shadow-xs'
                               : 'border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -1576,7 +1610,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 <button
                   type="submit"
                   disabled={!isLoginMonthsValid}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[40px] shrink-0 active:scale-95 disabled:opacity-40 ${
+                  className={`inline-flex w-full lg:w-auto items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-[40px] shrink-0 active:scale-95 disabled:opacity-40 ${
                     hasLoginMonthsChanged
                       ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs'
                       : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90'
@@ -1609,18 +1643,16 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 <Newspaper className="h-4 w-4" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     {t('adminConfig.newsGraceSettings.title')}
                   </h3>
-                  <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300">
-                    {NEWS_WORKSHOP_GRACE_CONFIG_KEY}
-                  </span>
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                   <span
-                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                    className={`text-xs font-bold tabular-nums ${
                       newsGraceConfig.enabled
-                        ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        ? 'text-indigo-600 dark:text-indigo-400'
+                        : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {newsGraceConfig.enabled
@@ -1660,11 +1692,14 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
 
         {isNewsGraceExpanded && (
           <div className="p-3.5 sm:p-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-4">
+            <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+              {NEWS_WORKSHOP_GRACE_CONFIG_KEY}
+            </div>
             <div
-              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border p-4 transition ${
+              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl p-3.5 sm:p-4 transition ${
                 newsGraceConfig.enabled
-                  ? 'border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/50 dark:bg-indigo-950/20'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40'
+                  ? 'bg-indigo-50/70 dark:bg-indigo-950/25'
+                  : 'bg-slate-50 dark:bg-slate-800/40'
               }`}
             >
               <div>
@@ -1689,7 +1724,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 role="switch"
                 aria-checked={newsGraceConfig.enabled}
                 onClick={() => void handleToggleNewsGrace()}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[40px] shrink-0 active:scale-95 ${
+                className={`inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-[40px] shrink-0 active:scale-95 ${
                   newsGraceConfig.enabled
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
@@ -1710,7 +1745,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
 
             <form
               onSubmit={handleSaveNewsGrace}
-              className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 p-4"
+              className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/35 p-3.5 sm:p-4"
             >
               <div className="flex-1 space-y-3">
                 <div className="space-y-2">
@@ -1730,7 +1765,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                         step={1}
                         value={newsGraceHoursDraft}
                         onChange={e => setNewsGraceHoursDraft(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[40px] tabular-nums"
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[42px] sm:min-h-[40px] tabular-nums"
                       />
                     </div>
                     <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -1756,7 +1791,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                         key={hours}
                         type="button"
                         onClick={() => setNewsGraceHoursDraft(String(hours))}
-                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition tabular-nums ${
+                        className={`rounded-lg px-2.5 py-1.5 sm:py-1 text-[11px] font-bold transition min-h-[36px] sm:min-h-0 tabular-nums ${
                           isNewsGraceHoursValid && parsedNewsGraceHours === hours
                             ? 'bg-indigo-600 text-white shadow-xs'
                             : 'border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -1813,7 +1848,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
               <button
                 type="submit"
                 disabled={!isNewsGraceHoursValid}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[40px] shrink-0 active:scale-95 disabled:opacity-40 ${
+                className={`inline-flex w-full lg:w-auto items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition min-h-[42px] sm:min-h-[40px] shrink-0 active:scale-95 disabled:opacity-40 ${
                   hasNewsGraceChanged
                     ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs'
                     : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90'
@@ -1845,12 +1880,12 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 <Database className="h-4 w-4" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     {t('supabaseConfig.title')}
                   </h3>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
                     {t('supabaseConfig.connectedRealtime')}
                   </span>
                 </div>
@@ -1883,7 +1918,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
         {isSupabaseExpanded && (
           <div className="p-3.5 sm:p-5 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4 text-xs">
             {/* Estado de tablas y contadores */}
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-2">
+            <div className="rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 p-3.5 sm:p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="font-bold text-slate-800 dark:text-slate-200">
                   {t('supabaseConfig.activeTablesTitle')}
@@ -1893,36 +1928,36 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-center font-mono">
-                <div className="rounded-lg bg-white dark:bg-slate-800 p-2 border border-slate-200 dark:border-slate-700">
-                  <span className="text-lg font-black text-slate-900 dark:text-white block">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5 text-center font-mono">
+                <div className="rounded-lg bg-white/90 dark:bg-slate-900/70 p-2.5">
+                  <span className="text-lg font-black text-slate-900 dark:text-white block tabular-nums">
                     {teachers.length}
                   </span>
-                  <span className="text-[10px] text-slate-400 font-sans">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-sans">
                     {t('supabaseConfig.counters.teachers')}
                   </span>
                 </div>
-                <div className="rounded-lg bg-white dark:bg-slate-800 p-2 border border-slate-200 dark:border-slate-700">
-                  <span className="text-lg font-black text-slate-900 dark:text-white block">
+                <div className="rounded-lg bg-white/90 dark:bg-slate-900/70 p-2.5">
+                  <span className="text-lg font-black text-slate-900 dark:text-white block tabular-nums">
                     {activities.length}
                   </span>
-                  <span className="text-[10px] text-slate-400 font-sans">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-sans">
                     {t('supabaseConfig.counters.activities')}
                   </span>
                 </div>
-                <div className="rounded-lg bg-white dark:bg-slate-800 p-2 border border-slate-200 dark:border-slate-700">
-                  <span className="text-lg font-black text-slate-900 dark:text-white block">
+                <div className="rounded-lg bg-white/90 dark:bg-slate-900/70 p-2.5">
+                  <span className="text-lg font-black text-slate-900 dark:text-white block tabular-nums">
                     {students.length}
                   </span>
-                  <span className="text-[10px] text-slate-400 font-sans">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-sans">
                     {t('supabaseConfig.counters.students')}
                   </span>
                 </div>
-                <div className="rounded-lg bg-white dark:bg-slate-800 p-2 border border-slate-200 dark:border-slate-700">
-                  <span className="text-lg font-black text-slate-900 dark:text-white block">
+                <div className="rounded-lg bg-white/90 dark:bg-slate-900/70 p-2.5">
+                  <span className="text-lg font-black text-slate-900 dark:text-white block tabular-nums">
                     {payments.length}
                   </span>
-                  <span className="text-[10px] text-slate-400 font-sans">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-sans">
                     {t('supabaseConfig.counters.payments')}
                   </span>
                 </div>
@@ -1957,9 +1992,9 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
             {/* Campos URL y Anon Key */}
             <div className="space-y-3">
               {!IS_SUPABASE_RUNTIME_OVERRIDE_ALLOWED && (
-                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 px-3 py-2 text-[11px] text-slate-600 dark:text-slate-300">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   {t('supabaseConfig.prodLockedNote')}
-                </div>
+                </p>
               )}
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
@@ -1973,7 +2008,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                   onChange={e =>
                     setSupabaseConfigDraft({ ...supabaseConfigDraft, url: e.target.value.trim() })
                   }
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono text-xs focus:outline-emerald-500 disabled:opacity-65 disabled:cursor-not-allowed"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono text-xs focus:outline-emerald-500 disabled:opacity-65 disabled:cursor-not-allowed min-h-[42px] sm:min-h-0"
                 />
               </div>
 
@@ -1998,13 +2033,13 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
             </div>
 
             {/* Acciones de prueba, sincronización, modal y guardado */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2 pt-1">
+              <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => void handleTestSupabase()}
                   disabled={testingSupabase}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition min-h-[42px] sm:min-h-[38px]"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${testingSupabase ? 'animate-spin' : ''}`} />
                   <span>
@@ -2016,7 +2051,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                   type="button"
                   onClick={() => void refreshFromSupabase()}
                   disabled={isLoadingDb}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition min-h-[42px] sm:min-h-[38px]"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${isLoadingDb ? 'animate-spin' : ''}`} />
                   <span>{t('supabaseConfig.syncButton')}</span>
@@ -2026,7 +2061,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                   <button
                     type="button"
                     onClick={onOpenSupabaseModal}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/70 transition"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/70 transition min-h-[42px] sm:min-h-[38px]"
                   >
                     <Database className="h-3.5 w-3.5 text-emerald-600" />
                     <span>{t('header.supabase')}</span>
@@ -2038,7 +2073,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 <button
                   type="button"
                   onClick={() => void handleSaveSupabasePanel()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-bold transition shadow-xs"
+                  className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-bold transition shadow-xs min-h-[42px] sm:min-h-[38px]"
                 >
                   <Save className="h-3.5 w-3.5" />
                   <span>{t('supabaseConfig.saveButton')}</span>
@@ -2102,18 +2137,19 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
               <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                 {/* Lado Izquierdo: Clave, Descripción y Estado */}
                 <div className="flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800">
                       {getKeyIcon(config.config_key)}
                     </span>
-                    <h3 className="font-extrabold text-sm text-slate-900 dark:text-white font-mono">
+                    <h3 className="font-extrabold text-sm text-slate-900 dark:text-white font-mono break-all">
                       {config.config_key}
                     </h3>
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      className={`text-xs font-bold ${
                         config.is_active
-                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20'
-                          : 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20'
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       {config.is_active ? t('adminConfig.statusActive') : t('adminConfig.statusInactive')}
@@ -2143,19 +2179,19 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                         type="text"
                         value={currentValue}
                         onChange={e => handleValueChange(config.config_key, e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-emerald-500 font-sans"
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-emerald-500 font-sans min-h-[42px] sm:min-h-0"
                       />
                     )}
                   </div>
                 </div>
 
                 {/* Lado Derecho: Acciones (Toggle Active, Guardar, Borrar) */}
-                <div className="flex flex-wrap lg:flex-col items-center lg:items-end gap-2 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-slate-800">
+                <div className="flex flex-wrap lg:flex-col items-center lg:items-end gap-2 w-full lg:w-auto shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-slate-800">
                   {/* Interruptor de Activar / Desactivar */}
                   <button
                     type="button"
                     onClick={() => handleToggleActive(config)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition min-h-[38px] active:scale-95 ${
+                    className={`inline-flex flex-1 lg:flex-initial items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition min-h-[42px] sm:min-h-[38px] active:scale-95 ${
                       config.is_active
                         ? 'bg-emerald-600 text-white shadow-xs'
                         : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
@@ -2169,9 +2205,9 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                   <button
                     type="button"
                     onClick={() => handleSaveConfig(config)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition min-h-[38px] active:scale-95 ${
+                    className={`inline-flex flex-1 lg:flex-initial items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition min-h-[42px] sm:min-h-[38px] active:scale-95 ${
                       hasChanged
-                        ? 'bg-indigo-600 text-white shadow-xs animate-pulse'
+                        ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs'
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
@@ -2215,7 +2251,7 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                   placeholder={t('adminConfig.modal.keyPlaceholder')}
                   value={newKey}
                   onChange={e => setNewKey(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-emerald-500"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-emerald-500 min-h-[42px] sm:min-h-0"
                 />
               </div>
 
@@ -2242,11 +2278,11 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                   placeholder={t('adminConfig.modal.descPlaceholder')}
                   value={newDesc}
                   onChange={e => setNewDesc(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-emerald-500"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-emerald-500 min-h-[42px] sm:min-h-0"
                 />
               </div>
 
-              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+              <label className="flex items-center gap-2.5 cursor-pointer text-xs text-slate-700 dark:text-slate-300 min-h-[36px]">
                 <input
                   type="checkbox"
                   checked={newActive}
@@ -2260,13 +2296,13 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="flex-1 sm:flex-initial justify-center rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 min-h-[44px] sm:min-h-[38px]"
                 >
                   {t('adminConfig.modal.cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-bold transition shadow-xs"
+                  className="flex-1 sm:flex-initial justify-center rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-bold transition shadow-xs min-h-[44px] sm:min-h-[38px]"
                 >
                   {t('adminConfig.modal.save')}
                 </button>
