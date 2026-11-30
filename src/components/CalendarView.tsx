@@ -498,7 +498,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         });
       });
 
-      // 2. Sesiones registradas en el centro para esa fecha exacta (deduplicadas y con horario real)
+      // 2. Sesiones registradas en el centro para esa fecha exacta (fusionando cambios sobre slots programados y añadiendo sesiones extra)
       const seenSessionIds = new Set<string>();
       sessions
         .filter(s => (s.date || '').slice(0, 10) === dayInfo.isoDate)
@@ -515,16 +515,41 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           }
           seenSessionIds.add(sess.id);
 
-          // Evitar duplicado si la actividad ya está representada ese día en el calendario
+          const act = activities.find(a => a.id === sess.activityId);
+          const sessionTeacher = teachers.find(item => item.id === sess.teacherId);
+          const hasTeacherChange = Boolean(
+            act && sess.teacherId && act.teacherId && sess.teacherId !== act.teacherId
+          );
+          const trimmedRoomOverride = sess.roomOverride?.trim() || '';
+          const hasRoomChange = Boolean(
+            trimmedRoomOverride &&
+              trimmedRoomOverride.toLowerCase() !== (act?.room || '').trim().toLowerCase()
+          );
+          const trimmedNotice = sess.sessionNotice?.trim() || '';
+
+          // Si la actividad ya está representada ese día en el calendario, propagar cambios puntuales de la sesión sin duplicar tarjeta
           if (sess.activityId && seenActivityIds.has(sess.activityId)) {
+            for (const existingEvt of result) {
+              if (existingEvt.activityId !== sess.activityId) continue;
+              if (hasTeacherChange) {
+                existingEvt.hasTeacherChange = true;
+                existingEvt.teacherName =
+                  sessionTeacher?.name || t('calendarView.defaultTeacher');
+              }
+              if (hasRoomChange) {
+                existingEvt.hasRoomChange = true;
+                existingEvt.room = trimmedRoomOverride;
+              }
+              if (trimmedNotice) {
+                existingEvt.sessionNotice = trimmedNotice;
+              }
+            }
             return;
           }
           if (sess.activityId) {
             seenActivityIds.add(sess.activityId);
           }
 
-          const act = activities.find(a => a.id === sess.activityId);
-          const teacher = teachers.find(item => item.id === sess.teacherId);
           const durationMin = Math.max(15, Number(sess.durationMinutes) || 75);
 
           const matchingDaySchedule = act?.schedule.find(entry =>
@@ -557,8 +582,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             startTime,
             endTime,
             date: (sess.date || '').slice(0, 10),
-            teacherName: teacher?.name || t('calendarView.defaultTeacher'),
-            room: act?.room || t('calendarView.defaultRoom'),
+            teacherName: sessionTeacher?.name || t('calendarView.defaultTeacher'),
+            room: hasRoomChange ? trimmedRoomOverride : act?.room || t('calendarView.defaultRoom'),
             activityName: act?.name,
             category: act?.category || t('calendarView.defaultCategory'),
             billingMode: act?.billingMode,
@@ -567,7 +592,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               minutes: durationMin,
               count: sess.attendeesCount
             }),
-            activityId: act?.id
+            activityId: act?.id,
+            hasTeacherChange,
+            hasRoomChange,
+            sessionNotice: trimmedNotice || undefined
           });
         });
 
@@ -1040,14 +1068,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       ? t('calendarView.manageSessionCardHint')
                       : undefined
                   }
-                  className={`min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-4 flex flex-col justify-between gap-3 shadow-xs transition-all ${
+                  className={`min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-3 sm:p-4 flex flex-col justify-between gap-2 sm:gap-3 shadow-xs transition-all ${
                     canManageSession
                       ? 'cursor-pointer hover:border-indigo-400 dark:hover:border-indigo-500/60 hover:bg-indigo-50/20 dark:hover:bg-indigo-950/20'
                       : 'hover:border-emerald-500/40'
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 mb-1.5 sm:mb-2">
                       <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 text-white px-2.5 py-1 text-xs font-black shadow-xs shrink-0">
                         <Clock className="h-3.5 w-3.5 shrink-0" />
                         <span>
@@ -1085,7 +1113,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           </span>
                         )}
                         {event.category && (
-                          <span className="max-w-full rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold px-2 py-0.5 border border-emerald-500/20 uppercase tracking-wide">
+                          <span className="hidden sm:inline-flex max-w-full rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold px-2 py-0.5 border border-emerald-500/20 uppercase tracking-wide">
                             {event.category}
                           </span>
                         )}
@@ -1114,34 +1142,56 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     )}
 
                     {event.description && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-3 whitespace-pre-line break-words">
+                      <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-3 whitespace-pre-line break-words">
                         {event.description}
                       </p>
                     )}
+
+                    {(event.hasTeacherChange || event.hasRoomChange || event.sessionNotice) && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {event.hasTeacherChange && (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                            <AlertTriangle className="h-3 w-3 shrink-0" />
+                            <span>
+                              {t('calendarView.teacherChangeBadge', {
+                                teacher: event.teacherName || t('calendarView.defaultTeacher')
+                              })}
+                            </span>
+                          </span>
+                        )}
+                        {event.hasRoomChange && (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                            <MapPin className="h-3 w-3 shrink-0" />
+                            <span>
+                              {t('calendarView.roomChangeBadge', {
+                                room: event.room || t('calendarView.defaultRoom')
+                              })}
+                            </span>
+                          </span>
+                        )}
+                        {event.sessionNotice && (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-indigo-500/25 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-800 dark:text-indigo-200">
+                            <Info className="h-3 w-3 shrink-0" />
+                            <span>
+                              {t('calendarView.sessionNoticeBadge', {
+                                notice: event.sessionNotice
+                              })}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
-                  {/* Metadatos móvil: cajas 2 columnas */}
-                  {(event.teacherName || event.room) && (
-                    <div className="sm:hidden grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800">
-                      <div className="rounded-xl bg-white dark:bg-slate-900/60 p-2.5 border border-slate-200/60 dark:border-slate-800 min-w-0">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block leading-tight">
-                          {t('activitiesView.monitorLabel')}
-                        </span>
-                        <span className="font-semibold text-xs text-slate-900 dark:text-white mt-0.5 block truncate">
-                          {event.teacherName || t('calendarView.defaultTeacherTriskell')}
-                        </span>
-                      </div>
-
-                      <div className="rounded-xl bg-white dark:bg-slate-900/60 p-2.5 border border-slate-200/60 dark:border-slate-800 min-w-0">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block leading-tight">
-                          {t('activitiesView.roomLabel')}
-                        </span>
-                        <span className="font-semibold text-xs text-slate-900 dark:text-white mt-0.5 block truncate">
-                          {event.room || t('calendarView.defaultRoom')}
-                        </span>
-                      </div>
-                    </div>
-                  )}
+                  {/* Móvil: en vista global ("Todas") mostrar 1 línea compacta si no hubo cambio puntual; en "Mías" omitir datos fijos habituales */}
+                  {(!canFilterByMyClasses || calendarScope === 'all') &&
+                    !event.hasTeacherChange &&
+                    !event.hasRoomChange &&
+                    (event.teacherName || event.room) && (
+                      <p className="sm:hidden text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        {[event.teacherName, event.room].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
 
                   {/* Metadatos escritorio / tablet (sm+) */}
                   <div className="hidden sm:flex pt-2 border-t border-slate-200/70 dark:border-slate-800 flex-wrap items-center justify-between gap-2 text-xs">

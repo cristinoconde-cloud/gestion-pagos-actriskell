@@ -1269,7 +1269,10 @@
     "emptyMineSubtitle": "You have no enrolled or assigned workshops today, or you can view the center's full schedule.",
     "showAllCenterClasses": "View all center classes",
     "jumpToNextClassDayMine": "Go to your next class ({{date}})",
-    "jumpToNextClassDayAll": "Go to next class ({{date}})"
+    "jumpToNextClassDayAll": "Go to next class ({{date}})",
+    "teacherChangeBadge": "Substitute: {{teacher}}",
+    "roomChangeBadge": "Room change: {{room}}",
+    "sessionNoticeBadge": "Notice: {{notice}}"
   },
   "classParticipants": {
     "buttonLabel": "Attendance",
@@ -2232,7 +2235,10 @@
       "goToFeesButton": "View fees",
       "pendingFeeShortcut": "Unpaid fee · Notify",
       "evaluatedMessagesAlertOne": "{{count}} instructor reply in Fees",
-      "evaluatedMessagesAlertMany": "{{count}} instructor replies in Fees"
+      "evaluatedMessagesAlertMany": "{{count}} instructor replies in Fees",
+      "teacherChangeBadge": "Substitute: {{teacher}}",
+      "roomChangeBadge": "Room change: {{room}}",
+      "sessionNoticeBadge": "Notice: {{notice}}"
     },
     "yourActivitiesTitle": "Your Activities",
     "yourActivitiesSchedules": "& Attendance Schedules",
@@ -2248,6 +2254,8 @@
     "noRoom": "No room",
     "activityDataAria": "View information for {{name}}",
     "activityDataButton": "Activity details",
+    "detailsButtonShort": "Info",
+    "payFeeActionAria": "View or notify pending fee for {{name}}",
     "unenrollButton": "Request drop",
     "unenrollAria": "Request drop from {{name}}",
     "dropPendingBadge": "Drop pending instructor",
@@ -2658,9 +2666,19 @@
       "confirmPartialPayment": "Confirm Partial Payment ({{amount}}€)",
       "sessionNotesPlaceholder": "Class/Workshop notes...",
       "save": "Save",
+      "saveShort": "Save",
       "classClosedBadge": "Class closed",
       "closeClassButton": "Close class",
+      "closeShort": "Close",
       "reopenClassButton": "Reopen class",
+      "reopenShort": "Reopen",
+      "changeClassCompact": "Change",
+      "sessionChangesToggle": "Room change or notice?",
+      "roomOverrideLabel": "Room change for this session (optional)",
+      "roomOverridePlaceholder": "Usual: {{room}}",
+      "sessionNoticeLabel": "Notice for students (optional)",
+      "sessionNoticePlaceholder": "e.g. Bring mat, room change...",
+      "stickySummary": "{{present}}/{{total}} att. · {{paid}}/{{total}} paid",
       "closedBy": {
         "profesor": "Profesor",
         "automatica": "Automatica",

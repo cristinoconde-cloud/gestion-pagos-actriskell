@@ -282,6 +282,10 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       'id, title, category, amount, date, period_month, payment_method, status, invoice_number, notes, created_at, updated_at';
     const SESSION_COLUMNS =
       'id, activity_id, teacher_id, date, attendees_count, duration_minutes, topic, is_closed, closed_at, closed_by, closed_by_user_id, reopen_reason, reopened_at, reopened_by, created_at, updated_at';
+    const SESSION_EXTENDED_COLUMNS = `${SESSION_COLUMNS}, room_override, session_notice`;
+    const STUDENT_SESSION_COLUMNS =
+      'id, activity_id, teacher_id, date, attendees_count, duration_minutes, topic, is_closed, closed_at, closed_by, reopen_reason, reopened_at, reopened_by';
+    const STUDENT_SESSION_EXTENDED_COLUMNS = `${STUDENT_SESSION_COLUMNS}, room_override, session_notice`;
     const ATTENDANCE_WITH_STUDENT =
       'id, session_id, student_id, attendance, paid, paid_amount, payment_method, payment_id, created_at, updated_at, students(name)';
     const PAYOUT_COLUMNS =
@@ -958,11 +962,28 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       }
 
       // 7. Sesiones y Asistencias
+      const isMissingColumnError = (err: any) =>
+        Boolean(err && (err.code === '42703' || String(err.message || '').includes('column')));
+
       if (isCallerStrictlyAdmin) {
-        const [sessionsRes, attendancesRes] = await Promise.all([
-          supabase.from('class_sessions').select(SESSION_COLUMNS).order('date', { ascending: false }).limit(1500),
+        let [sessionsRes, attendancesRes]: [
+          { data: any[] | null; error: any },
+          { data: any[] | null; error: any }
+        ] = await Promise.all([
+          supabase
+            .from('class_sessions')
+            .select(SESSION_EXTENDED_COLUMNS)
+            .order('date', { ascending: false })
+            .limit(1500),
           supabase.from('session_attendances').select(ATTENDANCE_WITH_STUDENT).limit(5000)
         ]);
+        if (sessionsRes.error && isMissingColumnError(sessionsRes.error)) {
+          sessionsRes = await supabase
+            .from('class_sessions')
+            .select(SESSION_COLUMNS)
+            .order('date', { ascending: false })
+            .limit(1500);
+        }
         if (requestSeq !== refreshSeqRef.current) return;
         if (sessionsRes.error) {
           if (isAnonOrJwtError(sessionsRes.error) || (await abortIfSessionEnded(sessionsRes.error))) return;
@@ -975,24 +996,33 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         const allTeacherRelevantActIds = Array.from(
           new Set([...myTeachingActivityIds, ...(isHybrid ? myEnrolledActivityIds : [])])
         );
-        const [byTeacherSesRes, byActSesRes] = await Promise.all([
-          resolvedTeacherId
-            ? supabase
-                .from('class_sessions')
-                .select(SESSION_COLUMNS)
-                .eq('teacher_id', resolvedTeacherId)
-                .order('date', { ascending: false })
-                .limit(1500)
-            : Promise.resolve({ data: [], error: null } as any),
-          allTeacherRelevantActIds.length > 0
-            ? supabase
-                .from('class_sessions')
-                .select(SESSION_COLUMNS)
-                .in('activity_id', allTeacherRelevantActIds)
-                .order('date', { ascending: false })
-                .limit(1500)
-            : Promise.resolve({ data: [], error: null } as any)
-        ]);
+        const fetchTeacherSessions = async (cols: string) =>
+          Promise.all([
+            resolvedTeacherId
+              ? supabase
+                  .from('class_sessions')
+                  .select(cols)
+                  .eq('teacher_id', resolvedTeacherId)
+                  .order('date', { ascending: false })
+                  .limit(1500)
+              : Promise.resolve({ data: [], error: null } as any),
+            allTeacherRelevantActIds.length > 0
+              ? supabase
+                  .from('class_sessions')
+                  .select(cols)
+                  .in('activity_id', allTeacherRelevantActIds)
+                  .order('date', { ascending: false })
+                  .limit(1500)
+              : Promise.resolve({ data: [], error: null } as any)
+          ]);
+
+        let [byTeacherSesRes, byActSesRes] = await fetchTeacherSessions(SESSION_EXTENDED_COLUMNS);
+        if (
+          (byTeacherSesRes.error && isMissingColumnError(byTeacherSesRes.error)) ||
+          (byActSesRes.error && isMissingColumnError(byActSesRes.error))
+        ) {
+          [byTeacherSesRes, byActSesRes] = await fetchTeacherSessions(SESSION_COLUMNS);
+        }
         if (requestSeq !== refreshSeqRef.current) return;
 
         if (byTeacherSesRes.error || byActSesRes.error) {
@@ -1034,12 +1064,13 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           setSessions(mergedSessions.map(row => mapDbSessionToSession(row, mergedAttendances)));
         }
       } else if (isStudent && resolvedStudentId && myEnrolledActivityIds.length > 0) {
-        const [sessionsRes, ownAttendancesRes] = await Promise.all([
+        let [sessionsRes, ownAttendancesRes]: [
+          { data: any[] | null; error: any },
+          { data: any[] | null; error: any }
+        ] = await Promise.all([
           supabase
             .from('class_sessions')
-            .select(
-              'id, activity_id, teacher_id, date, attendees_count, duration_minutes, topic, is_closed, closed_at, closed_by, reopen_reason, reopened_at, reopened_by'
-            )
+            .select(STUDENT_SESSION_EXTENDED_COLUMNS)
             .in('activity_id', myEnrolledActivityIds)
             .order('date', { ascending: false })
             .limit(1000),
@@ -1049,6 +1080,14 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             .eq('student_id', resolvedStudentId)
             .limit(1500)
         ]);
+        if (sessionsRes.error && isMissingColumnError(sessionsRes.error)) {
+          sessionsRes = await supabase
+            .from('class_sessions')
+            .select(STUDENT_SESSION_COLUMNS)
+            .in('activity_id', myEnrolledActivityIds)
+            .order('date', { ascending: false })
+            .limit(1000);
+        }
         if (requestSeq !== refreshSeqRef.current) return;
         if (sessionsRes.error) {
           handleSupabaseError(t('appContext.actions.loadSessions'), sessionsRes.error);

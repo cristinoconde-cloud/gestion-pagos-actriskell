@@ -606,6 +606,8 @@ export function mapDbSessionToSession(row: any, attendances: any[] = []): ClassS
     attendeesCount: Number(row.attendees_count) || records.filter(r => r.attendance !== 'absent').length,
     durationMinutes: Number(row.duration_minutes) || 75,
     topic: row.topic || '',
+    roomOverride: row.room_override || undefined,
+    sessionNotice: row.session_notice || undefined,
     isClosed: typeof row.is_closed === 'boolean' ? row.is_closed : undefined,
     closedAt: row.closed_at || undefined,
     closedBy,

@@ -169,6 +169,8 @@ export interface AcademyDataContextType {
     attendeesCount?: number;
     durationMinutes?: number;
     topic?: string;
+    roomOverride?: string;
+    sessionNotice?: string;
     attendanceRecords?: ClassSession['attendanceRecords'];
   }) => Promise<{ success: boolean; error?: string }>;
   reopenClassSession: (params: {
@@ -188,6 +190,8 @@ export interface AcademyDataContextType {
     attendance: 'present' | 'absent' | 'partial';
     durationMinutes?: number;
     topic?: string;
+    roomOverride?: string;
+    sessionNotice?: string;
     paid?: boolean;
     paidAmount?: number;
     paymentMethod?: PaymentMethod;
@@ -239,6 +243,7 @@ const ACADEMY_STUDENT_BASE_COLUMNS =
   'id, name, email, phone, status, registered_at, notes, created_at, updated_at';
 const ACADEMY_SESSION_COLUMNS =
   'id, activity_id, teacher_id, date, attendees_count, duration_minutes, topic, is_closed, closed_at, closed_by, closed_by_user_id, reopen_reason, reopened_at, reopened_by, created_at, updated_at';
+const ACADEMY_SESSION_EXTENDED_COLUMNS = `${ACADEMY_SESSION_COLUMNS}, room_override, session_notice`;
 const ACADEMY_SESSION_BASIC_COLUMNS =
   'id, activity_id, teacher_id, date, attendees_count, duration_minutes, topic, is_closed, closed_at, created_at, updated_at';
 const ACADEMY_NEWS_NOTE_COLUMNS =
@@ -2172,20 +2177,44 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           ? 1
           : 0;
 
-      const { data: insertedRow, error: insertErr } = await supabase
+      const baseInsertPayload = {
+        activity_id: params.activityId,
+        teacher_id: params.teacherId,
+        date: params.date,
+        attendees_count: initialAttendees,
+        duration_minutes: defaultDuration,
+        topic: defaultTopic || null
+      };
+      const extendedRoom = params.roomOverride?.trim() || '';
+      const extendedNotice = params.sessionNotice?.trim() || '';
+      const extendedInsertPayload =
+        extendedRoom || extendedNotice
+          ? {
+              ...baseInsertPayload,
+              room_override: extendedRoom || null,
+              session_notice: extendedNotice || null
+            }
+          : baseInsertPayload;
+
+      let { data: insertedRow, error: insertErr } = await supabase
         .from('class_sessions')
-        .insert([
-          {
-            activity_id: params.activityId,
-            teacher_id: params.teacherId,
-            date: params.date,
-            attendees_count: initialAttendees,
-            duration_minutes: defaultDuration,
-            topic: defaultTopic || null
-          }
-        ])
+        .insert([extendedInsertPayload])
         .select('id')
         .single();
+
+      if (
+        insertErr &&
+        (extendedRoom || extendedNotice) &&
+        (insertErr.code === '42703' || insertErr.message?.includes('column'))
+      ) {
+        const fallbackInsert = await supabase
+          .from('class_sessions')
+          .insert([baseInsertPayload])
+          .select('id')
+          .single();
+        insertedRow = fallbackInsert.data;
+        insertErr = fallbackInsert.error;
+      }
 
       if (insertErr || !insertedRow?.id) {
         handleSupabaseError(
@@ -2304,6 +2333,8 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     clearDbError();
     const sessionKey = `${session.activityId}::${session.teacherId}::${session.date}`;
     const normalizedTopic = session.topic?.trim() || '';
+    const normalizedRoomOverride = session.roomOverride?.trim() || undefined;
+    const normalizedSessionNotice = session.sessionNotice?.trim() || undefined;
     const existingLocal = sessions.find(
       s =>
         s.activityId === session.activityId &&
@@ -2361,6 +2392,15 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           (currentRole === UserRole.Admin ? 'administrador' : 'profesor')
         : session.reopenedBy ?? existingLocal?.reopenedBy;
 
+    const resolvedRoomOverride =
+      session.roomOverride !== undefined
+        ? normalizedRoomOverride
+        : existingLocal?.roomOverride;
+    const resolvedSessionNotice =
+      session.sessionNotice !== undefined
+        ? normalizedSessionNotice
+        : existingLocal?.sessionNotice;
+
     setSessions(prev => {
       const existingIdx = prev.findIndex(
         s =>
@@ -2376,6 +2416,8 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 attendeesCount: session.attendeesCount,
                 durationMinutes: session.durationMinutes,
                 topic: normalizedTopic,
+                roomOverride: resolvedRoomOverride,
+                sessionNotice: resolvedSessionNotice,
                 isClosed: resolvedIsClosed,
                 closedAt: resolvedClosedAt,
                 closedBy: resolvedClosedBy,
@@ -2393,6 +2435,8 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           id: `temp-ses-${sessionKey}`,
           ...session,
           topic: normalizedTopic,
+          roomOverride: resolvedRoomOverride,
+          sessionNotice: resolvedSessionNotice,
           isClosed: resolvedIsClosed,
           closedAt: resolvedClosedAt,
           closedBy: resolvedClosedBy,
@@ -2453,32 +2497,54 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
               : {})
           }
         : baseSessionDb;
+    const sessionDbExtended =
+      session.roomOverride !== undefined || session.sessionNotice !== undefined
+        ? {
+            ...sessionDbWithCloseAudit,
+            ...(session.roomOverride !== undefined
+              ? { room_override: resolvedRoomOverride || null }
+              : {}),
+            ...(session.sessionNotice !== undefined
+              ? { session_notice: resolvedSessionNotice || null }
+              : {})
+          }
+        : sessionDbWithCloseAudit;
 
     let targetSessionId = existingSession?.id || '';
 
     if (targetSessionId) {
       let { error: updateErr } = await supabase
         .from('class_sessions')
-        .update(sessionDbWithCloseAudit)
+        .update(sessionDbExtended)
         .eq('id', targetSessionId);
       if (
         updateErr &&
         (updateErr.code === '42703' || updateErr.message?.includes('column'))
       ) {
-        const basicRes = await supabase
+        const auditRes = await supabase
           .from('class_sessions')
-          .update(sessionDbBasicClose)
+          .update(sessionDbWithCloseAudit)
           .eq('id', targetSessionId);
-        updateErr = basicRes.error;
+        updateErr = auditRes.error;
         if (
           updateErr &&
           (updateErr.code === '42703' || updateErr.message?.includes('column'))
         ) {
-          const fallbackUpdate = await supabase
+          const basicRes = await supabase
             .from('class_sessions')
-            .update(baseSessionDb)
+            .update(sessionDbBasicClose)
             .eq('id', targetSessionId);
-          updateErr = fallbackUpdate.error;
+          updateErr = basicRes.error;
+          if (
+            updateErr &&
+            (updateErr.code === '42703' || updateErr.message?.includes('column'))
+          ) {
+            const fallbackUpdate = await supabase
+              .from('class_sessions')
+              .update(baseSessionDb)
+              .eq('id', targetSessionId);
+            updateErr = fallbackUpdate.error;
+          }
         }
       }
       if (updateErr) {
@@ -2492,32 +2558,44 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     } else {
       let { data: newSessionRow, error: sessionErr }: { data: any; error: any } = await supabase
         .from('class_sessions')
-        .insert([sessionDbWithCloseAudit])
-        .select(ACADEMY_SESSION_COLUMNS)
+        .insert([sessionDbExtended])
+        .select(ACADEMY_SESSION_EXTENDED_COLUMNS)
         .single();
 
       if (
         sessionErr &&
         (sessionErr.code === '42703' || sessionErr.message?.includes('column'))
       ) {
-        const basicInsert = await supabase
+        const auditInsert = await supabase
           .from('class_sessions')
-          .insert([sessionDbBasicClose])
-          .select(ACADEMY_SESSION_BASIC_COLUMNS)
+          .insert([sessionDbWithCloseAudit])
+          .select(ACADEMY_SESSION_COLUMNS)
           .single();
-        newSessionRow = basicInsert.data;
-        sessionErr = basicInsert.error;
+        newSessionRow = auditInsert.data;
+        sessionErr = auditInsert.error;
         if (
           sessionErr &&
           (sessionErr.code === '42703' || sessionErr.message?.includes('column'))
         ) {
-          const fallbackInsert = await supabase
+          const basicInsert = await supabase
             .from('class_sessions')
-            .insert([baseSessionDb])
+            .insert([sessionDbBasicClose])
             .select(ACADEMY_SESSION_BASIC_COLUMNS)
             .single();
-          newSessionRow = fallbackInsert.data;
-          sessionErr = fallbackInsert.error;
+          newSessionRow = basicInsert.data;
+          sessionErr = basicInsert.error;
+          if (
+            sessionErr &&
+            (sessionErr.code === '42703' || sessionErr.message?.includes('column'))
+          ) {
+            const fallbackInsert = await supabase
+              .from('class_sessions')
+              .insert([baseSessionDb])
+              .select(ACADEMY_SESSION_BASIC_COLUMNS)
+              .single();
+            newSessionRow = fallbackInsert.data;
+            sessionErr = fallbackInsert.error;
+          }
         }
       }
 
@@ -2564,6 +2642,15 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       return { success: true };
     }
 
+    const nextRoomOverride =
+      params.roomOverride !== undefined
+        ? params.roomOverride.trim() || undefined
+        : existingLocal?.roomOverride;
+    const nextSessionNotice =
+      params.sessionNotice !== undefined
+        ? params.sessionNotice.trim() || undefined
+        : existingLocal?.sessionNotice;
+
     if (!existingLocal || params.attendanceRecords !== undefined) {
       await addClassSession({
         activityId: params.activityId,
@@ -2572,6 +2659,8 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         attendeesCount: params.attendeesCount ?? existingLocal?.attendeesCount ?? 0,
         durationMinutes: params.durationMinutes ?? existingLocal?.durationMinutes ?? 75,
         topic: params.topic ?? existingLocal?.topic ?? '',
+        roomOverride: nextRoomOverride,
+        sessionNotice: nextSessionNotice,
         isClosed: true,
         closedAt: nowIso,
         closedBy: params.closedBy,
@@ -2586,6 +2675,8 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         s.id === existingLocal.id
           ? {
               ...s,
+              roomOverride: nextRoomOverride,
+              sessionNotice: nextSessionNotice,
               isClosed: true,
               closedAt: nowIso,
               closedBy: params.closedBy,
@@ -2604,18 +2695,37 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       closed_by: params.closedBy,
       closed_by_user_id: params.closedBy === 'automatica' ? null : currentUser?.id || null
     };
+    const extendedPayload =
+      params.roomOverride !== undefined || params.sessionNotice !== undefined
+        ? {
+            ...auditPayload,
+            ...(params.roomOverride !== undefined
+              ? { room_override: nextRoomOverride || null }
+              : {}),
+            ...(params.sessionNotice !== undefined
+              ? { session_notice: nextSessionNotice || null }
+              : {})
+          }
+        : auditPayload;
 
     let { error } = await supabase
       .from('class_sessions')
-      .update(auditPayload)
+      .update(extendedPayload)
       .eq('id', existingLocal.id);
 
     if (error && (error.code === '42703' || error.message?.includes('column'))) {
-      const fallback = await supabase
+      const auditRes = await supabase
         .from('class_sessions')
-        .update(basicPayload)
+        .update(auditPayload)
         .eq('id', existingLocal.id);
-      error = fallback.error;
+      error = auditRes.error;
+      if (error && (error.code === '42703' || error.message?.includes('column'))) {
+        const fallback = await supabase
+          .from('class_sessions')
+          .update(basicPayload)
+          .eq('id', existingLocal.id);
+        error = fallback.error;
+      }
     }
 
     if (error) {

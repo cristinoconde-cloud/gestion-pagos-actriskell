@@ -746,27 +746,27 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
                       </button>
                     </h3>
 
-                    <div className="relative flex flex-col items-end shrink-0">
+                    <div className="flex flex-col items-end gap-1 shrink-0">
                       <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                         {act.category}
                       </span>
 
                       {showRequestAction && enrollmentButtonStatus === 'approved' && (
-                        <span className="absolute top-full right-0 mt-1 inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap z-10">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
                           <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                           {t('activitiesView.alreadyEnrolled')}
                         </span>
                       )}
 
                       {(isTeacher || isUnion) && isAssignedToMe && (
-                        <span className="absolute top-full right-0 mt-1 inline-flex items-center gap-1 rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-indigo-700 dark:text-indigo-300 whitespace-nowrap z-10">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">
                           <GraduationCap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                           {t('activitiesView.assignedBadge')}
                         </span>
                       )}
 
                       {showRosterAndManagement && pendingRequestsForActivity.length > 0 && (
-                        <span className="absolute top-full right-0 mt-1 inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-800 dark:text-amber-300 whitespace-nowrap z-10">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-800 dark:text-amber-300 whitespace-nowrap">
                           <Clock className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                           {pendingRequestsForActivity.length === 1
                             ? t('activitiesView.requestSingular', { count: pendingRequestsForActivity.length })

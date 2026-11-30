@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Loader2,
   Lock,
+  MapPin,
   Save,
   Unlock,
   UserCheck,
@@ -122,6 +123,8 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   const [durationMinutes, setDurationMinutes] = useState<number>(75);
   const [topic, setTopic] = useState<string>('');
+  const [roomOverride, setRoomOverride] = useState<string>('');
+  const [sessionNotice, setSessionNotice] = useState<string>('');
   const [attendanceMap, setAttendanceMap] = useState<Record<string, 'present' | 'absent' | 'partial'>>({});
   const [reopenMode, setReopenMode] = useState(false);
   const [reopenReason, setReopenReason] = useState('');
@@ -188,9 +191,13 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
         matchingSession.durationMinutes || getScheduleDurationMinutesForDate(activity, selectedDate)
       );
       setTopic(matchingSession.topic || '');
+      setRoomOverride(matchingSession.roomOverride || '');
+      setSessionNotice(matchingSession.sessionNotice || '');
     } else {
       setDurationMinutes(getScheduleDurationMinutesForDate(activity, selectedDate));
       setTopic('');
+      setRoomOverride('');
+      setSessionNotice('');
     }
 
     const nextMap: Record<string, 'present' | 'absent' | 'partial'> = {};
@@ -275,6 +282,8 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
         attendeesCount,
         durationMinutes: Math.max(15, Number(durationMinutes) || 75),
         topic: topic.trim(),
+        roomOverride: roomOverride.trim(),
+        sessionNotice: sessionNotice.trim(),
         isClosed: false,
         attendanceRecords
       });
@@ -312,6 +321,8 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
         attendeesCount,
         durationMinutes: Math.max(15, Number(durationMinutes) || 75),
         topic: topic.trim(),
+        roomOverride: roomOverride.trim(),
+        sessionNotice: sessionNotice.trim(),
         attendanceRecords,
         closedBy: currentRole === UserRole.Admin ? 'administrador' : 'profesor'
       });
@@ -551,7 +562,7 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
             </div>
           )}
 
-          {/* Duración y Tema */}
+          {/* Duración, Tema y cambios puntuales */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -578,6 +589,36 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                 value={topic}
                 onChange={e => setTopic(e.target.value)}
                 placeholder={t('quickSessionModal.topicPlaceholder')}
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white disabled:opacity-60"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
+                <MapPin className="h-3 w-3 text-amber-500 shrink-0" />
+                <span>{t('teacherPortal.classControl.roomOverrideLabel')}</span>
+              </label>
+              <input
+                type="text"
+                disabled={isClosed || isSubmitting}
+                value={roomOverride}
+                onChange={e => setRoomOverride(e.target.value)}
+                placeholder={t('teacherPortal.classControl.roomOverridePlaceholder')}
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white disabled:opacity-60"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                {t('teacherPortal.classControl.sessionNoticeLabel')}
+              </label>
+              <input
+                type="text"
+                disabled={isClosed || isSubmitting}
+                value={sessionNotice}
+                onChange={e => setSessionNotice(e.target.value)}
+                placeholder={t('teacherPortal.classControl.sessionNoticePlaceholder')}
                 className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white disabled:opacity-60"
               />
             </div>

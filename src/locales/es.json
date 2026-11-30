@@ -1269,7 +1269,10 @@
     "emptyMineSubtitle": "No tienes talleres inscritos ni asignados hoy, o puedes consultar la agenda completa del centro.",
     "showAllCenterClasses": "Ver todas las clases del centro",
     "jumpToNextClassDayMine": "Ir a tu próxima clase ({{date}})",
-    "jumpToNextClassDayAll": "Ir a la próxima clase ({{date}})"
+    "jumpToNextClassDayAll": "Ir a la próxima clase ({{date}})",
+    "teacherChangeBadge": "Sustituye: {{teacher}}",
+    "roomChangeBadge": "Cambio de sala: {{room}}",
+    "sessionNoticeBadge": "Aviso: {{notice}}"
   },
   "classParticipants": {
     "buttonLabel": "Asistencia",
@@ -2232,7 +2235,10 @@
       "goToFeesButton": "Ver cuotas",
       "pendingFeeShortcut": "Cuota pendiente · Avisar",
       "evaluatedMessagesAlertOne": "{{count}} respuesta del profesor en Cuotas",
-      "evaluatedMessagesAlertMany": "{{count}} respuestas del profesor en Cuotas"
+      "evaluatedMessagesAlertMany": "{{count}} respuestas del profesor en Cuotas",
+      "teacherChangeBadge": "Sustituye: {{teacher}}",
+      "roomChangeBadge": "Cambio de sala: {{room}}",
+      "sessionNoticeBadge": "Aviso: {{notice}}"
     },
     "yourActivitiesTitle": "Tus Actividades",
     "yourActivitiesSchedules": "& Horarios de Asistencia",
@@ -2248,6 +2254,8 @@
     "noRoom": "Sin sala",
     "activityDataAria": "Ver información de {{name}}",
     "activityDataButton": "Datos actividad",
+    "detailsButtonShort": "Ficha",
+    "payFeeActionAria": "Ver o avisar pago pendiente de {{name}}",
     "unenrollButton": "Solicitar baja",
     "unenrollAria": "Solicitar baja de {{name}}",
     "dropPendingBadge": "Baja pendiente del monitor",
@@ -2658,9 +2666,19 @@
       "confirmPartialPayment": "Confirmar Cobro Parcial ({{amount}}€)",
       "sessionNotesPlaceholder": "Notas de la Clase/Taller...",
       "save": "Guardar",
+      "saveShort": "Guardar",
       "classClosedBadge": "Clase cerrada",
       "closeClassButton": "Cerrar clase",
+      "closeShort": "Cerrar",
       "reopenClassButton": "Reabrir clase",
+      "reopenShort": "Reabrir",
+      "changeClassCompact": "Cambiar",
+      "sessionChangesToggle": "¿Cambio de sala o aviso?",
+      "roomOverrideLabel": "Cambio puntual de sala (opcional)",
+      "roomOverridePlaceholder": "Habitual: {{room}}",
+      "sessionNoticeLabel": "Aviso para alumnos (opcional)",
+      "sessionNoticePlaceholder": "Ej. Traer esterilla, cambio de aula...",
+      "stickySummary": "{{present}}/{{total}} asis. · {{paid}}/{{total}} cobr.",
       "closedBy": {
         "profesor": "Profesor",
         "automatica": "Automática",
