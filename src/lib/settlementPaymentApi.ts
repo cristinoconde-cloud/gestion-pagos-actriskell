@@ -113,7 +113,8 @@ export async function updateSettlementPaymentStatusViaApi(
 
     if (!payload?.payment) {
       return {
-        shouldUseClientFallback: true
+        shouldUseClientFallback: false,
+        error: 'La respuesta del servidor no incluyó el recibo actualizado.'
       };
     }
 

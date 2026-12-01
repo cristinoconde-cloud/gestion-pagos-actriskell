@@ -487,6 +487,9 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
   const selectSubTab = (tab: AdminUsersSubTab, scrollToSearch = false) => {
     hasManualSubTabRef.current = true;
     setActiveSubTab(tab);
+    if (tab !== 'accounts') {
+      setCreatedCredentials(null);
+    }
     if (scrollToSearch) {
       setTimeout(() => {
         searchBarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3941,7 +3944,17 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
             action={
               <button
                 type="button"
-                onClick={() => setIsAddingAuthUser(prev => !prev)}
+                onClick={() => {
+                  setIsAddingAuthUser(prev => {
+                    const next = !prev;
+                    if (!next) {
+                      setAuthPassword(generateCryptographicTempPassword(16));
+                    } else {
+                      setCreatedCredentials(null);
+                    }
+                    return next;
+                  });
+                }}
                 className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-xs whitespace-nowrap min-h-[44px] sm:min-h-[38px]"
               >
                 {isAddingAuthUser ? (
@@ -3966,18 +3979,28 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                   <Check className="h-4 w-4" />
                   {t('adminUsers.accountsTab.credentialsTitle')}
                 </span>
-                <button
-                  type="button"
-                  onClick={handleCopyCredentials}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 transition"
-                >
-                  <Copy className="h-3 w-3" />
-                  <span>
-                    {copiedCreds
-                      ? t('adminUsers.accountsTab.copied')
-                      : t('adminUsers.accountsTab.copyForSend')}
-                  </span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleCopyCredentials}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 transition"
+                  >
+                    <Copy className="h-3 w-3" />
+                    <span>
+                      {copiedCreds
+                        ? t('adminUsers.accountsTab.copied')
+                        : t('adminUsers.accountsTab.copyForSend')}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCreatedCredentials(null)}
+                    aria-label={t('adminUsers.searchBar.closeFormButton')}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-emerald-700 dark:text-emerald-300 hover:bg-emerald-200/50 dark:hover:bg-emerald-900/50 transition"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
               <div className="rounded-lg bg-white dark:bg-slate-800 p-2.5 font-mono text-[11px] border border-emerald-200 dark:border-emerald-800 text-slate-700 dark:text-slate-200 space-y-1">
                 <div>{t('adminUsers.accountsTab.emailPrefix')} <strong>{createdCredentials.email}</strong></div>

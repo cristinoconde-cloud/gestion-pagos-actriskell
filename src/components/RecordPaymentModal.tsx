@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useAcademyData } from '../context/AcademyDataContext';
 import { useFinance } from '../context/FinanceContext';
@@ -71,14 +71,21 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  const studentsRef = useRef(students);
+  const activitiesRef = useRef(activities);
+  studentsRef.current = students;
+  activitiesRef.current = activities;
+
   useEffect(() => {
     if (!isOpen) return;
+    const currentStudents = studentsRef.current;
+    const currentActivities = activitiesRef.current;
     const nextStudentId = initialPayment?.studentId || defaultStudentId || '';
-    const nextStudent = students.find(s => s.id === nextStudentId);
+    const nextStudent = currentStudents.find(s => s.id === nextStudentId);
     const nextIds = nextStudent?.activities.map(a => a.activityId) || [];
-    const nextAvail = activities.filter(a => nextIds.includes(a.id));
+    const nextAvail = currentActivities.filter(a => nextIds.includes(a.id));
     const nextActivityId = initialPayment?.activityId || nextAvail[0]?.id || '';
-    const nextActivity = activities.find(a => a.id === nextActivityId);
+    const nextActivity = currentActivities.find(a => a.id === nextActivityId);
     const nextDefaultAmt = resolveStudentActivityFee(nextStudent, nextActivity, 45);
 
     setStudentId(nextStudentId);
@@ -95,7 +102,6 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
     setNotes(initialPayment?.notes || '');
     setIsSubmitting(false);
     setSubmitError(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, initialPayment, defaultStudentId, selectedPeriod]);
 
   if (!isOpen) return null;

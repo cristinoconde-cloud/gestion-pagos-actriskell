@@ -118,8 +118,11 @@ export const AdminFeedbackView: React.FC = () => {
   const { currentRole, currentUser, language } = useAuth();
   const t = useMemo(() => createTranslator(language), [language]);
 
+  const PAGE_SIZE = 50;
   const [reports, setReports] = useState<FeedbackReport[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const fetchSeqRef = useRef(0);
@@ -216,15 +219,20 @@ export const AdminFeedbackView: React.FC = () => {
     }
   };
 
-  const loadReports = useCallback(async () => {
+  const loadReports = useCallback(async (offset = 0, append = false) => {
     const seq = ++fetchSeqRef.current;
 
     if (!isAdmin) {
       setIsLoading(false);
+      setIsLoadingMore(false);
       return;
     }
 
-    setIsLoading(true);
+    if (append) {
+      setIsLoadingMore(true);
+    } else {
+      setIsLoading(true);
+    }
     setErrorMsg(null);
     try {
       const { data, error } = await supabase
@@ -233,7 +241,7 @@ export const AdminFeedbackView: React.FC = () => {
           'id, user_id, user_name, user_email, user_role, type, priority, status, technical_summary, affected_module, raw_text, current_tab, language, admin_notes, created_at, updated_at'
         )
         .order('created_at', { ascending: false })
-        .limit(300);
+        .range(offset, offset + PAGE_SIZE);
 
       if (seq !== fetchSeqRef.current) return;
 
@@ -243,9 +251,20 @@ export const AdminFeedbackView: React.FC = () => {
         } else {
           setErrorMsg(`${error.message} (${error.code || 'RLS'})`);
         }
-        setReports([]);
+        if (!append) {
+          setReports([]);
+          setHasMore(false);
+        }
       } else {
-        setReports((data || []) as FeedbackReport[]);
+        const fetchedRows = (data || []) as FeedbackReport[];
+        const nextHasMore = fetchedRows.length > PAGE_SIZE;
+        const pageSlice = nextHasMore ? fetchedRows.slice(0, PAGE_SIZE) : fetchedRows;
+        setHasMore(nextHasMore);
+        setReports(prev => {
+          if (!append) return pageSlice;
+          const seen = new Set(prev.map(item => item.id));
+          return [...prev, ...pageSlice.filter(item => !seen.has(item.id))];
+        });
       }
     } catch (err: any) {
       if (seq !== fetchSeqRef.current) return;
@@ -253,13 +272,19 @@ export const AdminFeedbackView: React.FC = () => {
     } finally {
       if (seq === fetchSeqRef.current) {
         setIsLoading(false);
+        setIsLoadingMore(false);
       }
     }
   }, [isAdmin, language]);
 
   useEffect(() => {
-    void loadReports();
+    void loadReports(0, false);
   }, [loadReports]);
+
+  const handleLoadMore = () => {
+    if (isLoading || isLoadingMore || !hasMore) return;
+    void loadReports(reports.length, true);
+  };
 
   const handleStatusChange = async (reportId: string, nextStatus: FeedbackReportStatus) => {
     setUpdatingId(reportId);
@@ -477,7 +502,7 @@ export const AdminFeedbackView: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => void loadReports()}
+          onClick={() => void loadReports(0, false)}
           disabled={isLoading}
           className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 transition min-h-[44px] sm:min-h-[38px] disabled:opacity-50"
         >
@@ -801,6 +826,19 @@ export const AdminFeedbackView: React.FC = () => {
               </div>
             );
           })}
+          {hasMore && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={handleLoadMore}
+                disabled={isLoadingMore}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
+              >
+                {isLoadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <span>{t('adminFeedback.loadMore')}</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 

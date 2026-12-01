@@ -42,6 +42,7 @@ import { QuickSessionModal } from './QuickSessionModal';
 import { getMadridDateIso, MADRID_TIMEZONE } from '../lib/date';
 import { buildWhatsappHref } from '../lib/phone';
 import { resolveActivityDefaultFee } from '../lib/billing';
+import { resolveCurrentTeacher } from '../lib/teacherUtils';
 
 interface CalendarViewProps {
   onOpenAddSession?: () => void;
@@ -76,17 +77,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   } = useModeration();
   const t = useCallback(createTranslator(language), [language]);
 
-  const currentTeacher = useMemo(() => {
-    const emailNorm = (currentUser?.email || '').trim().toLowerCase();
-    return (
-      teachers.find(
-        item =>
-          (currentUser?.teacherId && item.id === currentUser.teacherId) ||
-          item.id === currentTeacherId ||
-          (emailNorm && item.email.trim().toLowerCase() === emailNorm)
-      ) || undefined
-    );
-  }, [teachers, currentUser, currentTeacherId]);
+  const currentTeacher = useMemo(
+    () =>
+      resolveCurrentTeacher({
+        currentRole,
+        currentUser,
+        currentTeacherId,
+        teachers
+      }),
+    [currentRole, currentUser, currentTeacherId, teachers]
+  );
 
   const currentStudent = useMemo(() => {
     const emailNorm = (currentUser?.email || '').trim().toLowerCase();
@@ -175,6 +175,22 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const resolvedStudentIdsRef = useRef<Record<string, string>>({});
   const currentStudentRef = useRef(currentStudent);
   currentStudentRef.current = currentStudent;
+  const timersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach(id => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
+
+  const scheduleFeedbackClear = useCallback((ms: number) => {
+    const id = window.setTimeout(() => {
+      setFeedbackMsg(null);
+      timersRef.current = timersRef.current.filter(tId => tId !== id);
+    }, ms);
+    timersRef.current.push(id);
+  }, []);
 
   const detailActivity = useMemo(
     () =>
@@ -258,7 +274,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           removeLegacyRequestId(act.id);
           setStatusOverrideByActivity(prev => ({ ...prev, [act.id]: 'pending_enrollment' }));
           setFeedbackMsg(t('activitiesView.requestSentSuccess', { activity: act.name }));
-          setTimeout(() => setFeedbackMsg(null), 5000);
+          scheduleFeedbackClear(5000);
         } else {
           setErrorMsg(res.error || t('activitiesView.requestSentError', { activity: act.name }));
         }
@@ -280,7 +296,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         removeLegacyRequestId(act.id);
         setStatusOverrideByActivity(prev => ({ ...prev, [act.id]: null }));
         setFeedbackMsg(t('activitiesView.cancelRequestSuccess', { activity: act.name }));
-        setTimeout(() => setFeedbackMsg(null), 4000);
+        scheduleFeedbackClear(4000);
       }
     } finally {
       setLoadingByActivity(prev => ({ ...prev, [act.id]: false }));
@@ -342,7 +358,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 date: chosenDate
               })
         );
-        setTimeout(() => setFeedbackMsg(null), 5500);
+        scheduleFeedbackClear(5500);
       } else {
         setErrorMsg(res.error || t('studentPortal.absenceReportError'));
       }
@@ -359,7 +375,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       const res = await cancelStudentAbsence(absenceId);
       if (res.success) {
         setFeedbackMsg(t('studentPortal.absenceCancelledSuccess', { activity: actName }));
-        setTimeout(() => setFeedbackMsg(null), 4500);
+        scheduleFeedbackClear(4500);
       } else {
         setErrorMsg(res.error || t('studentPortal.absenceReportError'));
       }
@@ -615,9 +631,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     ]
   );
 
+  const eventsByDayIso = useMemo(() => {
+    const map = new Map<string, CalendarEventItem[]>();
+    sevenDays.forEach(day => {
+      map.set(day.isoDate, getEventsForDay(day));
+    });
+    return map;
+  }, [sevenDays, getEventsForDay]);
+
   const eventsForSelectedDay = useMemo(
-    () => getEventsForDay(selectedDay),
-    [getEventsForDay, selectedDay]
+    () => eventsByDayIso.get(selectedDay.isoDate) ?? getEventsForDay(selectedDay),
+    [eventsByDayIso, getEventsForDay, selectedDay]
   );
 
   const nextClassJumpTarget = useMemo(() => {
@@ -682,7 +706,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto min-w-0">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto min-w-0">
             {canFilterByMyClasses && (
               <div
                 role="group"
@@ -693,7 +717,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   type="button"
                   onClick={() => setCalendarScope('mine')}
                   aria-pressed={calendarScope === 'mine'}
-                  className={`min-h-[40px] sm:min-h-[34px] rounded-lg px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold transition whitespace-nowrap ${
+                  className={`min-h-[42px] sm:min-h-[34px] rounded-lg px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold transition whitespace-nowrap ${
                     calendarScope === 'mine'
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -705,7 +729,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   type="button"
                   onClick={() => setCalendarScope('all')}
                   aria-pressed={calendarScope === 'all'}
-                  className={`min-h-[40px] sm:min-h-[34px] rounded-lg px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold transition whitespace-nowrap ${
+                  className={`min-h-[42px] sm:min-h-[34px] rounded-lg px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold transition whitespace-nowrap ${
                     calendarScope === 'all'
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -721,10 +745,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 type="button"
                 onClick={onOpenAddSession}
                 title={t('calendarView.addSessionButton')}
-                className="min-h-[40px] sm:min-h-[42px] inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold transition shadow-xs active:scale-95 whitespace-nowrap min-w-0 shrink ml-auto sm:ml-0"
+                className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-[11px] sm:text-xs font-bold transition shadow-xs active:scale-95 whitespace-nowrap min-w-0 shrink-0 ml-auto sm:ml-0"
               >
                 <Plus className="h-3.5 w-3.5 shrink-0" />
-                <span className="sm:hidden truncate">{t('calendarView.addSessionButtonShort')}</span>
+                <span className="sm:hidden">{t('calendarView.addSessionButtonShort')}</span>
                 <span className="hidden sm:inline">{t('calendarView.addSessionButton')}</span>
               </button>
             )}
@@ -777,7 +801,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         <div className="grid grid-cols-7 gap-1 sm:gap-2.5 py-0.5 px-0.5 sm:py-1 sm:px-0">
           {sevenDays.map((day, idx) => {
             const isSelected = selectedDayIndex === idx;
-            const dayTotalEvents = getEventsForDay(day).length;
+            const dayTotalEvents = (eventsByDayIso.get(day.isoDate) ?? []).length;
 
             return (
               <button

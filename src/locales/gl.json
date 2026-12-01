@@ -500,7 +500,9 @@
       "userProfileTag": "Perfil de Usuario",
       "activeSessionFallback": "Sesión activa en A.C. Triskell",
       "logout": "Pechar sesión",
-      "activePerspective": "Perspectiva activa da aplicación"
+      "activePerspective": "Perspectiva activa da aplicación",
+      "perspectivePreviewBanner": "Vista previa activa como {{viewRole}} (o teu rol real: {{realRole}}).",
+      "restorePerspective": "Volver ao meu rol"
     },
     "roleLabels": {
       "admin": "Administrador",
@@ -612,7 +614,8 @@
       "collectionPersonal": "Persoal (Cobro directo alumno ➜ monitor)",
       "collectionAssociation": "Asociación (O centro recada primeiro)",
       "saveButton": "Gardar Cambios de Perfil",
-      "savedSuccess": "Perfil e preferencias gardados correctamente."
+      "savedSuccess": "Perfil e preferencias gardados correctamente.",
+      "saveError": "Non se puideron gardar os cambios do perfil en Supabase."
     },
     "preferences": {
       "sectionTitle": "Preferencias Persoais e Seguridade",
@@ -951,6 +954,7 @@
     "saveChanges": "Gardar Cambios",
     "update": "Actualizar",
     "savedSupabase": "Gardado en Supabase",
+    "saveErrorFallback": "Non se puido gardar a configuración en Supabase.",
     "modal": {
       "title": "Engadir Parámetro de Configuración",
       "subtitle": "Crea unha nova variable na táboa 'app_config'.",
@@ -1375,6 +1379,9 @@
       "generateSuccess": "Xeráronse {{count}} cotas anuais pendentes para {{year}}.",
       "generateNothingNew": "Todos os socios elixibles xa tiñan rexistro para {{year}}.",
       "generateError": "Non se puideron xerar as cotas anuais pendentes.",
+      "generateConfirmTitle": "Xerar cotas anuais pendentes",
+      "generateConfirmDescription": "Crearanse {{count}} recibos pendentes de cota anual para {{year}} por importe estándar de {{amount}} € cada un.",
+      "generateConfirmButton": "Si, xerar cotas",
       "scopeLabel": "Alcance:",
       "scopeAllSocios": "Todos os Socios",
       "scopeRoleSocioOnly": "Só rol Socio",
@@ -1907,6 +1914,7 @@
     },
     "title": "Alumnos por Actividades",
     "subtitle": "Directorio unificado de alumnos inscritos en todas as actividades e solicitudes pendentes ({{period}})",
+    "periodFilterAria": "Filtrar por mes ou período",
     "enrollButton": "Inscribir Alumno",
     "statsStudents": "Alumnos",
     "statsEnrollments": "Matrículas",
@@ -2028,7 +2036,8 @@
       "whatsappMessage": "Ola {{studentName}}, lembrámosche o pago pendente de {{activityName}} ({{period}}) por importe de {{amount}}€.",
       "noPermissionError": "Non tes permisos activos de monitor para xestionar cobros.",
       "invalidAmountError": "Introduce un importe válido maior ou igual a 0.",
-      "noWorkshopAvailable": "Este alumno non ten obradoiros asignados contigo aínda."
+      "noWorkshopAvailable": "Este alumno non ten obradoiros asignados contigo aínda.",
+      "saveErrorFallback": "Non se puido completar a operación sobre o cobro en Supabase."
     }
   },
   "activitiesView": {
@@ -2044,6 +2053,7 @@
     "confirmError": "Non se puido confirmar a inscrición.",
     "rejectSuccess": "Solicitude de {{name}} para \"{{activity}}\" rexeitada.",
     "rejectError": "Non se puido rexeitar a solicitude.",
+    "deleteErrorFallback": "Non se puido eliminar a actividade en Supabase.",
     "subtitles": {
       "admin": "Horarios, salas, prezos, recadación e asignación de monitores",
       "teacher": "Clases e obradoiros asignados á túa monitoría",
@@ -2808,6 +2818,7 @@
       "partialSaveError": "Non se puido gardar o pagamento parcial en Supabase. Verifica que a restrición payments_status_check permita o estado \"partial\".",
       "mobilePartialSaveError": "Non se puido gardar o cobro parcial en Supabase. Verifica payments_status_check.",
       "paymentSaveError": "Non se puido rexistrar o cobro en Supabase.",
+      "sessionSaveError": "Non se puido gardar a sesión de clase en Supabase.",
       "sessionAndNotesSaved": "Notas e clase do {{date}} gardadas con éxito ({{count}} asistentes)!",
       "sessionSaved": "Clase do {{date}} gardada con éxito ({{count}} asistentes)!",
       "classClosedSaved": "Clase do {{date}} pechada con éxito ({{count}} asistentes). Os avisos de ausencia xa non se poderán anular.",
@@ -3661,6 +3672,7 @@
     "restrictedDescription": "Só os administradores poden consultar e xestionar os reportes de feedback.",
     "refresh": "Actualizar",
     "loading": "Cargando reportes...",
+    "loadMore": "Cargar máis reportes",
     "tableMissingNotice": "A táboa 'feedback_reports' aínda non existe en Supabase. Executa o script SQL proporcionado para activar o almacenamento.",
     "loadError": "Erro ao cargar os reportes.",
     "updateStatusError": "Erro ao actualizar o estado.",

@@ -256,6 +256,10 @@ function normalizeOrigin(origin: string): string {
   return origin.trim().replace(/\/+$/, '');
 }
 
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, char => `\\${char}`);
+}
+
 function getConfiguredAllowedOrigins(): Set<string> {
   const rawList = [
     process.env.CORS_ALLOWED_ORIGINS,
@@ -285,11 +289,16 @@ function getConfiguredAllowedOrigins(): Set<string> {
 function isOriginAllowed(req: Request, originHeader?: string): boolean {
   if (!originHeader) return true;
   const normalizedOrigin = normalizeOrigin(originHeader);
-  if (!normalizedOrigin) return false;
+  if (!normalizedOrigin || normalizedOrigin === 'null') return false;
 
   const configuredOrigins = getConfiguredAllowedOrigins();
   if (configuredOrigins.has(normalizedOrigin)) {
     return true;
+  }
+
+  // If explicit origins are configured in production, disallow unconfigured hosts even if Host header matches
+  if (process.env.NODE_ENV === 'production' && configuredOrigins.size > 0) {
+    return false;
   }
 
   const host = (req.headers.host || '').trim();
@@ -358,8 +367,13 @@ function createRateLimiter(options: {
 
   const check = (key: string): { allowed: boolean; remaining: number; resetAt: number; retryAfterSec: number } => {
     const now = Date.now();
-    if (buckets.size > 5000) {
+    if (buckets.size >= 5000) {
       cleanup(now);
+      while (buckets.size >= 5000) {
+        const oldestKey = buckets.keys().next().value;
+        if (oldestKey === undefined) break;
+        buckets.delete(oldestKey);
+      }
     }
 
     const fullKey = `${options.keyPrefix}:${key}`;
@@ -460,7 +474,7 @@ async function startServer() {
           "default-src 'self'",
           "base-uri 'self'",
           "object-src 'none'",
-          "script-src 'self' 'unsafe-inline'",
+          "script-src 'self'",
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
           "font-src 'self' data: https://fonts.gstatic.com",
           "img-src 'self' data: blob: https:",
@@ -637,7 +651,7 @@ async function startServer() {
             const byEmail = await supabase
               .from('profiles')
               .select(columns)
-              .ilike('email', normalizedEmail)
+              .ilike('email', escapeLikePattern(normalizedEmail))
               .maybeSingle();
             if (byEmail.error) {
               if (byEmail.error.code === '42703') continue;
@@ -1012,7 +1026,7 @@ async function startServer() {
     'exempt',
     'cancelled'
   ]);
-  const ALLOWED_PAYMENT_METHODS = new Set(['cash', 'bizum', 'transfer', 'card', 'other']);
+  const ALLOWED_PAYMENT_METHODS = new Set(['cash', 'bizum', 'transfer', 'card']);
   const ALLOWED_ATTENDANCE_VALUES = new Set(['present', 'absent', 'partial']);
   const PAYMENT_SELECT_COLUMNS =
     'id, receipt_number, student_id, activity_id, period_month, amount, payment_date, payment_method, status, collected_by_teacher, collected_by_teacher_id, notes, created_at, updated_at';
@@ -1208,7 +1222,7 @@ async function startServer() {
             const byEmail = await supabase
               .from('profiles')
               .select(columns)
-              .ilike('email', normalizedEmail)
+              .ilike('email', escapeLikePattern(normalizedEmail))
               .maybeSingle();
             if (byEmail.error) {
               if (byEmail.error.code === '42703') continue;
@@ -1299,7 +1313,7 @@ async function startServer() {
             supabase
               .from('teachers')
               .select('id')
-              .ilike('email', normalizedEmail)
+              .ilike('email', escapeLikePattern(normalizedEmail))
               .maybeSingle(),
             5000,
             'Teacher lookup timeout'
@@ -1401,32 +1415,38 @@ async function startServer() {
         }
         savedPaymentRow = updateRes.data;
       } else {
-        const randomDigits = String(crypto.randomInt(100000, 1000000));
-        const receiptNumber = `REC-${resolvedPeriodMonth.replace('-', '')}-${randomDigits}`;
-        const insertPayload = {
-          receipt_number: receiptNumber,
-          student_id: studentId,
-          activity_id: activityId,
-          period_month: resolvedPeriodMonth,
-          amount: finalAmount,
-          payment_date: resolvedPaymentDate || null,
-          payment_method: paymentMethod,
-          status,
-          collected_by_teacher: collectedByTeacher,
-          collected_by_teacher_id: collectedByTeacherId,
-          notes: notes || null
-        };
+        let insertRes: any = null;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const randomDigits = String(crypto.randomInt(100000, 1000000));
+          const receiptNumber = `REC-${resolvedPeriodMonth.replace('-', '')}-${randomDigits}`;
+          const insertPayload = {
+            receipt_number: receiptNumber,
+            student_id: studentId,
+            activity_id: activityId,
+            period_month: resolvedPeriodMonth,
+            amount: finalAmount,
+            payment_date: resolvedPaymentDate || null,
+            payment_method: paymentMethod,
+            status,
+            collected_by_teacher: collectedByTeacher,
+            collected_by_teacher_id: collectedByTeacherId,
+            notes: notes || null
+          };
 
-        const insertRes = await withTimeout(
-          supabase
-            .from('payments')
-            .insert([insertPayload])
-            .select(PAYMENT_SELECT_COLUMNS)
-            .single(),
-          6000,
-          'Payment insert timeout'
-        );
-        if (insertRes.error) {
+          insertRes = await withTimeout(
+            supabase
+              .from('payments')
+              .insert([insertPayload])
+              .select(PAYMENT_SELECT_COLUMNS)
+              .single(),
+            6000,
+            'Payment insert timeout'
+          );
+          if (!insertRes.error || insertRes.error.code !== '23505') {
+            break;
+          }
+        }
+        if (insertRes?.error) {
           const statusCode = insertRes.error.code === '42501' ? 403 : 502;
           return res.status(statusCode).json({
             error:
@@ -1435,7 +1455,7 @@ async function startServer() {
                 : 'No se pudo registrar el pago.'
           });
         }
-        savedPaymentRow = insertRes.data;
+        savedPaymentRow = insertRes?.data;
         wasCreated = true;
       }
 

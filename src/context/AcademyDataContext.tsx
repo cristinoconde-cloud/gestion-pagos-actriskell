@@ -41,6 +41,7 @@ import {
   mapTeacherToDb,
   supabase
 } from '../lib/supabase';
+import { escapeLikePattern } from '../lib/authRole';
 import { getMadridDateIso } from '../lib/date';
 import { normalizePhoneForStorage } from '../lib/phone';
 import {
@@ -645,8 +646,8 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       }
 
       setTeachers(prev => prev.filter(teacherItem => teacherItem.id !== id));
-      for (const profId of affectedProfileIds) {
-        await reevaluateUserOperationalRole({ profileId: profId });
+      if (affectedProfileIds.length > 0) {
+        await reevaluateUserOperationalRole({ profileIds: affectedProfileIds });
       }
       await refreshFromSupabase();
       return { success: true };
@@ -764,8 +765,11 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       const enrolledStudents = students.filter(s =>
         s.activities.some(e => e.activityId === id)
       );
-      for (const st of enrolledStudents) {
-        await reevaluateUserOperationalRole({ studentId: st.id, email: st.email });
+      if (enrolledStudents.length > 0) {
+        await reevaluateUserOperationalRole({
+          studentIds: enrolledStudents.map(s => s.id),
+          emails: enrolledStudents.map(s => s.email)
+        });
       }
     }
 
@@ -782,18 +786,36 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         (s.pendingEnrollments || []).some(e => e.activityId === id)
     );
 
-    const { count: linkedPaymentsCount, error: paymentCheckErr } = await supabase
-      .from('payments')
-      .select('id', { count: 'exact', head: true })
-      .eq('activity_id', id);
+    const [{ count: linkedPaymentsCount, error: paymentCheckErr }, { count: linkedSessionsCount, error: sessionCheckErr }] =
+      await Promise.all([
+        supabase
+          .from('payments')
+          .select('id', { count: 'exact', head: true })
+          .eq('activity_id', id),
+        supabase
+          .from('class_sessions')
+          .select('id', { count: 'exact', head: true })
+          .eq('activity_id', id)
+      ]);
 
-    if (!paymentCheckErr && (linkedPaymentsCount ?? 0) > 0) {
+    if (
+      (!paymentCheckErr && (linkedPaymentsCount ?? 0) > 0) ||
+      (!sessionCheckErr && (linkedSessionsCount ?? 0) > 0)
+    ) {
       const fkMsg = t('appContext.deleteActivityFkRestricted');
       handleSupabaseError(t('appContext.actions.deleteActivity'), new Error(fkMsg));
       return { success: false, error: fkMsg };
     }
 
-    await supabase.from('student_enrollments').delete().eq('activity_id', id);
+    const { error: unenrollErr } = await supabase
+      .from('student_enrollments')
+      .delete()
+      .eq('activity_id', id);
+    if (unenrollErr) {
+      const friendlyMsg = unenrollErr.message || t('appContext.deleteActivityError');
+      handleSupabaseError(t('appContext.actions.deleteActivity'), unenrollErr);
+      return { success: false, error: friendlyMsg };
+    }
 
     const { error } = await supabase.from('activities').delete().eq('id', id);
     if (error) {
@@ -816,11 +838,12 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       }))
     );
 
-    if (targetAct?.teacherId) {
-      await reevaluateUserOperationalRole({ teacherId: targetAct.teacherId });
-    }
-    for (const st of affectedStudents) {
-      await reevaluateUserOperationalRole({ studentId: st.id, email: st.email });
+    if (targetAct?.teacherId || affectedStudents.length > 0) {
+      await reevaluateUserOperationalRole({
+        teacherId: targetAct?.teacherId,
+        studentIds: affectedStudents.map(s => s.id),
+        emails: affectedStudents.map(s => s.email)
+      });
     }
 
     await refreshFromSupabase();
@@ -1398,8 +1421,8 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       return { success: false, error: friendlyMsg };
     }
     setStudents(prev => prev.filter(s => s.id !== id));
-    for (const profId of affectedProfileIds) {
-      await reevaluateUserOperationalRole({ profileId: profId });
+    if (affectedProfileIds.length > 0) {
+      await reevaluateUserOperationalRole({ profileIds: affectedProfileIds });
     }
     await refreshFromSupabase();
     return { success: true };
@@ -1659,7 +1682,7 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       const { data: existingByEmail } = await supabase
         .from('students')
         .select('id')
-        .ilike('email', emailNorm)
+        .ilike('email', escapeLikePattern(emailNorm))
         .maybeSingle();
       if (existingByEmail?.id) {
         setCurrentStudentId(existingByEmail.id);
@@ -1744,7 +1767,7 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         const { data: existingByEmail } = await supabase
           .from('students')
           .select('id')
-          .ilike('email', emailNorm)
+          .ilike('email', escapeLikePattern(emailNorm))
           .maybeSingle();
         if (existingByEmail?.id) {
           resolvedStudentId = existingByEmail.id;
@@ -1882,7 +1905,7 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           const { data: dbExisting } = await supabase
             .from('students')
             .select('id, status')
-            .ilike('email', cleanEmail)
+            .ilike('email', escapeLikePattern(cleanEmail))
             .maybeSingle();
           if (dbExisting?.id) {
             targetStudentId = dbExisting.id;
@@ -2455,11 +2478,63 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       await pendingLock.catch(() => null);
     }
 
+    const rpcAttendancePayload = (session.attendanceRecords || []).map(rec => ({
+      student_id: rec.studentId,
+      attendance: rec.attendance,
+      paid: Boolean(rec.paid),
+      paid_amount: rec.paidAmount || 0,
+      payment_method: rec.paymentMethod || 'cash',
+      payment_id: rec.paymentId || null
+    }));
+
+    const rpcRes = await supabase.rpc('save_class_session_atomic', {
+      p_activity_id: session.activityId,
+      p_teacher_id: session.teacherId,
+      p_date: session.date,
+      p_attendees_count: session.attendeesCount,
+      p_duration_minutes: session.durationMinutes,
+      p_topic: normalizedTopic || null,
+      p_room_override: resolvedRoomOverride ?? null,
+      p_session_notice: resolvedSessionNotice ?? null,
+      p_is_closed: resolvedIsClosed ?? null,
+      p_closed_at: resolvedIsClosed ? resolvedClosedAt || new Date().toISOString() : null,
+      p_closed_by: resolvedIsClosed ? resolvedClosedBy || null : null,
+      p_closed_by_user_id:
+        resolvedIsClosed && resolvedClosedBy !== 'automatica'
+          ? resolvedClosedByUserId || null
+          : null,
+      p_reopen_reason: resolvedIsClosed === false ? resolvedReopenReason || null : null,
+      p_reopened_at:
+        resolvedIsClosed === false ? resolvedReopenedAt || new Date().toISOString() : null,
+      p_reopened_by: resolvedIsClosed === false ? resolvedReopenedBy || null : null,
+      p_attendance_records: rpcAttendancePayload
+    });
+
+    if (!rpcRes.error) {
+      await refreshFromSupabase();
+      return { success: true };
+    }
+
+    const rpcErrMsg = String(rpcRes.error.message || '').toLowerCase();
+    const isMissingAtomicRpc =
+      rpcRes.error.code === '42883' ||
+      rpcRes.error.code === 'PGRST202' ||
+      rpcErrMsg.includes('save_class_session_atomic') ||
+      rpcErrMsg.includes('could not find the function');
+
+    if (!isMissingAtomicRpc) {
+      const msg = handleSupabaseError(t('appContext.actions.updateSession'), rpcRes.error);
+      await refreshFromSupabase();
+      return {
+        success: false,
+        error: typeof msg === 'string' && msg ? msg : String(rpcRes.error.message || '')
+      };
+    }
+
     const { data: existingSession } = await supabase
       .from('class_sessions')
       .select('id')
       .eq('activity_id', session.activityId)
-      .eq('teacher_id', session.teacherId)
       .eq('date', session.date)
       .limit(1)
       .maybeSingle();
@@ -2550,12 +2625,12 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       }
       if (updateErr) {
         const msg = handleSupabaseError(t('appContext.actions.updateSession'), updateErr);
+        await refreshFromSupabase();
         return {
           success: false,
           error: typeof msg === 'string' && msg ? msg : String(updateErr.message || '')
         };
       }
-      await supabase.from('session_attendances').delete().eq('session_id', targetSessionId);
     } else {
       let { data: newSessionRow, error: sessionErr }: { data: any; error: any } = await supabase
         .from('class_sessions')
@@ -2602,6 +2677,7 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
       if (sessionErr) {
         const msg = handleSupabaseError(t('appContext.actions.createSession'), sessionErr);
+        await refreshFromSupabase();
         return {
           success: false,
           error: typeof msg === 'string' && msg ? msg : String(sessionErr.message || '')
@@ -2610,17 +2686,116 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       targetSessionId = newSessionRow?.id || '';
     }
 
-    if (targetSessionId && session.attendanceRecords && session.attendanceRecords.length > 0) {
-      const attendanceDb = session.attendanceRecords.map(rec => ({
-        session_id: targetSessionId,
-        student_id: rec.studentId,
-        attendance: rec.attendance,
-        paid: rec.paid,
-        paid_amount: rec.paidAmount || 0,
-        payment_method: rec.paymentMethod || 'cash',
-        payment_id: rec.paymentId || null
-      }));
-      await supabase.from('session_attendances').insert(attendanceDb);
+    if (targetSessionId && session.attendanceRecords !== undefined) {
+      const attendanceRecords = session.attendanceRecords;
+      if (attendanceRecords.length > 0) {
+        const attendanceDb = attendanceRecords.map(rec => ({
+          session_id: targetSessionId,
+          student_id: rec.studentId,
+          attendance: rec.attendance,
+          paid: rec.paid,
+          paid_amount: rec.paidAmount || 0,
+          payment_method: rec.paymentMethod || 'cash',
+          payment_id: rec.paymentId || null
+        }));
+
+        let { error: attUpsertErr } = await supabase
+          .from('session_attendances')
+          .upsert(attendanceDb, { onConflict: 'session_id,student_id' });
+
+        if (attUpsertErr && attUpsertErr.code === '42P10') {
+          const { data: existingRows, error: fetchExistingErr } = await supabase
+            .from('session_attendances')
+            .select('id, student_id')
+            .eq('session_id', targetSessionId);
+
+          if (fetchExistingErr) {
+            attUpsertErr = fetchExistingErr;
+          } else {
+            const existingByStudent = new Map<string, string>(
+              (existingRows || []).map((row: any) => [String(row.student_id), String(row.id)])
+            );
+            const toInsert: typeof attendanceDb = [];
+            let rowErr: any = null;
+
+            for (const row of attendanceDb) {
+              const existingRowId = existingByStudent.get(String(row.student_id));
+              if (existingRowId) {
+                const { error: uErr } = await supabase
+                  .from('session_attendances')
+                  .update({
+                    attendance: row.attendance,
+                    paid: row.paid,
+                    paid_amount: row.paid_amount,
+                    payment_method: row.payment_method,
+                    payment_id: row.payment_id
+                  })
+                  .eq('id', existingRowId);
+                if (uErr) {
+                  rowErr = uErr;
+                  break;
+                }
+              } else {
+                toInsert.push(row);
+              }
+            }
+
+            if (!rowErr && toInsert.length > 0) {
+              const { error: iErr } = await supabase
+                .from('session_attendances')
+                .insert(toInsert);
+              rowErr = iErr;
+            }
+            attUpsertErr = rowErr;
+          }
+        }
+
+        if (attUpsertErr) {
+          const msg = handleSupabaseError(t('appContext.actions.updateSession'), attUpsertErr);
+          await refreshFromSupabase();
+          return {
+            success: false,
+            error: typeof msg === 'string' && msg ? msg : String(attUpsertErr.message || '')
+          };
+        }
+
+        const desiredStudentIds = new Set(attendanceRecords.map(rec => String(rec.studentId)));
+        const { data: currentRows } = await supabase
+          .from('session_attendances')
+          .select('id, student_id')
+          .eq('session_id', targetSessionId);
+        const obsoleteIds = (currentRows || [])
+          .filter((r: any) => !desiredStudentIds.has(String(r.student_id)))
+          .map((r: any) => r.id);
+
+        if (obsoleteIds.length > 0) {
+          const { error: cleanupErr } = await supabase
+            .from('session_attendances')
+            .delete()
+            .in('id', obsoleteIds);
+          if (cleanupErr) {
+            const msg = handleSupabaseError(t('appContext.actions.updateSession'), cleanupErr);
+            await refreshFromSupabase();
+            return {
+              success: false,
+              error: typeof msg === 'string' && msg ? msg : String(cleanupErr.message || '')
+            };
+          }
+        }
+      } else {
+        const { error: clearErr } = await supabase
+          .from('session_attendances')
+          .delete()
+          .eq('session_id', targetSessionId);
+        if (clearErr) {
+          const msg = handleSupabaseError(t('appContext.actions.updateSession'), clearErr);
+          await refreshFromSupabase();
+          return {
+            success: false,
+            error: typeof msg === 'string' && msg ? msg : String(clearErr.message || '')
+          };
+        }
+      }
     }
 
     await refreshFromSupabase();
@@ -2653,7 +2828,7 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         : existingLocal?.sessionNotice;
 
     if (!existingLocal || params.attendanceRecords !== undefined) {
-      await addClassSession({
+      return addClassSession({
         activityId: params.activityId,
         teacherId: params.teacherId,
         date: params.date,
@@ -2668,7 +2843,6 @@ export const AcademyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         closedByUserId: params.closedBy === 'automatica' ? undefined : currentUser?.id,
         attendanceRecords: params.attendanceRecords ?? existingLocal?.attendanceRecords
       });
-      return { success: true };
     }
 
     setSessions(prev =>

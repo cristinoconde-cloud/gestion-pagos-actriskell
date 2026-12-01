@@ -258,7 +258,7 @@ export const SupabaseConfigModal: React.FC<SupabaseConfigModalProps> = ({ isOpen
 
               <button
                 type="button"
-                onClick={refreshFromSupabase}
+                onClick={() => void refreshFromSupabase()}
                 disabled={isLoadingDb}
                 className="flex-1 sm:flex-none min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition touch-manipulation"
               >

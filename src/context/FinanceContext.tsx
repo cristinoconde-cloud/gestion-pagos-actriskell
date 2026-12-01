@@ -21,7 +21,7 @@ import {
   isProfileEligibleForSocioAnnualFee,
   parseSocioAnnualFeeConfig
 } from '../lib/annualFee';
-import { getPaymentMethodLabel } from '../lib/paymentMethods';
+import { ALLOWED_PAYMENT_METHODS, getPaymentMethodLabel } from '../lib/paymentMethods';
 import {
   generateCryptographicRandomDigits,
   generateCryptographicToken
@@ -228,10 +228,14 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return tempPaymentIdMapRef.current[id] || id;
   };
 
+  const sanitizeMethod = (method?: PaymentMethod): PaymentMethod =>
+    method && ALLOWED_PAYMENT_METHODS.has(method) ? method : 'cash';
+
   const recordPayment: FinanceContextType['recordPayment'] = async payment => {
     clearDbError();
     const targetPeriod = payment.periodMonth || selectedPeriod;
-    const receiptNumber = `REC-${targetPeriod.replace('-', '')}-${generateCryptographicRandomDigits(6)}`;
+    const receiptPrefix = `REC-${targetPeriod.replace('-', '')}`;
+    const initialReceiptNumber = `${receiptPrefix}-${generateCryptographicRandomDigits(6)}`;
     const student = students.find(s => s.id === payment.studentId);
     const activity = activities.find(a => a.id === payment.activityId);
     const effectiveDate =
@@ -240,10 +244,11 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         ? getMadridDateIso()
         : undefined);
     const tempId = `temp-pay-${Date.now()}-${generateCryptographicToken(8)}`;
+    const safeMethod = sanitizeMethod(payment.paymentMethod);
 
     const optimisticPayment: PaymentRecord = {
       id: tempId,
-      receiptNumber,
+      receiptNumber: initialReceiptNumber,
       studentId: payment.studentId,
       studentName: student?.name || payment.studentName || t('appContext.fallbackStudent'),
       activityId: payment.activityId,
@@ -251,7 +256,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       periodMonth: payment.periodMonth || selectedPeriod,
       amount: payment.amount,
       paymentDate: effectiveDate,
-      paymentMethod: payment.paymentMethod || 'cash',
+      paymentMethod: safeMethod,
       status: payment.status || 'paid',
       collectedByTeacher: payment.collectedByTeacher ?? true,
       collectedByTeacherId: payment.collectedByTeacherId || activity?.teacherId,
@@ -260,26 +265,55 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     commitPayments(prev => [optimisticPayment, ...prev]);
 
-    const dbPayload = mapPaymentToDb(optimisticPayment);
     const insertPromise = (async (): Promise<PaymentRecord | null> => {
-      const { data, error } = await supabase
-        .from('payments')
-        .insert([dbPayload])
-        .select(
-          'id, receipt_number, student_id, activity_id, period_month, amount, payment_date, payment_method, status, collected_by_teacher, collected_by_teacher_id, notes, created_at, updated_at'
-        )
-        .single();
-      if (error) {
+      let lastError: any = null;
+      let createdRow: any = null;
+
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const candidateReceipt =
+          attempt === 0
+            ? initialReceiptNumber
+            : `${receiptPrefix}-${generateCryptographicRandomDigits(6)}`;
+        const dbPayload = mapPaymentToDb({
+          ...optimisticPayment,
+          receiptNumber: candidateReceipt
+        });
+
+        const { data, error } = await supabase
+          .from('payments')
+          .insert([dbPayload])
+          .select(
+            'id, receipt_number, student_id, activity_id, period_month, amount, payment_date, payment_method, status, collected_by_teacher, collected_by_teacher_id, notes, created_at, updated_at'
+          )
+          .single();
+
+        if (!error && data) {
+          createdRow = data;
+          lastError = null;
+          break;
+        }
+
+        lastError = error;
+        const isReceiptDup =
+          error?.code === '23505' &&
+          (String(error.message || '').toLowerCase().includes('receipt') ||
+            String((error as any).details || '').toLowerCase().includes('receipt'));
+        if (!isReceiptDup) {
+          break;
+        }
+      }
+
+      if (lastError) {
         commitPayments(prev => prev.filter(p => p.id !== tempId));
-        const enhancedError = error.message?.includes('payments_status_check')
+        const enhancedError = lastError.message?.includes('payments_status_check')
           ? new Error(t('appContext.paymentsStatusCheck'))
-          : error;
+          : lastError;
         handleSupabaseError(t('appContext.actions.recordPayment'), enhancedError);
         return null;
       }
 
-      if (data) {
-        const createdPayment = mapDbPaymentToPayment(data, student?.name, activity?.name);
+      if (createdRow) {
+        const createdPayment = mapDbPaymentToPayment(createdRow, student?.name, activity?.name);
         tempPaymentIdMapRef.current[tempId] = createdPayment.id;
         commitPayments(prev =>
           prev.map(p => (p.id === tempId ? createdPayment : p))
@@ -531,42 +565,62 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
     }
 
-    const resolvedReceipt =
-      (params.receiptNumber || '').trim() ||
-      (resolvedStatus === 'paid' || resolvedStatus === 'partial'
-        ? `CA-${params.feeYear}-${generateCryptographicRandomDigits(6)}`
-        : undefined);
+    const customReceipt = (params.receiptNumber || '').trim();
+    const shouldAutoReceipt =
+      !customReceipt && (resolvedStatus === 'paid' || resolvedStatus === 'partial');
     const resolvedPaymentDate =
       params.paymentDate ||
       (resolvedStatus === 'paid' || resolvedStatus === 'partial'
         ? getMadridDateIso()
         : undefined);
 
-    const payload: Record<string, unknown> = {
-      profile_id: params.profileId,
-      member_name: params.memberName,
-      member_email: params.memberEmail,
-      member_number: params.memberNumber || null,
-      fee_year: params.feeYear,
-      amount: safeAmount,
-      paid_amount: safePaidAmount,
-      status: resolvedStatus,
-      payment_method: params.paymentMethod || 'cash',
-      payment_date: resolvedPaymentDate || null,
-      receipt_number: resolvedReceipt || null,
-      notes: params.notes?.trim() || null,
-      recorded_by: currentUserRef.current?.id || null,
-      updated_at: new Date().toISOString()
-    };
-
     try {
-      const { data, error } = await supabase
-        .from('member_annual_fees')
-        .upsert(payload, { onConflict: 'profile_id,fee_year' })
-        .select(
-          'id, profile_id, member_name, member_email, member_number, fee_year, amount, paid_amount, status, payment_method, payment_date, receipt_number, notes, recorded_by, created_at, updated_at'
-        )
-        .single();
+      let data: any = null;
+      let error: any = null;
+      const maxAttempts = shouldAutoReceipt ? 4 : 1;
+
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const candidateReceipt =
+          customReceipt ||
+          (shouldAutoReceipt ? `CA-${params.feeYear}-${generateCryptographicRandomDigits(6)}` : null);
+
+        const payload: Record<string, unknown> = {
+          profile_id: params.profileId,
+          member_name: params.memberName,
+          member_email: params.memberEmail,
+          member_number: params.memberNumber || null,
+          fee_year: params.feeYear,
+          amount: safeAmount,
+          paid_amount: safePaidAmount,
+          status: resolvedStatus,
+          payment_method: sanitizeMethod(params.paymentMethod),
+          payment_date: resolvedPaymentDate || null,
+          receipt_number: candidateReceipt,
+          notes: params.notes?.trim() || null,
+          recorded_by: currentUserRef.current?.id || null,
+          updated_at: new Date().toISOString()
+        };
+
+        const res = await supabase
+          .from('member_annual_fees')
+          .upsert(payload, { onConflict: 'profile_id,fee_year' })
+          .select(
+            'id, profile_id, member_name, member_email, member_number, fee_year, amount, paid_amount, status, payment_method, payment_date, receipt_number, notes, recorded_by, created_at, updated_at'
+          )
+          .single();
+
+        if (!res.error && res.data) {
+          data = res.data;
+          error = null;
+          break;
+        }
+        error = res.error;
+        const isReceiptDup =
+          error?.code === '23505' &&
+          (String(error.message || '').toLowerCase().includes('receipt') ||
+            String((error as any).details || '').toLowerCase().includes('receipt'));
+        if (!isReceiptDup) break;
+      }
 
       if (error) {
         if (

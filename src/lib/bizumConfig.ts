@@ -1,7 +1,6 @@
 import { AppConfigSetting } from '../types';
 
 export const BIZUM_GENERAL_CONFIG_KEY = 'bizum_general';
-export const DEFAULT_OFFICIAL_BIZUM_PHONE = '+34 612 345 678';
 
 export interface OfficialBizumConfig {
   enabled: boolean;
@@ -17,9 +16,9 @@ export function parseOfficialBizumConfig(
   const row = appConfigs.find(c => c.config_key === BIZUM_GENERAL_CONFIG_KEY);
   if (!row) {
     return {
-      enabled: true,
-      phone: DEFAULT_OFFICIAL_BIZUM_PHONE,
-      isConfigured: true,
+      enabled: false,
+      phone: '',
+      isConfigured: false,
       existsInDb: false
     };
   }

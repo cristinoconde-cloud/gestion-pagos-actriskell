@@ -1,6 +1,13 @@
 import { PaymentMethod } from '../types';
 import { TranslationKey } from './i18n';
 
+export const ALLOWED_PAYMENT_METHODS: ReadonlySet<PaymentMethod> = new Set<PaymentMethod>([
+  'cash',
+  'transfer',
+  'bizum',
+  'card'
+]);
+
 export type TranslatorFn = (
   key: TranslationKey,
   vars?: Record<string, string | number>

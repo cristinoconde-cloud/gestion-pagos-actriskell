@@ -12,6 +12,7 @@ import {
 } from '../lib/billing';
 import { createTranslator } from '../lib/i18n';
 import { getPaymentMethodLabel } from '../lib/paymentMethods';
+import { resolveCurrentTeacher } from '../lib/teacherUtils';
 import { ProfileView } from './ProfileView';
 import { NewsCarouselSection } from './NewsCarouselSection';
 import { ActivityHistoryDropdown } from './ActivityHistoryDropdown';
@@ -218,20 +219,12 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
     respondToStudentAbsenceRequest
   } = useModeration();
   const t = createTranslator(language);
-  const matchedUserTeacher =
-    currentRole !== UserRole.Admin && currentUser
-      ? teachers.find(
-          teacherItem =>
-            (currentUser.teacherId && teacherItem.id === currentUser.teacherId) ||
-            (currentUser.email &&
-              teacherItem.email.trim().toLowerCase() === currentUser.email.trim().toLowerCase())
-        )
-      : undefined;
-  const currentTeacher =
-    matchedUserTeacher ||
-    (currentRole === UserRole.Admin
-      ? teachers.find(teacherItem => teacherItem.id === currentTeacherId)
-      : undefined);
+  const currentTeacher = resolveCurrentTeacher({
+    currentRole,
+    currentUser,
+    currentTeacherId,
+    teachers
+  });
   const myActivities = useMemo(() => {
     return activities.filter(a => a.teacherId === currentTeacher?.id);
   }, [activities, currentTeacher?.id]);
@@ -246,6 +239,23 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
   const [busyRequestKey, setBusyRequestKey] = useState<string | null>(null);
   const [workshopFeedback, setWorkshopFeedback] = useState<string | null>(null);
   const [workshopError, setWorkshopError] = useState<string | null>(null);
+  const workshopFeedbackTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (workshopFeedbackTimerRef.current) {
+        window.clearTimeout(workshopFeedbackTimerRef.current);
+      }
+    };
+  }, []);
+  const scheduleWorkshopFeedbackClear = (delayMs = 4000) => {
+    if (workshopFeedbackTimerRef.current) {
+      window.clearTimeout(workshopFeedbackTimerRef.current);
+    }
+    workshopFeedbackTimerRef.current = window.setTimeout(() => {
+      setWorkshopFeedback(null);
+      workshopFeedbackTimerRef.current = null;
+    }, delayMs);
+  };
 
   const [dropModerationTarget, setDropModerationTarget] = useState<DropModerationTarget | null>(null);
   const [isModeratingDrop, setIsModeratingDrop] = useState(false);
@@ -279,7 +289,7 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
             activity: snapshot.activityName
           })
         );
-        setTimeout(() => setWorkshopFeedback(null), 4500);
+        scheduleWorkshopFeedbackClear(4500);
       } else {
         setWorkshopError(res.error || t('teacherPortal.workshopsSection.dropApproveError'));
       }
@@ -314,7 +324,7 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
             activity: activityName
           })
         );
-        setTimeout(() => setWorkshopFeedback(null), 4500);
+        scheduleWorkshopFeedbackClear(4500);
       } else {
         setWorkshopError(res.error || t('teacherPortal.workshopsSection.dropRejectError'));
       }
@@ -342,7 +352,7 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
             activity: activityName
           })
         );
-        setTimeout(() => setWorkshopFeedback(null), 4000);
+        scheduleWorkshopFeedbackClear(4000);
       } else {
         setWorkshopError(res.error || t('teacherPortal.workshopsSection.confirmEnrollmentError'));
       }
@@ -369,7 +379,7 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
             activity: activityName
           })
         );
-        setTimeout(() => setWorkshopFeedback(null), 4000);
+        scheduleWorkshopFeedbackClear(4000);
       } else {
         setWorkshopError(res.error || t('teacherPortal.workshopsSection.rejectRequestError'));
       }
@@ -395,7 +405,7 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
             activity: activityName
           })
         );
-        setTimeout(() => setWorkshopFeedback(null), 4000);
+        scheduleWorkshopFeedbackClear(4000);
       } else {
         setWorkshopError(res.error || t('teacherPortal.workshopsSection.absenceConfirmError'));
       }
@@ -421,7 +431,7 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
             activity: activityName
           })
         );
-        setTimeout(() => setWorkshopFeedback(null), 4000);
+        scheduleWorkshopFeedbackClear(4000);
       } else {
         setWorkshopError(res.error || t('teacherPortal.workshopsSection.absenceRejectError'));
       }
@@ -446,7 +456,7 @@ export const TeacherWorkshopsSection: React.FC<TeacherWorkshopsSectionProps> = (
             activity: pendingRemoval.activityName
           })
         );
-        setTimeout(() => setWorkshopFeedback(null), 3500);
+        scheduleWorkshopFeedbackClear(3500);
       } else {
         setWorkshopError(res.error || t('teacherPortal.workshopsSection.removeStudentError'));
       }
@@ -1254,20 +1264,12 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
   } = useModeration();
   const t = createTranslator(language);
 
-  const matchedUserTeacher =
-    currentRole !== UserRole.Admin && currentUser
-      ? teachers.find(
-          teacherItem =>
-            (currentUser.teacherId && teacherItem.id === currentUser.teacherId) ||
-            (currentUser.email &&
-              teacherItem.email.trim().toLowerCase() === currentUser.email.trim().toLowerCase())
-        )
-      : undefined;
-  const currentTeacher =
-    matchedUserTeacher ||
-    (currentRole === UserRole.Admin
-      ? teachers.find(teacherItem => teacherItem.id === currentTeacherId)
-      : undefined);
+  const currentTeacher = resolveCurrentTeacher({
+    currentRole,
+    currentUser,
+    currentTeacherId,
+    teachers
+  });
   const matchedTeacherProfile = currentTeacher
     ? profiles.find(
         p =>
@@ -1619,6 +1621,15 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
       }
     };
   }, []);
+  const scheduleSaveSuccessClear = (delayMs = 4000) => {
+    if (saveSuccessTimerRef.current) {
+      window.clearTimeout(saveSuccessTimerRef.current);
+    }
+    saveSuccessTimerRef.current = window.setTimeout(() => {
+      setSaveSuccessMsg(null);
+      saveSuccessTimerRef.current = null;
+    }, delayMs);
+  };
   const [isCollectingAllPresent, setIsCollectingAllPresent] = useState(false);
   const [isMarkingAllPresent, setIsMarkingAllPresent] = useState(false);
   const [bulkConfirmDialog, setBulkConfirmDialog] = useState<
@@ -2227,7 +2238,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
       setSaveSuccessMsg(
         t('teacherPortal.classControl.absenceConfirmedSaved', { student: studentName })
       );
-      setTimeout(() => setSaveSuccessMsg(null), 3500);
+      scheduleSaveSuccessClear(3500);
     } finally {
       setConfirmingAbsenceId(prev => (prev === absenceId ? null : prev));
     }
@@ -2276,9 +2287,9 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
     setIsMarkingAllPresent(true);
 
     const nextAttendance: 'present' | 'absent' = areAllStudentsPresent ? 'absent' : 'present';
+    const prevAttendanceSnapshot = { ...attendanceMap };
     const updated: Record<string, 'present' | 'absent' | 'partial'> = {};
     const changedStudents: typeof enrolledStudentsInClass = [];
-    const rosterSnapshot = enrolledStudentsInClass.map(st => ({ id: st.id, name: st.name }));
 
     enrolledStudentsInClass.forEach(s => {
       manualAttendanceOverridesRef.current.add(`${sessionContextKey}::${s.id}`);
@@ -2293,30 +2304,33 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
 
     try {
       if (currentTeacher?.id && changedStudents.length > 0) {
-        const results = await Promise.all(
-          changedStudents.map(s => {
-            const pay = getStudentPaymentStatus(s.id, paymentsRef.current);
-            return upsertSessionAttendance({
-              activityId: activeClassActivity.id,
-              teacherId: currentTeacher.id,
-              date: sessionDate,
-              studentId: s.id,
-              studentName: s.name,
-              attendance: nextAttendance,
-              durationMinutes: sessionDuration,
-              topic: sessionTopic.trim(),
-              paid: pay?.status === 'paid' || pay?.status === 'partial',
-              paidAmount: pay?.amount,
-              paymentMethod: pay?.paymentMethod || 'cash',
-              paymentId: pay?.id,
-              enrolledStudents: rosterSnapshot
-            });
-          })
-        );
-        const firstFailure = results.find(r => !r.success);
-        if (firstFailure) {
+        const attendanceRecords = enrolledStudentsInClass.map(s => {
+          const pay = getStudentPaymentStatus(s.id, paymentsRef.current);
+          return {
+            studentId: s.id,
+            studentName: s.name,
+            attendance: nextAttendance,
+            paid: pay?.status === 'paid' || pay?.status === 'partial',
+            paidAmount: pay?.amount,
+            paymentMethod: pay?.paymentMethod || 'cash',
+            paymentId: pay?.id
+          };
+        });
+        const res = await addClassSession({
+          activityId: activeClassActivity.id,
+          teacherId: currentTeacher.id,
+          date: sessionDate,
+          attendeesCount: nextAttendance === 'absent' ? 0 : enrolledStudentsInClass.length,
+          durationMinutes: sessionDuration,
+          topic: sessionTopic.trim(),
+          roomOverride: sessionRoomOverride.trim() || undefined,
+          sessionNotice: sessionNotice.trim() || undefined,
+          attendanceRecords
+        });
+        if (!res.success) {
+          setAttendanceMap(prevAttendanceSnapshot);
           setClassActionError(
-            firstFailure.error || t('teacherPortal.classControl.bulkAttendanceError')
+            res.error || t('teacherPortal.classControl.bulkAttendanceError')
           );
           return false;
         }
@@ -2329,7 +2343,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
           ? t('teacherPortal.classControl.markedAllPresentSuccess', { count: affectedCount })
           : t('teacherPortal.classControl.unmarkedAllPresentSuccess', { count: affectedCount })
       );
-      setTimeout(() => setSaveSuccessMsg(null), 4000);
+      scheduleSaveSuccessClear(4000);
       return true;
     } finally {
       setIsMarkingAllPresent(false);
@@ -2514,7 +2528,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
               activity: confirmDialog.activityName
             })
           );
-          setTimeout(() => setSaveSuccessMsg(null), 4000);
+          scheduleSaveSuccessClear(4000);
         } else {
           setClassActionError(res.error || t('teacherPortal.messages.removeStudentError'));
         }
@@ -2642,9 +2656,10 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
 
   const handleCompletePartialPayment = async (paymentId: string, fullAmount: number) => {
     if (!activeClassActivity || isCurrentClassClosed || busyPaymentKeys[paymentId]) return;
+    setClassActionError(null);
     setBusyPaymentKeys(prev => ({ ...prev, [paymentId]: true }));
     try {
-      await updatePayment(paymentId, {
+      const updRes = await updatePayment(paymentId, {
         amount: fullAmount,
         status: 'paid',
         paymentDate: sessionDate,
@@ -2653,6 +2668,9 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
           activity: activeClassActivity.name
         })
       });
+      if (!updRes.success) {
+        setClassActionError(updRes.error || t('teacherPortal.messages.paymentSaveError'));
+      }
     } finally {
       setBusyPaymentKeys(prev => {
         const next = { ...prev };
@@ -3085,7 +3103,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
 
     if (pendingTargets.length === 0) {
       setSaveSuccessMsg(t('teacherPortal.classControl.noPendingToCollect'));
-      setTimeout(() => setSaveSuccessMsg(null), 3500);
+      scheduleSaveSuccessClear(3500);
       return true;
     }
 
@@ -3220,7 +3238,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
         setSaveSuccessMsg(
           t('teacherPortal.classControl.collectedAllSuccess', { count: collectedCount })
         );
-        setTimeout(() => setSaveSuccessMsg(null), 4000);
+        scheduleSaveSuccessClear(4000);
       }
       return true;
     } finally {
@@ -3286,7 +3304,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
 
       if (pendingTargets.length === 0) {
         setSaveSuccessMsg(t('teacherPortal.classControl.noPendingToCollect'));
-        setTimeout(() => setSaveSuccessMsg(null), 3500);
+        scheduleSaveSuccessClear(3500);
         return;
       }
 
@@ -3441,7 +3459,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
         setSaveSuccessMsg(
           t('teacherPortal.classControl.uncollectedAllSuccess', { count: uncollectedCount })
         );
-        setTimeout(() => setSaveSuccessMsg(null), 4000);
+        scheduleSaveSuccessClear(4000);
       }
       return true;
     } finally {
@@ -3475,6 +3493,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
 
   const saveClassSession = async () => {
     if (!activeClassActivity || !currentTeacher?.id || isCurrentClassClosed) return;
+    setClassActionError(null);
 
     const attendanceRecords = enrolledStudentsInClass.map(s => {
       const pay = getStudentPaymentStatus(s.id);
@@ -3494,16 +3513,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
     const trimmedRoomOverride = sessionRoomOverride.trim();
     const trimmedSessionNotice = sessionNotice.trim();
 
-    isSessionTopicDirtyRef.current = false;
-    lastHydratedTopicRef.current = trimmedNotes;
-    setSessionTopic(trimmedNotes);
-    isSessionChangesDirtyRef.current = false;
-    lastHydratedRoomOverrideRef.current = trimmedRoomOverride;
-    lastHydratedSessionNoticeRef.current = trimmedSessionNotice;
-    setSessionRoomOverride(trimmedRoomOverride);
-    setSessionNotice(trimmedSessionNotice);
-
-    await addClassSession({
+    const res = await addClassSession({
       activityId: activeClassActivity.id,
       teacherId: currentTeacher.id,
       date: sessionDate,
@@ -3515,12 +3525,26 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
       attendanceRecords
     });
 
+    if (!res.success) {
+      setClassActionError(res.error || t('teacherPortal.messages.sessionSaveError'));
+      return;
+    }
+
+    isSessionTopicDirtyRef.current = false;
+    lastHydratedTopicRef.current = trimmedNotes;
+    setSessionTopic(trimmedNotes);
+    isSessionChangesDirtyRef.current = false;
+    lastHydratedRoomOverrideRef.current = trimmedRoomOverride;
+    lastHydratedSessionNoticeRef.current = trimmedSessionNotice;
+    setSessionRoomOverride(trimmedRoomOverride);
+    setSessionNotice(trimmedSessionNotice);
+
     setSaveSuccessMsg(
       trimmedNotes
         ? t('teacherPortal.messages.sessionAndNotesSaved', { date: sessionDate, count: attendees })
         : t('teacherPortal.messages.sessionSaved', { date: sessionDate, count: attendees })
     );
-    setTimeout(() => setSaveSuccessMsg(null), 4000);
+    scheduleSaveSuccessClear(4000);
   };
 
   const handleSaveClassSession = async (e: React.FormEvent) => {
@@ -3582,7 +3606,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
       setSaveSuccessMsg(
         t('teacherPortal.messages.classClosedSaved', { date: sessionDate, count: attendees })
       );
-      setTimeout(() => setSaveSuccessMsg(null), 4000);
+      scheduleSaveSuccessClear(4000);
     } finally {
       setIsClosingClass(false);
     }
@@ -3646,7 +3670,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
       setIsReopenModalOpen(false);
       setReopenReasonInput('');
       setSaveSuccessMsg(t('teacherPortal.messages.classReopenedSaved', { date: sessionDate }));
-      setTimeout(() => setSaveSuccessMsg(null), 4000);
+      scheduleSaveSuccessClear(4000);
     } finally {
       setIsReopeningClass(false);
     }
@@ -3677,12 +3701,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
       });
       const attendeesCount = initialRecords.filter(r => r.attendance !== 'absent').length;
 
-      setSessionDuration(durationVal);
-      isSessionTopicDirtyRef.current = false;
-      lastHydratedTopicRef.current = trimmedTopic;
-      setSessionTopic(trimmedTopic);
-
-      await addClassSession({
+      const res = await addClassSession({
         activityId: activeClassActivity.id,
         teacherId: currentTeacher.id,
         date: sessionDate,
@@ -3692,6 +3711,16 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
         attendanceRecords: initialRecords
       });
 
+      if (!res.success) {
+        setClassActionError(res.error || t('teacherPortal.messages.sessionSaveError'));
+        return;
+      }
+
+      setSessionDuration(durationVal);
+      isSessionTopicDirtyRef.current = false;
+      lastHydratedTopicRef.current = trimmedTopic;
+      setSessionTopic(trimmedTopic);
+
       setUnscheduledTopic('');
       setSaveSuccessMsg(
         t('teacherPortal.messages.unscheduledClassRegistered', {
@@ -3699,7 +3728,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
           count: attendeesCount
         })
       );
-      setTimeout(() => setSaveSuccessMsg(null), 4000);
+      scheduleSaveSuccessClear(4000);
     } finally {
       setIsRegisteringUnscheduled(false);
     }
@@ -3712,11 +3741,20 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0 flex-1">
             <div className="relative group shrink-0">
-              <img
-                src={currentTeacher?.avatar || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80'}
-                alt={currentTeacher?.name}
-                className="h-14 w-14 rounded-2xl object-cover border-2 border-indigo-500/40 shadow-md group-hover:border-indigo-400 transition"
-              />
+              {currentTeacher?.avatar ? (
+                <img
+                  src={currentTeacher.avatar}
+                  alt={currentTeacher.name}
+                  className="h-14 w-14 rounded-2xl object-cover border-2 border-indigo-500/40 shadow-md group-hover:border-indigo-400 transition"
+                />
+              ) : (
+                <div
+                  aria-label={currentTeacher?.name || t('teacherPortal.banner.portalTag')}
+                  className="h-14 w-14 rounded-2xl bg-indigo-500/20 border-2 border-indigo-500/40 shadow-md flex items-center justify-center font-black text-xl text-indigo-200 group-hover:border-indigo-400 transition"
+                >
+                  {(currentTeacher?.name?.trim()?.[0] || 'M').toUpperCase()}
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => {

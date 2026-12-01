@@ -34,6 +34,7 @@ import { StudentNameButton } from './ContactQuickActions';
 import { ActivityDetailModal } from './ActivityDetailModal';
 import { DropModerationModal, DropModerationTarget } from './DropModerationModal';
 import { QuickSessionModal } from './QuickSessionModal';
+import { resolveCurrentTeacher } from '../lib/teacherUtils';
 
 interface ActivitiesViewProps {
   onOpenAddActivity: (activity?: Activity) => void;
@@ -165,7 +166,12 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
   } = useModeration();
   const t = createTranslator(language);
 
-  const currentTeacher = teachers.find(item => item.id === currentTeacherId);
+  const currentTeacher = resolveCurrentTeacher({
+    currentRole,
+    currentUser,
+    currentTeacherId,
+    teachers
+  });
 
   const currentStudent = useMemo(() => {
     const emailNorm = (currentUser?.email || '').trim().toLowerCase();
@@ -222,6 +228,23 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
     scheduleLabel: string;
   } | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
+  const [isDeletingActivity, setIsDeletingActivity] = useState(false);
+  const timersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach(id => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
+
+  const scheduleFeedbackClear = (ms: number) => {
+    const id = window.setTimeout(() => {
+      setFeedbackMsg(null);
+      timersRef.current = timersRef.current.filter(tId => tId !== id);
+    }, ms);
+    timersRef.current.push(id);
+  };
 
   const [dropModerationTarget, setDropModerationTarget] = useState<DropModerationTarget | null>(null);
   const [isModeratingDrop, setIsModeratingDrop] = useState(false);
@@ -255,7 +278,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
             activity: removalSnapshot.activityName
           })
         );
-        setTimeout(() => setFeedbackMsg(null), 4000);
+        scheduleFeedbackClear(4000);
       } else {
         setErrorMsg(res.error || t('activitiesView.removeErrorFallback'));
       }
@@ -291,7 +314,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
             activity: target.activityName
           })
         );
-        setTimeout(() => setFeedbackMsg(null), 4500);
+        scheduleFeedbackClear(4500);
       } else {
         setErrorMsg(res.error || t('activitiesView.dropApproveError'));
       }
@@ -330,7 +353,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
             activity: activityName
           })
         );
-        setTimeout(() => setFeedbackMsg(null), 4500);
+        scheduleFeedbackClear(4500);
       } else {
         setErrorMsg(res.error || t('activitiesView.dropRejectError'));
       }
@@ -402,7 +425,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
           removeLegacyRequestId(act.id);
           setStatusOverrideByActivity(prev => ({ ...prev, [act.id]: 'pending_enrollment' }));
           setFeedbackMsg(t('activitiesView.requestSentSuccess', { activity: act.name }));
-          setTimeout(() => setFeedbackMsg(null), 5000);
+          scheduleFeedbackClear(5000);
         } else {
           setErrorMsg(res.error || t('activitiesView.requestSentError', { activity: act.name }));
         }
@@ -424,7 +447,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
         removeLegacyRequestId(act.id);
         setStatusOverrideByActivity(prev => ({ ...prev, [act.id]: null }));
         setFeedbackMsg(t('activitiesView.cancelRequestSuccess', { activity: act.name }));
-        setTimeout(() => setFeedbackMsg(null), 4000);
+        scheduleFeedbackClear(4000);
         return;
       }
 
@@ -437,7 +460,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
         if (res.success) {
           setStatusOverrideByActivity(prev => ({ ...prev, [act.id]: 'pending_withdrawal' }));
           setFeedbackMsg(t('activitiesView.dropRequestSentSuccess', { activity: act.name }));
-          setTimeout(() => setFeedbackMsg(null), 5000);
+          scheduleFeedbackClear(5000);
         } else {
           setErrorMsg(res.error || t('activitiesView.dropRequestError'));
         }
@@ -455,7 +478,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
           setFeedbackMsg(
             t('activitiesView.dropRequestCancelledSuccess', { activity: act.name })
           );
-          setTimeout(() => setFeedbackMsg(null), 4500);
+          scheduleFeedbackClear(4500);
         } else {
           setErrorMsg(res.error || t('activitiesView.dropRequestError'));
         }
@@ -477,7 +500,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
       const res = await confirmActivityEnrollment(studentId, act.id);
       if (res.success) {
         setFeedbackMsg(t('activitiesView.confirmSuccess', { name: studentName, activity: act.name }));
-        setTimeout(() => setFeedbackMsg(null), 4000);
+        scheduleFeedbackClear(4000);
       } else {
         setErrorMsg(res.error || t('activitiesView.confirmError'));
       }
@@ -498,7 +521,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
       const res = await rejectActivityEnrollment(studentId, act.id);
       if (res.success) {
         setFeedbackMsg(t('activitiesView.rejectSuccess', { name: studentName, activity: act.name }));
-        setTimeout(() => setFeedbackMsg(null), 4000);
+        scheduleFeedbackClear(4000);
       } else {
         setErrorMsg(res.error || t('activitiesView.rejectError'));
       }
@@ -548,7 +571,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Cabecera */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs">
         <div>
           <h2 className="text-base font-bold text-slate-900 dark:text-white tabular-nums">
             {t('activitiesView.title', { count: visibleActivities.length })}
@@ -1201,21 +1224,33 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
             <div className="flex items-center justify-end gap-2 pt-1">
               <button
                 type="button"
+                disabled={isDeletingActivity}
                 onClick={() => setPendingActivityDelete(null)}
-                className="min-h-[44px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                className="min-h-[44px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
               >
                 {t('activitiesView.deleteModal.cancel')}
               </button>
               <button
                 type="button"
+                disabled={isDeletingActivity}
                 onClick={async () => {
                   const idToDelete = pendingActivityDelete.id;
-                  setPendingActivityDelete(null);
-                  await deleteActivity(idToDelete);
+                  setIsDeletingActivity(true);
+                  setErrorMsg(null);
+                  try {
+                    const res = await deleteActivity(idToDelete);
+                    setPendingActivityDelete(null);
+                    if (!res.success) {
+                      setErrorMsg(res.error || t('activitiesView.deleteErrorFallback'));
+                    }
+                  } finally {
+                    setIsDeletingActivity(false);
+                  }
                 }}
-                className="min-h-[44px] md:min-h-0 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 transition"
+                className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 transition disabled:opacity-60"
               >
-                {t('activitiesView.deleteModal.confirm')}
+                {isDeletingActivity && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <span>{t('activitiesView.deleteModal.confirm')}</span>
               </button>
             </div>
           </div>

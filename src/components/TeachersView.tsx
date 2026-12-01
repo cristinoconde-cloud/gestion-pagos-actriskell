@@ -232,11 +232,22 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                   {/* Encabezado del profesor */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0">
-                      <img
-                        src={teacher.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'}
-                        alt={teacher.name}
-                        className="h-12 w-12 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shadow-xs shrink-0"
-                      />
+                      {teacher.avatar ? (
+                        <img
+                          src={teacher.avatar}
+                          alt={teacher.name}
+                          className="h-12 w-12 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shadow-xs shrink-0"
+                        />
+                      ) : (
+                        <div className="h-12 w-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-extrabold text-sm shadow-xs shrink-0">
+                          {(teacher.name || 'M')
+                            .trim()
+                            .split(/\s+/)
+                            .slice(0, 2)
+                            .map(part => part.charAt(0).toUpperCase())
+                            .join('') || 'M'}
+                        </div>
+                      )}
                       <div className="min-w-0 space-y-0.5">
                         <div>
                           <StudentNameButton

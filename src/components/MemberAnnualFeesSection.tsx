@@ -10,7 +10,7 @@ import {
   UserRole
 } from '../types';
 import { createTranslator, TranslationKey } from '../lib/i18n';
-import { getMadridDateIso } from '../lib/date';
+import { getMadridDateIso, getMadridYear } from '../lib/date';
 import {
   ANNUAL_FEE_CONFIG_KEY,
   isProfileEligibleForSocioAnnualFee,
@@ -19,6 +19,7 @@ import {
 import { ROLE_I18N_KEY_MAP } from '../lib/authRole';
 import { getPaymentMethodLabel } from '../lib/paymentMethods';
 import { StudentNameButton } from './ContactQuickActions';
+import { ConfirmModal } from './ConfirmModal';
 import {
   AlertCircle,
   Award,
@@ -62,7 +63,7 @@ export const MemberAnnualFeesSection: React.FC = () => {
   const isStrictAdmin =
     currentUser?.role === UserRole.Admin && currentRole === UserRole.Admin;
 
-  const currentYear = new Date().getFullYear();
+  const currentYear = getMadridYear();
   const annualFeeConfig = parseSocioAnnualFeeConfig(appConfigs);
 
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
@@ -71,6 +72,7 @@ export const MemberAnnualFeesSection: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
+  const [isBulkGenerateConfirmOpen, setIsBulkGenerateConfirmOpen] = useState<boolean>(false);
   const [busyProfileIds, setBusyProfileIds] = useState<Record<string, boolean>>({});
   const [bannerMessage, setBannerMessage] = useState<{
     type: 'success' | 'error';
@@ -79,6 +81,7 @@ export const MemberAnnualFeesSection: React.FC = () => {
 
   // Quick edit default fee amount inline modal/popover state
   const [isEditingDefaultAmount, setIsEditingDefaultAmount] = useState<boolean>(false);
+  const [isSavingDefaultAmount, setIsSavingDefaultAmount] = useState<boolean>(false);
   const [defaultAmountDraft, setDefaultAmountDraft] = useState<string>(
     String(annualFeeConfig.defaultAmount)
   );
@@ -99,6 +102,7 @@ export const MemberAnnualFeesSection: React.FC = () => {
 
   // Delete confirmation modal
   const [feeToDelete, setFeeToDelete] = useState<MemberAnnualFee | null>(null);
+  const [isDeletingFee, setIsDeletingFee] = useState<boolean>(false);
 
   const availableYears = useMemo(() => {
     const yearSet = new Set<number>([currentYear - 1, currentYear, currentYear + 1]);
@@ -297,22 +301,37 @@ export const MemberAnnualFeesSection: React.FC = () => {
 
   const handleSaveDefaultAmount = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSavingDefaultAmount) return;
     const parsed = Number(defaultAmountDraft);
     if (!Number.isFinite(parsed) || parsed < 0) return;
-    await updateAppConfig(
-      ANNUAL_FEE_CONFIG_KEY,
-      String(parsed),
-      true,
-      t('paymentsView.annualFees.defaultAmountConfigDescription')
-    );
-    setIsEditingDefaultAmount(false);
-    setBannerMessage({
-      type: 'success',
-      text: t('paymentsView.annualFees.defaultAmountSaved', { amount: parsed.toFixed(2) })
-    });
+    setIsSavingDefaultAmount(true);
+    setBannerMessage(null);
+    try {
+      const res = await updateAppConfig(
+        ANNUAL_FEE_CONFIG_KEY,
+        String(parsed),
+        true,
+        t('paymentsView.annualFees.defaultAmountConfigDescription')
+      );
+      if (!res.success) {
+        setBannerMessage({
+          type: 'error',
+          text: res.error || t('paymentsView.annualFees.saveError')
+        });
+        return;
+      }
+      setIsEditingDefaultAmount(false);
+      setBannerMessage({
+        type: 'success',
+        text: t('paymentsView.annualFees.defaultAmountSaved', { amount: parsed.toFixed(2) })
+      });
+    } finally {
+      setIsSavingDefaultAmount(false);
+    }
   };
 
   const handleGeneratePending = async () => {
+    if (isGenerating) return;
     setIsGenerating(true);
     setBannerMessage(null);
     const res = await generateAnnualFeesForYear({
@@ -321,6 +340,7 @@ export const MemberAnnualFeesSection: React.FC = () => {
       strictSocioRoleOnly
     });
     setIsGenerating(false);
+    setIsBulkGenerateConfirmOpen(false);
 
     if (!res.success) {
       setBannerMessage({
@@ -624,7 +644,7 @@ export const MemberAnnualFeesSection: React.FC = () => {
             <button
               type="button"
               disabled={isGenerating || summary.unregisteredCount === 0 || memberAnnualFeesTableMissing}
-              onClick={() => void handleGeneratePending()}
+              onClick={() => setIsBulkGenerateConfirmOpen(true)}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-45 px-3.5 py-2 text-xs font-bold text-white transition shadow-xs min-h-[42px] sm:min-h-[40px] active:scale-95"
             >
               <Sparkles className="h-3.5 w-3.5 shrink-0" />
@@ -1236,25 +1256,60 @@ export const MemberAnnualFeesSection: React.FC = () => {
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
+                disabled={isDeletingFee}
                 onClick={() => setFeeToDelete(null)}
-                className="min-h-[44px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="min-h-[44px] md:min-h-0 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
               >
                 {t('paymentsView.deleteModal.cancel')}
               </button>
               <button
                 type="button"
+                disabled={isDeletingFee}
                 onClick={async () => {
-                  await deleteMemberAnnualFee(feeToDelete.id);
-                  setFeeToDelete(null);
+                  if (isDeletingFee) return;
+                  setIsDeletingFee(true);
+                  setBannerMessage(null);
+                  try {
+                    const res = await deleteMemberAnnualFee(feeToDelete.id);
+                    if (!res.success) {
+                      setBannerMessage({
+                        type: 'error',
+                        text: res.error || t('paymentsView.annualFees.saveError')
+                      });
+                    }
+                    setFeeToDelete(null);
+                  } finally {
+                    setIsDeletingFee(false);
+                  }
                 }}
-                className="min-h-[44px] md:min-h-0 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 transition"
+                className="inline-flex min-h-[44px] md:min-h-0 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 transition disabled:opacity-60"
               >
-                {t('paymentsView.deleteModal.confirmButton')}
+                {isDeletingFee && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <span>{t('paymentsView.deleteModal.confirmButton')}</span>
               </button>
             </div>
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={isBulkGenerateConfirmOpen}
+        title={t('paymentsView.annualFees.generateConfirmTitle')}
+        description={t('paymentsView.annualFees.generateConfirmDescription', {
+          count: summary.unregisteredCount,
+          year: selectedYear,
+          amount: annualFeeConfig.defaultAmount.toFixed(2)
+        })}
+        confirmLabel={t('paymentsView.annualFees.generateConfirmButton')}
+        cancelLabel={t('paymentsView.deleteModal.cancel')}
+        processingLabel={t('paymentsView.annualFees.generatingButton')}
+        isProcessing={isGenerating}
+        tone="indigo"
+        onCancel={() => {
+          if (!isGenerating) setIsBulkGenerateConfirmOpen(false);
+        }}
+        onConfirm={handleGeneratePending}
+      />
     </div>
   );
 };

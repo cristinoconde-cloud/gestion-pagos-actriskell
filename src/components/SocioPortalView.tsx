@@ -42,10 +42,18 @@ export const SocioPortalView: React.FC<SocioPortalViewProps> = ({
     null
   );
 
-  // Control de acceso estricto: exclusivo para usuarios con role === UserRole.Socio en public.profiles
+  // Control de acceso estricto: exclusivo para cuentas con rol Socio
   const isStrictSocio = Boolean(currentUser && currentUser.role === UserRole.Socio && currentRole === UserRole.Socio);
 
   if (!isStrictSocio) {
+    const handleReturn = () => {
+      if (onNavigateHome) {
+        onNavigateHome();
+      } else {
+        onNavigateToTab('profile');
+      }
+    };
+
     return (
       <div className="mx-auto max-w-lg rounded-2xl border border-rose-500/30 bg-white dark:bg-slate-900 p-6 text-center shadow-sm space-y-3">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400">
@@ -56,21 +64,19 @@ export const SocioPortalView: React.FC<SocioPortalViewProps> = ({
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
           {t('socioPortal.restrictedDescPart1')}{' '}
-          <code className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono font-bold">
+          <span className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-semibold text-slate-700 dark:text-slate-200">
             {t('common.roles.socio')}
-          </code>
+          </span>
           {t('socioPortal.restrictedDescPart2') ? ` ${t('socioPortal.restrictedDescPart2')}` : '.'}
         </p>
-        {onNavigateHome && (
-          <button
-            type="button"
-            onClick={onNavigateHome}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition"
-          >
-            <span>{t('socioPortal.backToPortal')}</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={handleReturn}
+          className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition"
+        >
+          <span>{t('socioPortal.backToPortal')}</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
       </div>
     );
   }

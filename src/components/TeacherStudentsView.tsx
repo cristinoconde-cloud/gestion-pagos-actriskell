@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth, type AuthContextType } from '../context/AuthContext';
 import { useAcademyData, type AcademyDataContextType } from '../context/AcademyDataContext';
 import { useFinance, type FinanceContextType } from '../context/FinanceContext';
@@ -51,6 +51,7 @@ import {
 } from 'lucide-react';
 
 import { StudentNameButton } from './ContactQuickActions';
+import { resolveCurrentTeacher } from '../lib/teacherUtils';
 
 interface TeacherStudentsViewProps {
   onOpenEnrollStudent?: (activityId?: string) => void;
@@ -72,6 +73,7 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
     payments,
     periodPayments,
     selectedPeriod,
+    setSelectedPeriod,
     recordPayment,
     updatePayment,
     deletePayment,
@@ -84,20 +86,12 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
   } = useModeration();
   const t = createTranslator(language);
 
-  const matchedUserTeacher =
-    currentRole !== UserRole.Admin && currentUser
-      ? teachers.find(
-          item =>
-            (currentUser.teacherId && item.id === currentUser.teacherId) ||
-            (currentUser.email &&
-              item.email.trim().toLowerCase() === currentUser.email.trim().toLowerCase())
-        )
-      : undefined;
-  const currentTeacher =
-    matchedUserTeacher ||
-    (currentRole === UserRole.Admin
-      ? teachers.find(item => item.id === currentTeacherId)
-      : undefined);
+  const currentTeacher = resolveCurrentTeacher({
+    currentRole,
+    currentUser,
+    currentTeacherId,
+    teachers
+  });
 
   // 1. Filtrar estrictamente las actividades del profesor actual
   const myActivities = useMemo(
@@ -125,6 +119,22 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
     activityName: string;
   } | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
+  const timersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach(id => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
+
+  const scheduleFeedbackClear = (ms: number) => {
+    const id = window.setTimeout(() => {
+      setFeedbackMsg(null);
+      timersRef.current = timersRef.current.filter(tId => tId !== id);
+    }, ms);
+    timersRef.current.push(id);
+  };
 
   // Gestor de cuotas/cobros simplificado y limitado al monitor activo
   const [paymentManagerContext, setPaymentManagerContext] = useState<{
@@ -215,6 +225,21 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
     return myActivities.filter(a => a.active !== false);
   }, [myActivities]);
 
+  const periodOptions = useMemo(() => {
+    const set = new Set<string>([getMadridDateIso().slice(0, 7), selectedPeriod]);
+    payments.forEach(p => {
+      if (myActivityIds.has(p.activityId) && p.periodMonth && /^\d{4}-\d{2}$/.test(p.periodMonth)) {
+        set.add(p.periodMonth);
+      }
+    });
+    sessions.forEach(s => {
+      if (myActivityIds.has(s.activityId) && s.date && /^\d{4}-\d{2}/.test(s.date)) {
+        set.add(s.date.slice(0, 7));
+      }
+    });
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [payments, sessions, myActivityIds, selectedPeriod]);
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const getStudentActivityPaymentSummary = (
@@ -269,51 +294,92 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
   };
 
   // Mapeo de alumnos limitado estrictamente a los matriculados en las actividades del profesor
+  // (incluyendo ex-alumnos/inactivos únicamente si tienen recibos en el período seleccionado)
   const studentRows = useMemo(() => {
     const scopedActivityIds = new Set(
-      activityFilter !== 'all'
-        ? [activityFilter]
-        : activitiesAvailableInScope.map(a => a.id)
+      activityFilter !== 'all' ? [activityFilter] : myActivities.map(a => a.id)
     );
 
+    const periodReceiptActivityIdsByStudent = new Map<string, Set<string>>();
+    for (const p of periodPayments) {
+      if (!myActivityIds.has(p.activityId) || !scopedActivityIds.has(p.activityId)) continue;
+      if (!periodReceiptActivityIdsByStudent.has(p.studentId)) {
+        periodReceiptActivityIdsByStudent.set(p.studentId, new Set());
+      }
+      periodReceiptActivityIdsByStudent.get(p.studentId)!.add(p.activityId);
+    }
+
     return students
-      .filter(st => st.status !== 'inactive')
+      .filter(st => st.status !== 'inactive' || periodReceiptActivityIdsByStudent.has(st.id))
       .map(st => {
-        const matchedActiveEnrollments = (st.activities || [])
-          .filter(enr => scopedActivityIds.has(enr.activityId))
-          .map(enr => {
-            const act = activities.find(a => a.id === enr.activityId);
-            if (!act || !myActivityIds.has(act.id)) return null; // Asegurar que sea suya
+        const isInactiveStudent = st.status === 'inactive';
+        const seenActIds = new Set<string>();
+
+        const matchedActiveEnrollments = isInactiveStudent
+          ? []
+          : (st.activities || [])
+              .filter(enr => scopedActivityIds.has(enr.activityId))
+              .map(enr => {
+                const act = activities.find(a => a.id === enr.activityId);
+                if (!act || !myActivityIds.has(act.id)) return null;
+                seenActIds.add(act.id);
+                const teacher = teachers.find(item => item.id === act.teacherId);
+                const billingMode = enr.billingMode || act.billingMode;
+                const price = resolveEnrollmentFee(enr, act);
+                const summary = getStudentActivityPaymentSummary(st.id, act.id);
+                return {
+                  activity: act,
+                  teacherName: teacher?.name || t('teacherStudents.noTeacher'),
+                  isMine: true,
+                  isHistoricalOnly: false,
+                  billingMode,
+                  price,
+                  enrolledSince: enr.enrolledSince,
+                  ...summary
+                };
+              })
+              .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+        const receiptActivityIds = periodReceiptActivityIdsByStudent.get(st.id);
+        if (receiptActivityIds) {
+          receiptActivityIds.forEach(actId => {
+            if (seenActIds.has(actId)) return;
+            const act = activities.find(a => a.id === actId);
+            if (!act || !myActivityIds.has(act.id)) return;
+            seenActIds.add(act.id);
             const teacher = teachers.find(item => item.id === act.teacherId);
-            const billingMode = enr.billingMode || act.billingMode;
-            const price = resolveEnrollmentFee(enr, act);
+            const billingMode = act.billingMode;
+            const price = resolveEnrollmentFee(undefined, act);
             const summary = getStudentActivityPaymentSummary(st.id, act.id);
-            return {
+            matchedActiveEnrollments.push({
               activity: act,
               teacherName: teacher?.name || t('teacherStudents.noTeacher'),
               isMine: true,
+              isHistoricalOnly: true,
               billingMode,
               price,
-              enrolledSince: enr.enrolledSince,
+              enrolledSince: '',
               ...summary
-            };
-          })
-          .filter((item): item is NonNullable<typeof item> => Boolean(item));
+            });
+          });
+        }
 
-        const matchedPendingEnrollments = (st.pendingEnrollments || [])
-          .filter(enr => scopedActivityIds.has(enr.activityId))
-          .map(enr => {
-            const act = activities.find(a => a.id === enr.activityId);
-            if (!act || !myActivityIds.has(act.id)) return null; // Asegurar que sea suya
-            const teacher = teachers.find(item => item.id === act.teacherId);
-            return {
-              activity: act,
-              teacherName: teacher?.name || t('teacherStudents.noTeacher'),
-              isMine: true,
-              enrolledSince: enr.enrolledSince
-            };
-          })
-          .filter((item): item is NonNullable<typeof item> => Boolean(item));
+        const matchedPendingEnrollments = isInactiveStudent
+          ? []
+          : (st.pendingEnrollments || [])
+              .filter(enr => scopedActivityIds.has(enr.activityId))
+              .map(enr => {
+                const act = activities.find(a => a.id === enr.activityId);
+                if (!act || !myActivityIds.has(act.id)) return null;
+                const teacher = teachers.find(item => item.id === act.teacherId);
+                return {
+                  activity: act,
+                  teacherName: teacher?.name || t('teacherStudents.noTeacher'),
+                  isMine: true,
+                  enrolledSince: enr.enrolledSince
+                };
+              })
+              .filter((item): item is NonNullable<typeof item> => Boolean(item));
 
         return {
           student: st,
@@ -365,7 +431,7 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
     periodPayments,
     sessions,
     selectedPeriod,
-    activitiesAvailableInScope,
+    myActivities,
     activityFilter,
     statusFilter,
     normalizedQuery,
@@ -388,7 +454,7 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
         setFeedbackMsg(
           t('teacherStudents.confirmSuccess', { name: student.name, activity: activity.name })
         );
-        setTimeout(() => setFeedbackMsg(null), 4000);
+        scheduleFeedbackClear(4000);
       } else {
         setErrorMsg(res.error || t('teacherStudents.confirmErrorFallback'));
       }
@@ -408,7 +474,7 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
         setFeedbackMsg(
           t('teacherStudents.rejectSuccess', { name: student.name, activity: activity.name })
         );
-        setTimeout(() => setFeedbackMsg(null), 4000);
+        scheduleFeedbackClear(4000);
       } else {
         setErrorMsg(res.error || t('teacherStudents.rejectErrorFallback'));
       }
@@ -432,7 +498,7 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
         setFeedbackMsg(
           t('teacherStudents.absenceConfirmed', { name: student.name, activity: activity.name })
         );
-        setTimeout(() => setFeedbackMsg(null), 4000);
+        scheduleFeedbackClear(4000);
       } else {
         setErrorMsg(res.error || t('teacherStudents.absenceActionErrorFallback'));
       }
@@ -456,7 +522,7 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
         setFeedbackMsg(
           t('teacherStudents.absenceRejected', { name: student.name, activity: activity.name })
         );
-        setTimeout(() => setFeedbackMsg(null), 4000);
+        scheduleFeedbackClear(4000);
       } else {
         setErrorMsg(res.error || t('teacherStudents.absenceActionErrorFallback'));
       }
@@ -481,7 +547,7 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
             activity: pendingRemoval.activityName
           })
         );
-        setTimeout(() => setFeedbackMsg(null), 3500);
+        scheduleFeedbackClear(3500);
       } else {
         setErrorMsg(res.error || t('teacherStudents.removeErrorFallback'));
       }
@@ -538,29 +604,44 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Cabecera */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs">
+        <div className="min-w-0">
           <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
             <Users className="h-5 w-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
             <span>{t('teacherStudents.title')}</span>
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {t('teacherStudents.subtitle', { period: selectedPeriod })}
+            {t('teacherStudents.subtitle', { period: formatPeriodMonth(selectedPeriod) })}
           </p>
         </div>
 
-        {onOpenEnrollStudent && (
-          <button
-            type="button"
-            onClick={() =>
-              onOpenEnrollStudent(activityFilter !== 'all' ? activityFilter : myActivities[0]?.id)
-            }
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-xs whitespace-nowrap"
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
+          <select
+            value={selectedPeriod}
+            onChange={e => setSelectedPeriod(e.target.value)}
+            aria-label={t('teacherStudents.periodFilterAria')}
+            className="min-h-[42px] sm:min-h-[38px] flex-1 sm:flex-initial rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 capitalize"
           >
-            <UserPlus className="h-4 w-4" />
-            <span>{t('teacherStudents.enrollButton')}</span>
-          </button>
-        )}
+            {periodOptions.map(per => (
+              <option key={per} value={per}>
+                {formatPeriodMonth(per)} ({per})
+              </option>
+            ))}
+          </select>
+
+          {onOpenEnrollStudent && (
+            <button
+              type="button"
+              onClick={() =>
+                onOpenEnrollStudent(activityFilter !== 'all' ? activityFilter : myActivities[0]?.id)
+              }
+              className="min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-xs whitespace-nowrap shrink-0"
+            >
+              <UserPlus className="h-4 w-4 shrink-0" />
+              <span>{t('teacherStudents.enrollButton')}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Resumen numérico rápido */}
@@ -1077,15 +1158,12 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
                 {/* Cabecera del alumno en fila única limpia */}
                 <div className="flex items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1 text-left">
-                    <button
-                      type="button"
-                      onClick={() => openStudentPaymentManager()}
-                      title={t('teacherStudents.openPaymentManagerAria', { name: student.name })}
-                      aria-label={t('teacherStudents.openPaymentManagerAria', { name: student.name })}
-                      className="h-10 w-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center font-extrabold text-indigo-700 dark:text-indigo-300 text-sm shrink-0 hover:bg-indigo-600 hover:text-white transition cursor-pointer"
+                    <div
+                      aria-hidden="true"
+                      className="h-10 w-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center font-extrabold text-indigo-700 dark:text-indigo-300 text-sm shrink-0"
                     >
                       {student.name.charAt(0).toUpperCase()}
-                    </button>
+                    </div>
                     <div className="min-w-0 flex-1">
                       <StudentNameButton
                         name={student.name}
@@ -1093,19 +1171,24 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
                         email={student.email}
                         className="font-bold text-sm text-slate-900 dark:text-white truncate"
                       />
-                      {(isPendingSocio || student.status === 'trial') && (
+                      {(isPendingSocio || student.status === 'trial' || student.status === 'inactive') && (
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[11px] font-semibold">
                           {isPendingSocio && (
                             <span className="text-amber-700 dark:text-amber-300">
                               {t('teacherStudents.badgePendingSocio')}
                             </span>
                           )}
-                          {isPendingSocio && student.status === 'trial' && (
+                          {isPendingSocio && (student.status === 'trial' || student.status === 'inactive') && (
                             <span aria-hidden="true" className="text-slate-400">·</span>
                           )}
                           {student.status === 'trial' && (
                             <span className="text-sky-700 dark:text-sky-300">
                               {t('teacherStudents.badgeTrial')}
+                            </span>
+                          )}
+                          {student.status === 'inactive' && (
+                            <span className="text-rose-700 dark:text-rose-300">
+                              {t('socioPortal.statuses.inactive')}
                             </span>
                           )}
                         </div>
@@ -1190,7 +1273,7 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
                                         name: student.name,
                                         activity: enr.activity.name
                                       })}
-                                      className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition hover:opacity-85 active:scale-95 ${badge.className}`}
+                                      className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition hover:opacity-85 active:scale-95 ${badge.className}`}
                                     >
                                       <span>{badge.label}</span>
                                       <CreditCard className="h-3 w-3 opacity-80 shrink-0" />
@@ -1202,7 +1285,7 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
                                       {badge.label}
                                     </span>
                                   )}
-                                  {enr.isMine && (
+                                  {enr.isMine && !enr.isHistoricalOnly && (
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -1221,7 +1304,7 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
                                         name: student.name,
                                         activity: enr.activity.name
                                       })}
-                                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-rose-500/85 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition touch-manipulation"
+                                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-rose-500/85 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition touch-manipulation"
                                     >
                                       <UserMinus className="h-4 w-4" />
                                     </button>
@@ -1229,13 +1312,13 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
                                 </div>
                               </div>
 
-                              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
                                 <span>{billingLabel}</span>
-                                <span aria-hidden="true">·</span>
-                                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                                <span aria-hidden="true" className="text-slate-400">·</span>
+                                <span className="font-semibold text-slate-800 dark:text-slate-200">
                                   {enr.price}€/{feeUnitLabel}
                                 </span>
-                                <span aria-hidden="true">·</span>
+                                <span aria-hidden="true" className="text-slate-400">·</span>
                                 <span>{dateSummaryText}</span>
                               </div>
 
@@ -1348,7 +1431,7 @@ export const TeacherStudentsView: React.FC<TeacherStudentsViewProps> = ({
 
                               {/* Col 6: Acción quitar */}
                               <div className="flex items-center justify-end shrink-0">
-                                {enr.isMine ? (
+                                {enr.isMine && !enr.isHistoricalOnly ? (
                                   <button
                                     type="button"
                                     onClick={() =>
@@ -1712,6 +1795,14 @@ const ScopedStudentPaymentModal: React.FC<ScopedStudentPaymentModalProps> = ({
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [modalFeedback, setModalFeedback] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
+  const modalTimersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      modalTimersRef.current.forEach(id => window.clearTimeout(id));
+      modalTimersRef.current = [];
+    };
+  }, []);
 
   const getExpectedFee = (activityId: string, fallbackAmount = 0) => {
     const act = myActivities.find(a => a.id === activityId);
@@ -1773,7 +1864,11 @@ const ScopedStudentPaymentModal: React.FC<ScopedStudentPaymentModalProps> = ({
   const showTempFeedback = (msg: string) => {
     setModalError(null);
     setModalFeedback(msg);
-    setTimeout(() => setModalFeedback(null), 3500);
+    const id = window.setTimeout(() => {
+      setModalFeedback(null);
+      modalTimersRef.current = modalTimersRef.current.filter(tId => tId !== id);
+    }, 3500);
+    modalTimersRef.current.push(id);
   };
 
   const openCreateForm = () => {
@@ -1867,7 +1962,7 @@ const ScopedStudentPaymentModal: React.FC<ScopedStudentPaymentModalProps> = ({
           setModalError(t('teacherStudents.paymentManager.noPermissionError'));
           return;
         }
-        await onUpdatePayment(editingPayment.id, {
+        const updRes = await onUpdatePayment(editingPayment.id, {
           studentId: student.id,
           studentName: student.name,
           activityId: formActivityId,
@@ -1881,6 +1976,10 @@ const ScopedStudentPaymentModal: React.FC<ScopedStudentPaymentModalProps> = ({
           collectedByTeacherId: formCollectedByTeacher ? currentTeacherId : undefined,
           notes: formNotes.trim()
         });
+        if (!updRes.success) {
+          setModalError(updRes.error || t('teacherStudents.paymentManager.saveErrorFallback'));
+          return;
+        }
         setIsFormOpen(false);
         setEditingPayment(null);
         showTempFeedback(t('teacherStudents.paymentManager.updateSuccess'));
@@ -1899,12 +1998,14 @@ const ScopedStudentPaymentModal: React.FC<ScopedStudentPaymentModalProps> = ({
           collectedByTeacherId: formCollectedByTeacher ? currentTeacherId : undefined,
           notes: formNotes.trim()
         });
-        if (created) {
-          setIsFormOpen(false);
-          showTempFeedback(
-            t('teacherStudents.paymentManager.createSuccess', { student: student.name })
-          );
+        if (!created) {
+          setModalError(t('teacherStudents.paymentManager.saveErrorFallback'));
+          return;
         }
+        setIsFormOpen(false);
+        showTempFeedback(
+          t('teacherStudents.paymentManager.createSuccess', { student: student.name })
+        );
       }
     } finally {
       setIsSaving(false);
@@ -1920,10 +2021,11 @@ const ScopedStudentPaymentModal: React.FC<ScopedStudentPaymentModalProps> = ({
       const preservedDate =
         mode === 'per_class' && payment.paymentDate ? payment.paymentDate : todayIso;
 
+      let res: { success: boolean; error?: string };
       if (payment.status === 'partial') {
         const expected = getExpectedFee(payment.activityId, payment.amount);
         const targetAmount = expected > payment.amount ? expected : payment.amount;
-        await onUpdatePayment(payment.id, {
+        res = await onUpdatePayment(payment.id, {
           status: 'paid',
           amount: targetAmount,
           paymentDate: preservedDate,
@@ -1933,12 +2035,16 @@ const ScopedStudentPaymentModal: React.FC<ScopedStudentPaymentModalProps> = ({
               : payment.notes
         });
       } else if (mode === 'per_class' && payment.paymentDate) {
-        await onUpdatePayment(payment.id, {
+        res = await onUpdatePayment(payment.id, {
           status: 'paid',
           paymentDate: payment.paymentDate
         });
       } else {
-        await onMarkPaymentPaid(payment.id);
+        res = await onMarkPaymentPaid(payment.id);
+      }
+      if (!res.success) {
+        setModalError(res.error || t('teacherStudents.paymentManager.saveErrorFallback'));
+        return;
       }
       showTempFeedback(t('teacherStudents.paymentManager.completeSuccess'));
     } finally {
@@ -1949,8 +2055,13 @@ const ScopedStudentPaymentModal: React.FC<ScopedStudentPaymentModalProps> = ({
   const handleConfirmDelete = async (payment: PaymentRecord) => {
     if (!myActivityIds.has(payment.activityId) || isPaymentLockedByClosedSession(payment)) return;
     setBusyPaymentId(payment.id);
+    setModalError(null);
     try {
-      await onDeletePayment(payment.id);
+      const res = await onDeletePayment(payment.id);
+      if (!res.success) {
+        setModalError(res.error || t('teacherStudents.paymentManager.saveErrorFallback'));
+        return;
+      }
       setDeleteConfirmId(null);
       if (editingPayment?.id === payment.id) {
         setIsFormOpen(false);

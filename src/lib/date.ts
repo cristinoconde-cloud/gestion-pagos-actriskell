@@ -26,3 +26,12 @@ export function getMadridDateIso(date: Date = new Date()): string {
     day: '2-digit'
   }).format(date);
 }
+
+/**
+ * Devuelve el año calendario actual en la zona horaria Europe/Madrid.
+ */
+export function getMadridYear(date: Date = new Date()): number {
+  const year = Number(getMadridDateIso(date).slice(0, 4));
+  return Number.isFinite(year) && year >= 2000 ? year : date.getFullYear();
+}
+

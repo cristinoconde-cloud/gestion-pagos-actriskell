@@ -534,3 +534,11 @@ export function generateCryptographicToken(length = 8): string {
   return result;
 }
 
+/**
+ * Escapes wildcard characters (%, _, \) before passing values to PostgREST .ilike filters.
+ */
+export function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, char => `\\${char}`);
+}
+
+

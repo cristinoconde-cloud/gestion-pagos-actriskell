@@ -45,6 +45,7 @@ import {
 import { LANGUAGE_OPTIONS, TranslationKey, createTranslator } from '../lib/i18n';
 import { isLastActiveAdminProfile } from '../lib/authRole';
 import { formatSocioNumberPadded } from '../lib/memberNumber';
+import { resolveCurrentTeacher } from '../lib/teacherUtils';
 
 interface ProfileViewProps {
   onNavigate?: (path: string) => void;
@@ -88,15 +89,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const t = createTranslator(language);
 
-  const currentTeacher =
-    (currentRole !== UserRole.Admin && currentUser
-      ? teachers.find(
-          t =>
-            (currentUser.teacherId && t.id === currentUser.teacherId) ||
-            (currentUser.email &&
-              t.email.trim().toLowerCase() === currentUser.email.trim().toLowerCase())
-        )
-      : undefined) || teachers.find(t => t.id === currentTeacherId);
+  const currentTeacher = resolveCurrentTeacher({
+    currentRole,
+    currentUser,
+    currentTeacherId,
+    teachers
+  });
 
   const currentStudent =
     (currentRole !== UserRole.Admin && currentUser
@@ -162,8 +160,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   );
 
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [biometricMessage, setBiometricMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [isBiometricBusy, setIsBiometricBusy] = useState(false);
+  const timeoutIdsRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    const timers = timeoutIdsRef.current;
+    return () => {
+      timers.forEach(id => window.clearTimeout(id));
+      timers.length = 0;
+    };
+  }, []);
+
+  const scheduleTimeout = (cb: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timeoutIdsRef.current = timeoutIdsRef.current.filter(item => item !== id);
+      cb();
+    }, ms);
+    timeoutIdsRef.current.push(id);
+  };
 
   // Cambio de contraseña directo desde Seguridad
   const [showPasswordForm, setShowPasswordForm] = useState(false);
@@ -328,7 +345,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           text: res.error || nextT('profile.language.saveError')
         });
       }
-      setTimeout(() => setLanguageMessage(null), 4500);
+      scheduleTimeout(() => setLanguageMessage(null), 4500);
     } finally {
       setIsLanguageBusy(false);
     }
@@ -368,74 +385,100 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSavingProfile) return;
     const trimmedName = fullName.trim();
-    const trimmedEmail = email.trim();
     const trimmedPhone = phone.trim();
     const trimmedAvatar = avatarUrl.trim();
     if (!trimmedName) return;
 
     const canonicalEmail = currentUser?.email || email.trim();
+    setIsSavingProfile(true);
+    setSaveMessage(null);
+    setSaveError(null);
 
-    // 1. Guardar cambios específicos del Monitor si aplica
-    if (isTeacherRole && currentTeacher) {
-      await updateTeacher(currentTeacher.id, {
-        name: trimmedName,
-        phone: trimmedPhone,
-        email: currentTeacher.email || canonicalEmail,
-        avatar: trimmedAvatar,
-        avatarUrl: trimmedAvatar,
-        collectionType
-      });
-      if (trimmedAvatar) {
-        await updateTeacherAvatar(currentTeacher.id, trimmedAvatar);
+    try {
+      const failedErrors: string[] = [];
+
+      // 1. Guardar cambios específicos del Monitor si aplica
+      if (isTeacherRole && currentTeacher) {
+        const tcRes = await updateTeacher(currentTeacher.id, {
+          name: trimmedName,
+          phone: trimmedPhone,
+          email: currentTeacher.email || canonicalEmail,
+          avatar: trimmedAvatar,
+          avatarUrl: trimmedAvatar,
+          collectionType
+        });
+        if (!tcRes.success) {
+          failedErrors.push(tcRes.error || t('profile.personal.saveError'));
+        }
+        if (trimmedAvatar) {
+          await updateTeacherAvatar(currentTeacher.id, trimmedAvatar);
+        }
       }
-    }
 
-    // 2. Guardar cambios específicos del Alumno si aplica
-    if (isStudentRole && currentStudent) {
-      await updateStudent(currentStudent.id, {
-        name: trimmedName,
-        phone: trimmedPhone,
-        email: currentStudent.email || canonicalEmail
-      });
-    }
+      // 2. Guardar cambios específicos del Alumno si aplica
+      if (isStudentRole && currentStudent) {
+        const stRes = await updateStudent(currentStudent.id, {
+          name: trimmedName,
+          phone: trimmedPhone,
+          email: currentStudent.email || canonicalEmail
+        });
+        if (!stRes.success) {
+          failedErrors.push(stRes.error || t('profile.personal.saveError'));
+        }
+      }
 
-    // 3. Sincronizar nombre y avatar en la tabla `profiles` de Supabase (si tiene usuario real)
-    if (currentUser?.id && !currentUser.id.startsWith('usr-') && !currentUser.id.startsWith('demo-') && !currentUser.id.startsWith('cached-')) {
-      try {
-        await supabase
+      // 3. Sincronizar nombre y avatar en la tabla `profiles` de Supabase (si tiene usuario real)
+      if (
+        currentUser?.id &&
+        !currentUser.id.startsWith('usr-') &&
+        !currentUser.id.startsWith('demo-') &&
+        !currentUser.id.startsWith('cached-')
+      ) {
+        const { error: profileError } = await supabase
           .from('profiles')
           .update({
             full_name: trimmedName,
             avatar_url: trimmedAvatar || null
           })
           .eq('id', currentUser.id);
+        if (profileError) {
+          failedErrors.push(profileError.message);
+        }
+      }
+
+      if (failedErrors.length > 0) {
+        setSaveError(failedErrors[0]);
+        return;
+      }
+
+      // 4. Persistir avatar local y actualizar sesión actual
+      try {
+        if (trimmedAvatar) {
+          localStorage.setItem(avatarStorageKey, trimmedAvatar);
+        } else {
+          localStorage.removeItem(avatarStorageKey);
+        }
       } catch {
-        // Ignorar si no aplica en entorno offline/demo
+        // Ignorar si almacenamiento no está disponible
       }
-    }
 
-    // 4. Persistir avatar local y actualizar sesión actual
-    try {
-      if (trimmedAvatar) {
-        localStorage.setItem(avatarStorageKey, trimmedAvatar);
-      } else {
-        localStorage.removeItem(avatarStorageKey);
+      if (currentUser) {
+        setCurrentUser({
+          ...currentUser,
+          name: trimmedName,
+          photoURL: trimmedAvatar || currentUser.photoURL
+        });
       }
-    } catch {
-      // Ignorar si almacenamiento no está disponible
-    }
 
-    if (currentUser) {
-      setCurrentUser({
-        ...currentUser,
-        name: trimmedName,
-        photoURL: trimmedAvatar || currentUser.photoURL
-      });
+      setSaveMessage(t('profile.personal.savedSuccess'));
+      scheduleTimeout(() => setSaveMessage(null), 3500);
+    } catch (err: any) {
+      setSaveError(err?.message || t('profile.personal.saveError'));
+    } finally {
+      setIsSavingProfile(false);
     }
-
-    setSaveMessage(t('profile.personal.savedSuccess'));
-    setTimeout(() => setSaveMessage(null), 3500);
   };
 
   const handleChangePassword = async (e: React.FormEvent) => {
@@ -758,6 +801,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </button>
               )}
             </div>
+            {currentUser?.role && currentUser.role !== currentRole && (
+              <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-50/70 dark:bg-amber-950/25 px-3 py-2 text-[11px] font-semibold text-amber-800 dark:text-amber-200">
+                <span>
+                  {t('profile.header.perspectivePreviewBanner', {
+                    viewRole: t(roleLabelKeys[currentRole]),
+                    realRole: t(roleLabelKeys[currentUser.role])
+                  })}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCurrentRole(currentUser.role)}
+                  className="shrink-0 font-bold underline hover:opacity-80"
+                >
+                  {t('profile.header.restorePerspective')}
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -1052,6 +1112,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-500/30 p-3 text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
             <Check className="h-4 w-4 text-emerald-600 shrink-0" />
             <span>{saveMessage}</span>
+          </div>
+        )}
+        {saveError && (
+          <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-500/30 p-3 text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
+            <span>{saveError}</span>
           </div>
         )}
 

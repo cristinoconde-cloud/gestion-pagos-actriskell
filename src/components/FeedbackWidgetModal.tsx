@@ -233,7 +233,7 @@ export const FeedbackWidgetModal: React.FC<FeedbackWidgetModalProps> = ({ curren
         onClick={handleOpen}
         aria-label={t('feedbackWidget.floatingAria')}
         title={t('feedbackWidget.floatingAria')}
-        className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-40 no-print inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 text-white px-3.5 py-2.5 text-xs font-bold shadow-lg shadow-slate-900/20 dark:shadow-emerald-900/30 border border-white/10 transition active:scale-95 touch-manipulation"
+        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 md:bottom-6 md:right-6 z-40 no-print inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 text-white px-3.5 py-2.5 text-xs font-bold shadow-lg shadow-slate-900/20 dark:shadow-emerald-900/30 border border-white/10 transition active:scale-95 touch-manipulation"
       >
         <MessageSquarePlus className="h-4 w-4 text-emerald-400 dark:text-white shrink-0" />
         <span>{t('feedbackWidget.floatingButton')}</span>

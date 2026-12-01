@@ -9,7 +9,7 @@ interface ConfirmModalProps {
   confirmLabel: string;
   cancelLabel?: string;
   processingLabel?: string;
-  tone?: 'danger' | 'warning' | 'emerald';
+  tone?: 'danger' | 'warning' | 'emerald' | 'indigo';
   isProcessing?: boolean;
   onCancel: () => void;
   onConfirm: () => void | Promise<void>;
@@ -43,6 +43,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   const iconToneClass =
     tone === 'emerald'
       ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+      : tone === 'indigo'
+      ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400'
       : tone === 'warning'
       ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
       : 'bg-rose-500/15 text-rose-600 dark:text-rose-400';
@@ -50,6 +52,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   const confirmButtonClass =
     tone === 'emerald'
       ? 'bg-emerald-600 hover:bg-emerald-700'
+      : tone === 'indigo'
+      ? 'bg-indigo-600 hover:bg-indigo-700'
       : tone === 'warning'
       ? 'bg-amber-600 hover:bg-amber-700'
       : 'bg-rose-600 hover:bg-rose-700';

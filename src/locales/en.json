@@ -500,7 +500,9 @@
       "userProfileTag": "User Profile",
       "activeSessionFallback": "Active session at A.C. Triskell",
       "logout": "Sign out",
-      "activePerspective": "Active application perspective"
+      "activePerspective": "Active application perspective",
+      "perspectivePreviewBanner": "Previewing as {{viewRole}} (your actual role: {{realRole}}).",
+      "restorePerspective": "Restore my role"
     },
     "roleLabels": {
       "admin": "Administrator",
@@ -612,7 +614,8 @@
       "collectionPersonal": "Personal (Direct collection student ➜ instructor)",
       "collectionAssociation": "Association (Center collects first)",
       "saveButton": "Save Profile Changes",
-      "savedSuccess": "Profile and preferences saved successfully."
+      "savedSuccess": "Profile and preferences saved successfully.",
+      "saveError": "Could not save profile changes in Supabase."
     },
     "preferences": {
       "sectionTitle": "Personal Preferences & Security",
@@ -951,6 +954,7 @@
     "saveChanges": "Save Changes",
     "update": "Update",
     "savedSupabase": "Saved in Supabase",
+    "saveErrorFallback": "Could not save configuration in Supabase.",
     "modal": {
       "title": "Add Configuration Parameter",
       "subtitle": "Create a new variable in the 'app_config' table.",
@@ -1375,6 +1379,9 @@
       "generateSuccess": "Generated {{count}} pending annual fees for {{year}}.",
       "generateNothingNew": "All eligible Socio members already have a record for {{year}}.",
       "generateError": "Could not generate pending annual fees.",
+      "generateConfirmTitle": "Generate pending annual fees",
+      "generateConfirmDescription": "This will create {{count}} pending annual fee receipts for {{year}} at the standard fee of {{amount}} € each.",
+      "generateConfirmButton": "Yes, generate fees",
       "scopeLabel": "Scope:",
       "scopeAllSocios": "All Socios",
       "scopeRoleSocioOnly": "Socio Role Only",
@@ -1907,6 +1914,7 @@
     },
     "title": "Students by Activity",
     "subtitle": "Unified directory of students enrolled in all activities and pending requests ({{period}})",
+    "periodFilterAria": "Filter by month or period",
     "enrollButton": "Enroll Student",
     "statsStudents": "Students",
     "statsEnrollments": "Enrollments",
@@ -2028,7 +2036,8 @@
       "whatsappMessage": "Hi {{studentName}}, friendly reminder for your pending payment for {{activityName}} ({{period}}) of {{amount}}€.",
       "noPermissionError": "You do not have active instructor permissions to manage payments.",
       "invalidAmountError": "Please enter a valid amount of 0 or greater.",
-      "noWorkshopAvailable": "This student has no workshops assigned to you yet."
+      "noWorkshopAvailable": "This student has no workshops assigned to you yet.",
+      "saveErrorFallback": "Could not complete the payment operation in Supabase."
     }
   },
   "activitiesView": {
@@ -2044,6 +2053,7 @@
     "confirmError": "Could not confirm enrollment.",
     "rejectSuccess": "Request from {{name}} for \"{{activity}}\" rejected.",
     "rejectError": "Could not reject request.",
+    "deleteErrorFallback": "Could not delete the activity in Supabase.",
     "subtitles": {
       "admin": "Schedules, rooms, pricing, collections, and instructor assignments",
       "teacher": "Classes and workshops assigned to your instruction",
@@ -2808,6 +2818,7 @@
       "partialSaveError": "Could not save partial payment in Supabase. Check that the payments_status_check constraint allows the \"partial\" status.",
       "mobilePartialSaveError": "Could not save partial payment in Supabase. Check payments_status_check.",
       "paymentSaveError": "Could not record payment in Supabase.",
+      "sessionSaveError": "Could not save the class session in Supabase.",
       "sessionAndNotesSaved": "Notes and class from {{date}} saved successfully ({{count}} attendees)!",
       "sessionSaved": "Class from {{date}} saved successfully ({{count}} attendees)!",
       "classClosedSaved": "Class on {{date}} closed successfully ({{count}} attendees). Absence notices can no longer be cancelled.",
@@ -3661,6 +3672,7 @@
     "restrictedDescription": "Only administrators can view and manage feedback reports.",
     "refresh": "Refresh",
     "loading": "Loading reports...",
+    "loadMore": "Load more reports",
     "tableMissingNotice": "The 'feedback_reports' table does not exist in Supabase yet. Run the provided SQL script to enable storage.",
     "loadError": "Error loading reports.",
     "updateStatusError": "Error updating status.",

@@ -47,6 +47,7 @@ import {
 } from '../types';
 import { StudentNameButton } from './ContactQuickActions';
 import { QuickSessionModal } from './QuickSessionModal';
+import { resolveCurrentTeacher } from '../lib/teacherUtils';
 
 const PAYMENT_STATUS_ORDER: PaymentStatus[] = [
   'paid',
@@ -291,7 +292,7 @@ interface TeacherPayoutsViewProps {
 export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
   onOpenClassControl
 }) => {
-  const { currentRole, currentUser, currentTeacherId, language } = useAuth();
+  const { currentRole, currentUser, currentTeacherId, isStrictAdminSession, language } = useAuth();
   const { teachers, activities, students, sessions, upsertSessionAttendance } = useAcademyData();
   const {
     selectedPeriod,
@@ -396,6 +397,7 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
   const [settleAmount, setSettleAmount] = useState<string>('0');
   const [settleMethod, setSettleMethod] = useState<PaymentMethod>('cash');
   const [settleNotes, setSettleNotes] = useState<string>('');
+  const [settleError, setSettleError] = useState<string | null>(null);
   const [isSubmittingPayout, setIsSubmittingPayout] = useState<boolean>(false);
 
   const [editingPaymentKey, setEditingPaymentKey] = useState<string | null>(null);
@@ -439,25 +441,30 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
 
   const effectiveTeacherId = useMemo(() => {
     if (isTeacherRole) {
-      const matched = currentUser
-        ? teachers.find(
-            tc =>
-              (currentUser.teacherId && tc.id === currentUser.teacherId) ||
-              (currentUser.email &&
-                tc.email.trim().toLowerCase() === currentUser.email.trim().toLowerCase())
-          )?.id
-        : undefined;
-      return matched || currentTeacherId || '';
+      return (
+        resolveCurrentTeacher({
+          currentRole,
+          currentUser,
+          currentTeacherId,
+          teachers
+        })?.id ||
+        currentTeacherId ||
+        ''
+      );
     }
     return selectedTeacherFilter;
-  }, [isTeacherRole, currentUser, currentTeacherId, teachers, selectedTeacherFilter]);
+  }, [isTeacherRole, currentRole, currentUser, currentTeacherId, teachers, selectedTeacherFilter]);
 
   const activeTeacher = useMemo(
     () => teachers.find(tc => tc.id === effectiveTeacherId) || null,
     [teachers, effectiveTeacherId]
   );
 
-  const canViewPayouts = isTeacherRole && Boolean(effectiveTeacherId);
+  const canViewPayouts =
+    (isTeacherRole && Boolean(effectiveTeacherId)) ||
+    (isAdminRole && Boolean(effectiveTeacherId && effectiveTeacherId !== 'ALL'));
+  const canSettlePayouts =
+    isStrictAdminSession && Boolean(effectiveTeacherId && effectiveTeacherId !== 'ALL');
 
   const activeSummary = useMemo(() => {
     if (!canViewPayouts || !effectiveTeacherId) return null;
@@ -467,18 +474,22 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
   const filteredSessions = useMemo(() => {
     return sessions
       .filter(s => {
-        if (effectiveTeacherId && effectiveTeacherId !== 'ALL' && s.teacherId !== effectiveTeacherId) {
-          return false;
+        if (effectiveTeacherId && effectiveTeacherId !== 'ALL') {
+          const act = activities.find(a => a.id === s.activityId);
+          const sessionTeacherId = s.teacherId || act?.teacherId;
+          if (sessionTeacherId !== effectiveTeacherId) {
+            return false;
+          }
         }
         return true;
       })
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  }, [sessions, effectiveTeacherId]);
+  }, [sessions, activities, effectiveTeacherId]);
 
   const sessionBreakdowns = useMemo<SessionBreakdown[]>(() => {
     return filteredSessions.map(session => {
       const activity = activities.find(a => a.id === session.activityId);
-      const teacher = teachers.find(tc => tc.id === session.teacherId);
+      const teacher = teachers.find(tc => tc.id === (session.teacherId || activity?.teacherId));
       const defaultRate =
         activity?.billingMode === 'per_class'
           ? activity.defaultPricePerClass || activity.defaultPriceMonthly || 0
@@ -684,10 +695,15 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
         }
       }
 
+      const hasAnyPresentAttendee =
+        records.length > 0
+          ? records.some(r => r.attendance !== 'absent')
+          : (session.attendeesCount || 0) > 0;
+
       let estimatedTeacherShare = 0;
       if (teacher) {
         if (teacher.paymentScheme === 'per_class') {
-          estimatedTeacherShare = teacher.ratePerClass || 0;
+          estimatedTeacherShare = hasAnyPresentAttendee ? teacher.ratePerClass || 0 : 0;
         } else if (teacher.paymentScheme === 'revenue_share') {
           estimatedTeacherShare = collectedAmount * ((teacher.revenueSharePercent || 0) / 100);
         }
@@ -1134,7 +1150,8 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
   const isSessionExpanded = (sessionId: string) => Boolean(expandedSessions[sessionId]);
 
   const openSettleModal = (teacherId: string, suggestedAmount: number) => {
-    if (!canViewPayouts) return;
+    if (!canSettlePayouts) return;
+    setSettleError(null);
     setSettlingTeacherId(teacherId);
     setSettleAmount(suggestedAmount > 0 ? suggestedAmount.toFixed(2) : '0.00');
     setSettleMethod('cash');
@@ -1143,20 +1160,28 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
 
   const handleConfirmSettlement = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canViewPayouts || !settlingTeacherId) return;
+    if (!canSettlePayouts || !settlingTeacherId) return;
     const numericAmount = parseFloat(settleAmount);
-    if (!Number.isFinite(numericAmount) || numericAmount <= 0) return;
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setSettleError(t('recordTeacherPayoutModal.invalidAmount'));
+      return;
+    }
 
+    setSettleError(null);
     setIsSubmittingPayout(true);
     try {
-      await settleTeacherPayout(
+      const res = await settleTeacherPayout(
         settlingTeacherId,
         selectedPeriod,
         numericAmount,
         settleMethod,
         settleNotes.trim() || undefined
       );
-      setSettlingTeacherId(null);
+      if (res.success) {
+        setSettlingTeacherId(null);
+      } else {
+        setSettleError(res.error || t('recordTeacherPayoutModal.submitError'));
+      }
     } finally {
       setIsSubmittingPayout(false);
     }
@@ -1492,7 +1517,15 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
     setPaymentError(null);
     try {
       if (attendee.matchedPayment) {
-        await deletePayment(attendee.matchedPayment.id);
+        const delRes = await deletePayment(attendee.matchedPayment.id);
+        if (!delRes.success) {
+          setPaymentError({
+            key: rowKey,
+            message: delRes.error || t('teacherPayouts.savePaymentError')
+          });
+          setConfirmDeleteTarget(null);
+          return;
+        }
       }
 
       const targetBreakdown: SessionBreakdown = {
@@ -1689,7 +1722,7 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
               {t('teacherPayouts.paymentMethod')}
             </span>
             <div className="flex flex-wrap gap-1.5">
-              {(['cash', 'bizum', 'transfer', 'card', 'other'] as PaymentMethod[]).map(methodKey => (
+              {(['cash', 'bizum', 'transfer', 'card'] as PaymentMethod[]).map(methodKey => (
                 <button
                   key={methodKey}
                   type="button"
@@ -1847,7 +1880,7 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
             </select>
           )}
 
-          {canViewPayouts && activeSummary && activeSummary.balanceToPay > 0 && (
+          {canSettlePayouts && activeSummary && activeSummary.balanceToPay > 0 && (
             <button
               type="button"
               onClick={() =>
@@ -2754,10 +2787,10 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
                                                             <span className="text-right">{t('common.columns.actions')}</span>
                                                           </div>
                                                           <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
-                                                          {dGroup.rows.map(({ item, att }, idx) => {
+                                                          {dGroup.rows.map(({ item, att }) => {
                                                             const isAbsent =
                                                               att.attendance === 'absent';
-                                                            const rowKey = `t2::${item.session.id}::${att.studentId}::${idx}`;
+                                                            const rowKey = `t2::${item.session.id}::${att.studentId}`;
                                                             const statusMeta = getPaymentStatusBadgeMeta(
                                                               att.paymentStatus
                                                             );
@@ -2767,7 +2800,7 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
                                                             );
                                                             return (
                                                               <div
-                                                                key={`${att.studentId}-${idx}`}
+                                                                key={`${item.session.id}-${att.studentId}`}
                                                                 className="bg-white dark:bg-slate-900"
                                                               >
                                                                 {/* Vista móvil limpia en 2 filas */}
@@ -3208,15 +3241,18 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
                                                         <span className="text-right">{t('common.columns.actions')}</span>
                                                       </div>
                                                       <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
-                                                      {mGroup.days.map((dayRec, idx) => {
+                                                      {mGroup.days.map(dayRec => {
                                                         const isAbsent =
                                                           dayRec.attendance === 'absent';
-                                                        const rowKey = `t3::${dayRec.item.session.id}::${dayRec.att.studentId}::${idx}`;
+                                                        const rowKey = `t3::${dayRec.item.session.id}::${dayRec.att.studentId}::${dayRec.dayKey}`;
                                                         const statusMeta = getPaymentStatusBadgeMeta(
                                                           dayRec.att.paymentStatus
                                                         );
                                                         return (
-                                                          <div key={`${dayRec.dayKey}-${idx}`} className="bg-white dark:bg-slate-900">
+                                                          <div
+                                                            key={`${dayRec.item.session.id}-${dayRec.att.studentId}-${dayRec.dayKey}`}
+                                                            className="bg-white dark:bg-slate-900"
+                                                          >
                                                             <div className="grid grid-cols-1 gap-2 px-4 py-2.5 text-xs sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_88px_88px_124px] sm:items-center sm:text-sm">
                                                               <div className="flex flex-wrap items-center gap-2 min-w-0">
                                                                 {isAbsent ? (
@@ -3706,15 +3742,18 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
                                                                   <span className="text-right">{t('common.columns.actions')}</span>
                                                                 </div>
                                                                 <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
-                                                                {mGroup.days.map((dayRec, idx) => {
+                                                                {mGroup.days.map(dayRec => {
                                                                   const isAbsent =
                                                                     dayRec.attendance === 'absent';
-                                                                  const rowKey = `t4::${statusGroup.statusKey}::${dayRec.item.session.id}::${dayRec.att.studentId}::${idx}`;
+                                                                  const rowKey = `t4::${statusGroup.statusKey}::${dayRec.item.session.id}::${dayRec.att.studentId}::${dayRec.dayKey}`;
                                                                   const statusMeta = getPaymentStatusBadgeMeta(
                                                                     dayRec.att.paymentStatus
                                                                   );
                                                                   return (
-                                                                    <div key={`${dayRec.dayKey}-${idx}`} className="bg-white dark:bg-slate-900">
+                                                                    <div
+                                                                      key={`${statusGroup.statusKey}-${dayRec.item.session.id}-${dayRec.att.studentId}-${dayRec.dayKey}`}
+                                                                      className="bg-white dark:bg-slate-900"
+                                                                    >
                                                                       <div className="grid grid-cols-1 gap-2 px-3.5 py-2.5 text-xs sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_88px_88px_124px] sm:items-center sm:text-sm">
                                                                         <div className="flex flex-wrap items-center gap-2 min-w-0">
                                                                           {isAbsent ? (
@@ -3935,7 +3974,7 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
         </div>
       )}
 
-      {canViewPayouts && settlingTeacherId && (
+      {canSettlePayouts && settlingTeacherId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between">
@@ -3944,12 +3983,22 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
               </h3>
               <button
                 type="button"
-                onClick={() => setSettlingTeacherId(null)}
+                onClick={() => {
+                  setSettlingTeacherId(null);
+                  setSettleError(null);
+                }}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
+
+            {settleError && (
+              <div className="mt-3 rounded-xl border border-rose-500/30 bg-rose-50/80 dark:bg-rose-950/30 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-200 flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>{settleError}</span>
+              </div>
+            )}
 
             <form onSubmit={handleConfirmSettlement} className="mt-4 space-y-4">
               <div>
@@ -4016,7 +4065,10 @@ export const TeacherPayoutsView: React.FC<TeacherPayoutsViewProps> = ({
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setSettlingTeacherId(null)}
+                  onClick={() => {
+                    setSettlingTeacherId(null);
+                    setSettleError(null);
+                  }}
                   className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
                 >
                   {t('paymentsView.deleteModal.cancel')}

@@ -29,6 +29,7 @@ import {
   DEFAULT_BASE_USER_ROLE,
   deriveAccessFromRow,
   deriveOperationalRoleFromAssignments,
+  escapeLikePattern,
   extractGoogleProfileMetadata,
   generateCryptographicTempPassword,
   isActiveApprovedAdminProfile,
@@ -256,7 +257,7 @@ export interface AuthContextType {
   ) => { kind: Exclude<AuthDenialKind, 'error'>; message: string };
   handleSupabaseError: (contextMsg: string, error: any, attemptedRole?: string) => string;
 
-  refreshFromSupabase: () => Promise<void>;
+  refreshFromSupabase: (options?: { force?: boolean }) => Promise<void>;
   registerRefreshHandler: (handler: () => Promise<void>) => () => void;
 
   profiles: AuthUser[];
@@ -339,9 +340,12 @@ export interface AuthContextType {
   updateUserAvatar: (avatarUrl: string | null) => Promise<{ success: boolean; error?: string }>;
   reevaluateUserOperationalRole: (targets: {
     profileId?: string;
+    profileIds?: string[];
     studentId?: string;
+    studentIds?: string[];
     teacherId?: string;
     email?: string;
+    emails?: string[];
     manualAccess?: boolean;
   }) => Promise<{
     updatedProfiles: number;
@@ -365,9 +369,9 @@ export interface AuthContextType {
     config_value: string,
     is_active: boolean,
     description?: string
-  ) => Promise<void>;
-  addAppConfig: (config: AppConfigSetting) => Promise<void>;
-  deleteAppConfig: (config_key: string) => Promise<void>;
+  ) => Promise<{ success: boolean; error?: string }>;
+  addAppConfig: (config: AppConfigSetting) => Promise<{ success: boolean; error?: string }>;
+  deleteAppConfig: (config_key: string) => Promise<{ success: boolean; error?: string }>;
 
   isBiometricsSupported: boolean;
   hasBiometricsEnabled: boolean;
@@ -547,6 +551,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [language]);
 
+  const REFRESH_STALE_TIME_MS = 60_000;
+  const lastRefreshedAtRef = useRef<number>(0);
+  const inFlightRefreshRef = useRef<Promise<void> | null>(null);
   const refreshHandlerRef = useRef<() => Promise<void>>(async () => {});
   const registerRefreshHandler = useCallback((handler: () => Promise<void>) => {
     refreshHandlerRef.current = handler;
@@ -557,8 +564,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  const refreshFromSupabase = useCallback(async () => {
-    await refreshHandlerRef.current();
+  const refreshFromSupabase = useCallback(async (options?: { force?: boolean }) => {
+    const force = options?.force ?? true;
+    const now = Date.now();
+    if (!force && lastRefreshedAtRef.current > 0 && now - lastRefreshedAtRef.current < REFRESH_STALE_TIME_MS) {
+      return;
+    }
+    if (inFlightRefreshRef.current) {
+      return inFlightRefreshRef.current;
+    }
+    const exec = (async () => {
+      try {
+        await refreshHandlerRef.current();
+        lastRefreshedAtRef.current = Date.now();
+      } finally {
+        inFlightRefreshRef.current = null;
+      }
+    })();
+    inFlightRefreshRef.current = exec;
+    return exec;
   }, []);
 
   const updateProfileWithColumnFallback = useCallback(
@@ -713,19 +737,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         const profileSelectCols =
           'id, email, full_name, avatar_url, role, teacher_id, student_id, member_number, member_type, start_date, end_date, language, active, is_socio, operational_role, access, approval_status, access_status, last_login_at, created_at, updated_at';
+        const escapedEmail = escapeLikePattern(emailNormalized);
         const [profileByUidRes, profileByEmailRes, teacherMatchRes, studentMatchRes] =
           await Promise.all([
             supabase.from('profiles').select(profileSelectCols).eq('id', userId).maybeSingle(),
-            supabase.from('profiles').select(profileSelectCols).ilike('email', emailNormalized).maybeSingle(),
+            supabase.from('profiles').select(profileSelectCols).ilike('email', escapedEmail).maybeSingle(),
             supabase
               .from('teachers')
               .select('id, name, email, avatar_url, active, status, is_socio, member_type, end_date')
-              .ilike('email', emailNormalized)
+              .ilike('email', escapedEmail)
               .maybeSingle(),
             supabase
               .from('students')
               .select('id, name, email, status, validation_status, is_socio, member_type, end_date, profile_id')
-              .ilike('email', emailNormalized)
+              .ilike('email', escapedEmail)
               .maybeSingle()
           ]);
 
@@ -1177,27 +1202,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!isAuthReady) return;
 
     if (!currentUser) {
+      lastRefreshedAtRef.current = 0;
       setIsLoadingDb(false);
       return;
     }
 
-    const triggerRefresh = () => {
+    const FOCUS_THROTTLE_MS = 15_000;
+    const REALTIME_DEBOUNCE_MS = 1_500;
+    let realtimeDebounceTimer: number | null = null;
+
+    const triggerFocusRefresh = () => {
       const now = Date.now();
-      if (now - lastFocusRefreshRef.current < 1500) return;
+      if (now - lastFocusRefreshRef.current < FOCUS_THROTTLE_MS) return;
       lastFocusRefreshRef.current = now;
-      void refreshFromSupabase();
+      void refreshFromSupabase({ force: false });
+    };
+
+    const scheduleRealtimeRefresh = () => {
+      if (realtimeDebounceTimer !== null) {
+        window.clearTimeout(realtimeDebounceTimer);
+      }
+      realtimeDebounceTimer = window.setTimeout(() => {
+        realtimeDebounceTimer = null;
+        lastFocusRefreshRef.current = Date.now();
+        void refreshFromSupabase({ force: true });
+      }, REALTIME_DEBOUNCE_MS);
     };
 
     lastFocusRefreshRef.current = Date.now();
-    void refreshFromSupabase();
+    void refreshFromSupabase({ force: true });
 
     const handleWindowFocus = () => {
-      triggerRefresh();
+      triggerFocusRefresh();
     };
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        triggerRefresh();
+        triggerFocusRefresh();
       }
     };
 
@@ -1207,11 +1248,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const channel = supabase
       .channel('triskell_db_realtime')
       .on('postgres_changes', { event: '*', schema: 'public' }, () => {
-        triggerRefresh();
+        scheduleRealtimeRefresh();
       })
       .subscribe();
 
     return () => {
+      if (realtimeDebounceTimer !== null) {
+        window.clearTimeout(realtimeDebounceTimer);
+      }
       window.removeEventListener('focus', handleWindowFocus);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       supabase.removeChannel(channel);
@@ -1570,11 +1614,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const toggleDarkMode = () => setIsDarkMode(prev => !prev);
 
-  const updateAppConfig = async (
-    config_key: string,
-    config_value: string,
-    is_active: boolean,
-    description?: string
+  const updateAppConfig: AuthContextType['updateAppConfig'] = async (
+    config_key,
+    config_value,
+    is_active,
+    description
   ) => {
     const nowIso = new Date().toISOString();
     let previousConfigs: AppConfigSetting[] = [];
@@ -1626,18 +1670,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.setItem('triskell_app_configs', JSON.stringify(previousConfigs));
         setDbError(error.message);
         console.warn('Could not persist to Supabase app_config:', error.message);
-      } else {
-        await refreshFromSupabase();
+        return { success: false, error: error.message };
       }
+      await refreshFromSupabase({ force: true });
+      return { success: true };
     } catch (e: any) {
+      const msg = e?.message || 'Error al guardar la configuración';
       setAppConfigs(previousConfigs);
       localStorage.setItem('triskell_app_configs', JSON.stringify(previousConfigs));
-      setDbError(e?.message || 'Error al guardar la configuración');
+      setDbError(msg);
       console.warn('app_config persistence error:', e);
+      return { success: false, error: msg };
     }
   };
 
-  const addAppConfig = async (config: AppConfigSetting) => {
+  const addAppConfig: AuthContextType['addAppConfig'] = async config => {
     const nowIso = new Date().toISOString();
     let previousConfigs: AppConfigSetting[] = [];
     setAppConfigs(prev => {
@@ -1664,18 +1711,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.setItem('triskell_app_configs', JSON.stringify(previousConfigs));
         setDbError(error.message);
         console.warn('Could not upsert Supabase app_config:', error.message);
-      } else {
-        await refreshFromSupabase();
+        return { success: false, error: error.message };
       }
+      await refreshFromSupabase({ force: true });
+      return { success: true };
     } catch (e: any) {
+      const msg = e?.message || 'Error al guardar la configuración';
       setAppConfigs(previousConfigs);
       localStorage.setItem('triskell_app_configs', JSON.stringify(previousConfigs));
-      setDbError(e?.message || 'Error al guardar la configuración');
+      setDbError(msg);
       console.warn('app_config upsert error:', e);
+      return { success: false, error: msg };
     }
   };
 
-  const deleteAppConfig = async (config_key: string) => {
+  const deleteAppConfig: AuthContextType['deleteAppConfig'] = async config_key => {
     let previousConfigs: AppConfigSetting[] = [];
     setAppConfigs(prev => {
       previousConfigs = prev;
@@ -1691,14 +1741,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.setItem('triskell_app_configs', JSON.stringify(previousConfigs));
         setDbError(error.message);
         console.warn('Could not delete Supabase app_config:', error.message);
-      } else {
-        await refreshFromSupabase();
+        return { success: false, error: error.message };
       }
+      await refreshFromSupabase({ force: true });
+      return { success: true };
     } catch (e: any) {
+      const msg = e?.message || 'Error al eliminar la configuración';
       setAppConfigs(previousConfigs);
       localStorage.setItem('triskell_app_configs', JSON.stringify(previousConfigs));
-      setDbError(e?.message || 'Error al eliminar la configuración');
+      setDbError(msg);
       console.warn('app_config delete error:', e);
+      return { success: false, error: msg };
     }
   };
 
@@ -1817,14 +1870,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               .map(a => a.id)
           );
 
-          const targetStudentRow = targets.studentId
-            ? allStudents.find(s => s.id === targets.studentId)
-            : undefined;
+          const targetProfileIds = new Set<string>(
+            [targets.profileId, ...(targets.profileIds || [])].filter(
+              (id): id is string => Boolean(id)
+            )
+          );
+          const targetStudentIds = new Set<string>(
+            [targets.studentId, ...(targets.studentIds || [])].filter(
+              (id): id is string => Boolean(id)
+            )
+          );
+          const targetStudentRows = allStudents.filter(s => targetStudentIds.has(s.id));
+          const targetStudentProfileIds = new Set<string>(
+            targetStudentRows
+              .map(s => s.profile_id)
+              .filter((id): id is string => Boolean(id))
+          );
           const targetTeacherRow = targets.teacherId
             ? allTeachers.find(tc => tc.id === targets.teacherId)
             : undefined;
           const targetEmails = new Set<string>(
-            [targets.email, targetStudentRow?.email, targetTeacherRow?.email]
+            [
+              targets.email,
+              ...(targets.emails || []),
+              ...targetStudentRows.map(s => s.email),
+              targetTeacherRow?.email
+            ]
               .filter((e): e is string => Boolean(e && String(e).trim()))
               .map(e => String(e).toLowerCase().trim())
           );
@@ -1833,10 +1904,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           for (const p of allProfiles) {
             const pEmail = (p.email || '').toLowerCase().trim();
             const isDirectMatch =
-              (targets.profileId && p.id === targets.profileId) ||
-              (targets.studentId &&
-                (p.student_id === targets.studentId ||
-                  (targetStudentRow?.profile_id && p.id === targetStudentRow.profile_id))) ||
+              targetProfileIds.has(p.id) ||
+              targetStudentProfileIds.has(p.id) ||
+              (p.student_id && targetStudentIds.has(p.student_id)) ||
               (targets.teacherId && p.teacher_id === targets.teacherId) ||
               (pEmail && targetEmails.has(pEmail));
 
@@ -2354,7 +2424,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const { data: existingTeacher, error: findTeacherErr } = await supabase
           .from('teachers')
           .select('id')
-          .ilike('email', emailNorm)
+          .ilike('email', escapeLikePattern(emailNorm))
           .maybeSingle();
 
         if (findTeacherErr) {
@@ -2455,7 +2525,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const { data: existingStudent, error: findStudentErr } = await supabase
           .from('students')
           .select('id')
-          .ilike('email', emailNorm)
+          .ilike('email', escapeLikePattern(emailNorm))
           .maybeSingle();
 
         if (findStudentErr) {
@@ -2921,7 +2991,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const { data: existingByEmail } = await supabase
             .from('students')
             .select('id')
-            .ilike('email', emailNorm)
+            .ilike('email', escapeLikePattern(emailNorm))
             .maybeSingle();
           resolvedExistingStudentId = existingByEmail?.id;
         }
@@ -2960,7 +3030,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const { data: existingByEmail } = await supabase
             .from('teachers')
             .select('id')
-            .ilike('email', emailNorm)
+            .ilike('email', escapeLikePattern(emailNorm))
             .maybeSingle();
           resolvedExistingTeacherId = existingByEmail?.id;
         }
@@ -3383,7 +3453,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const emailStudentLookup = await supabase
             .from('students')
             .select('id')
-            .ilike('email', effectiveEmailNorm)
+            .ilike('email', escapeLikePattern(effectiveEmailNorm))
             .maybeSingle();
           effectiveStudentId = emailStudentLookup.data?.id;
         }
@@ -3394,7 +3464,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const emailTeacherLookup = await supabase
           .from('teachers')
           .select('id')
-          .ilike('email', effectiveEmailNorm)
+          .ilike('email', escapeLikePattern(effectiveEmailNorm))
           .maybeSingle();
         effectiveTeacherId = emailTeacherLookup.data?.id;
       }
@@ -3493,7 +3563,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const { data: teacherMatch } = await supabase
           .from('teachers')
           .select('id')
-          .ilike('email', currentUser.email.trim().toLowerCase())
+          .ilike('email', escapeLikePattern(currentUser.email.trim().toLowerCase()))
           .maybeSingle();
         linkedTeacherId = teacherMatch?.id;
       }

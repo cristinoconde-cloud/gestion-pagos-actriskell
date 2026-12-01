@@ -49,6 +49,7 @@ import {
   DEFAULT_BASE_USER_ROLE,
   deriveAccessFromRow,
   deriveOperationalRoleFromAssignments,
+  escapeLikePattern,
   isLastActiveAdminProfile,
   isProfileExplicitlyAuthorized,
   isValidUserRole,
@@ -450,16 +451,17 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const sessionUserId = activeJwtSession.user?.id || activeUser.id;
 
       // 0. Resolver perfil propio verificado antes de consultar colecciones
+      const escapedActiveEmail = activeEmail ? escapeLikePattern(activeEmail) : '';
       let selfProfileRes = await supabase
         .from('profiles')
         .select(PROFILE_COLUMNS)
         .eq('id', sessionUserId)
         .maybeSingle();
-      if (!selfProfileRes.error && !selfProfileRes.data && activeEmail) {
+      if (!selfProfileRes.error && !selfProfileRes.data && escapedActiveEmail) {
         selfProfileRes = await supabase
           .from('profiles')
           .select(PROFILE_COLUMNS)
-          .ilike('email', activeEmail)
+          .ilike('email', escapedActiveEmail)
           .maybeSingle();
       }
       if (requestSeq !== refreshSeqRef.current) return;
@@ -490,8 +492,8 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         isTeacherOrHybrid || candidateTeacherId
           ? candidateTeacherId
             ? supabase.from('teachers').select(TEACHER_COLUMNS).eq('id', candidateTeacherId).maybeSingle()
-            : activeEmail
-            ? supabase.from('teachers').select(TEACHER_COLUMNS).ilike('email', activeEmail).maybeSingle()
+            : escapedActiveEmail
+            ? supabase.from('teachers').select(TEACHER_COLUMNS).ilike('email', escapedActiveEmail).maybeSingle()
             : Promise.resolve({ data: null, error: null } as any)
           : Promise.resolve({ data: null, error: null } as any),
         candidateStudentId
@@ -501,22 +503,22 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (requestSeq !== refreshSeqRef.current) return;
 
       freshTeacherRow = selfTeacherRes.data || null;
-      if (!freshTeacherRow && isTeacherOrHybrid && activeEmail) {
+      if (!freshTeacherRow && isTeacherOrHybrid && escapedActiveEmail) {
         const fallbackTeacherRes = await supabase
           .from('teachers')
           .select(TEACHER_COLUMNS)
-          .ilike('email', activeEmail)
+          .ilike('email', escapedActiveEmail)
           .maybeSingle();
         if (requestSeq !== refreshSeqRef.current) return;
         freshTeacherRow = fallbackTeacherRes.data || null;
       }
 
       freshStudentRow = selfStudentRes.data || null;
-      if (!freshStudentRow && activeEmail) {
+      if (!freshStudentRow && escapedActiveEmail) {
         const fallbackStudentRes = await supabase
           .from('students')
           .select(STUDENT_COLUMNS)
-          .ilike('email', activeEmail)
+          .ilike('email', escapedActiveEmail)
           .maybeSingle();
         if (requestSeq !== refreshSeqRef.current) return;
         freshStudentRow = fallbackStudentRes.data || null;
@@ -3755,6 +3757,64 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
       const targetMessage = studentPaymentMessages.find(m => m.id === messageId);
 
+      if (status === 'approved' && markPaymentAsPaid) {
+        let paymentId = targetMessage?.paymentId;
+        let msgMeta = targetMessage;
+        if (!paymentId || !msgMeta) {
+          const { data: fetchedMsg } = await supabase
+            .from('student_payment_messages')
+            .select(MOD_PAYMENT_MESSAGE_COLUMNS)
+            .eq('id', messageId)
+            .maybeSingle();
+          if (fetchedMsg) {
+            msgMeta = mapDbStudentPaymentMessageToMessage(fetchedMsg);
+            paymentId = msgMeta.paymentId;
+          }
+        }
+        if (paymentId) {
+          const existingPayment = paymentsRef.current.find(p => p.id === paymentId);
+          if (!existingPayment || existingPayment.status !== 'paid') {
+            const resolvedMethod =
+              paymentMethod ||
+              msgMeta?.paymentMethod ||
+              existingPayment?.paymentMethod ||
+              'cash';
+            const resolvedCollectedByTeacher =
+              collectedByTeacher !== undefined
+                ? collectedByTeacher
+                : msgMeta?.paidToType
+                ? msgMeta.paidToType !== 'association'
+                : existingPayment?.collectedByTeacher ?? true;
+            const resolvedTeacherId = resolvedCollectedByTeacher
+              ? msgMeta?.teacherId ||
+                existingPayment?.collectedByTeacherId ||
+                activities.find(a => a.id === msgMeta?.activityId)?.teacherId
+              : undefined;
+
+            const payRes = await updatePayment(paymentId, {
+              status: 'paid',
+              paymentDate: getMadridDateIso(),
+              paymentMethod: resolvedMethod,
+              collectedByTeacher: resolvedCollectedByTeacher,
+              collectedByTeacherId: resolvedTeacherId,
+              ...(trimmedEvaluation
+                ? {
+                    notes: existingPayment?.notes
+                      ? `${existingPayment.notes} · ${trimmedEvaluation}`
+                      : trimmedEvaluation
+                  }
+                : {})
+            });
+            if (!payRes.success) {
+              return {
+                success: false,
+                error: payRes.error || t('appContext.actions.updatePayment')
+              };
+            }
+          }
+        }
+      }
+
       const { data, error } = await supabase
         .from('student_payment_messages')
         .update({
@@ -3781,46 +3841,6 @@ export const ModerationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
       const mapped = mapDbStudentPaymentMessageToMessage(data);
       setStudentPaymentMessages(prev => prev.map(m => (m.id === messageId ? mapped : m)));
-
-      if (status === 'approved' && markPaymentAsPaid) {
-        const paymentId = mapped.paymentId || targetMessage?.paymentId;
-        if (paymentId) {
-          const existingPayment = paymentsRef.current.find(p => p.id === paymentId);
-          if (!existingPayment || existingPayment.status !== 'paid') {
-            const resolvedMethod =
-              paymentMethod ||
-              mapped.paymentMethod ||
-              existingPayment?.paymentMethod ||
-              'cash';
-            const resolvedCollectedByTeacher =
-              collectedByTeacher !== undefined
-                ? collectedByTeacher
-                : mapped.paidToType
-                ? mapped.paidToType !== 'association'
-                : existingPayment?.collectedByTeacher ?? true;
-            const resolvedTeacherId = resolvedCollectedByTeacher
-              ? mapped.teacherId ||
-                existingPayment?.collectedByTeacherId ||
-                activities.find(a => a.id === mapped.activityId)?.teacherId
-              : undefined;
-
-            await updatePayment(paymentId, {
-              status: 'paid',
-              paymentDate: getMadridDateIso(),
-              paymentMethod: resolvedMethod,
-              collectedByTeacher: resolvedCollectedByTeacher,
-              collectedByTeacherId: resolvedTeacherId,
-              ...(trimmedEvaluation
-                ? {
-                    notes: existingPayment?.notes
-                      ? `${existingPayment.notes} · ${trimmedEvaluation}`
-                      : trimmedEvaluation
-                  }
-                : {})
-            });
-          }
-        }
-      }
 
       return { success: true };
     } catch (err: any) {

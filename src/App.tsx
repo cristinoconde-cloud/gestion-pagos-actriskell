@@ -146,7 +146,7 @@ const MainAppContent: React.FC = () => {
       return;
     }
     lastRouteRefreshKeyRef.current = refreshKey;
-    void refreshFromSupabase();
+    void refreshFromSupabase({ force: false });
   }, [currentTab, currentPath, isAuthLoading, currentUser, refreshFromSupabase]);
 
   // Estado para la Splash Screen (solo una vez por sesión del navegador cuando hay sesión activa)
@@ -209,7 +209,7 @@ const MainAppContent: React.FC = () => {
       }
       setCurrentTab(nextTab);
       if (nextTab === 'socio-portal' && isStrictSocio) {
-        navigateTo('/portal-socio');
+        navigateTo('/portal-socio', { replace: true });
       } else if (currentPath === '/portal-socio') {
         navigateTo('/', { replace: true });
       }
@@ -303,13 +303,19 @@ const MainAppContent: React.FC = () => {
   }, [currentUser, currentPath, navigateTo]);
 
   useEffect(() => {
-    if (isAuthLoading || !currentUser || !currentUser.access) return;
-    if (currentPath === '/portal-socio' && isStrictSocio && currentTab !== 'socio-portal') {
-      setCurrentTab('socio-portal');
-    } else if (currentPath === '/portal-socio' && !isStrictSocio) {
+    if (currentUser?.role === UserRole.Socio && isStrictSocio) {
+      if (currentPath === '/portal-socio' && currentTab !== 'socio-portal') {
+        setCurrentTab('socio-portal');
+      }
+      return;
+    }
+    if (currentPath === '/portal-socio') {
+      if (currentTab === 'socio-portal') {
+        setCurrentTab(availableTabsForRole[0] || 'dashboard');
+      }
       navigateTo('/', { replace: true });
     }
-  }, [isAuthLoading, currentUser, currentPath, isStrictSocio, currentTab, navigateTo]);
+  }, [isAuthLoading, currentUser, currentPath, isStrictSocio, currentTab, availableTabsForRole, navigateTo]);
 
   // Handlers para abrir modales
   const handleOpenRecordPayment = (payment?: PaymentRecord) => {

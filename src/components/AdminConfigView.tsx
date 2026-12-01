@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useAcademyData } from '../context/AcademyDataContext';
 import { useFinance } from '../context/FinanceContext';
@@ -61,7 +61,8 @@ import {
   ShieldAlert,
   Smartphone,
   Timer,
-  UserX
+  UserX,
+  X
 } from 'lucide-react';
 
 import {
@@ -92,6 +93,15 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
 
   const [editingValues, setEditingValues] = useState<Record<string, string>>({});
   const [saveStatus, setSaveStatus] = useState<Record<string, boolean>>({});
+  const [configError, setConfigError] = useState<string | null>(null);
+  const saveTimerRefs = useRef<Record<string, number>>({});
+
+  useEffect(() => {
+    const timers = saveTimerRefs.current;
+    return () => {
+      Object.values(timers).forEach(id => window.clearTimeout(id));
+    };
+  }, []);
   const [supabaseConfigDraft, setSupabaseConfigDraft] = useState<SupabaseConfig>(() => ({
     ...getStoredSupabaseConfig(),
     isEnabled: true
@@ -181,36 +191,63 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
     setEditingValues(prev => ({ ...prev, [key]: val }));
   };
 
+  const triggerSuccessBadge = (key: string) => {
+    setConfigError(null);
+    setSaveStatus(prev => ({ ...prev, [key]: true }));
+    if (saveTimerRefs.current[key]) {
+      window.clearTimeout(saveTimerRefs.current[key]);
+    }
+    saveTimerRefs.current[key] = window.setTimeout(() => {
+      delete saveTimerRefs.current[key];
+      setSaveStatus(prev => ({ ...prev, [key]: false }));
+    }, 2500);
+  };
+
+  const applyAppConfigUpdate = async (
+    key: string,
+    value: string,
+    isActive: boolean,
+    description?: string
+  ) => {
+    setConfigError(null);
+    const res = await updateAppConfig(key, value, isActive, description);
+    if (!res.success) {
+      setConfigError(res.error || t('adminConfig.saveErrorFallback'));
+      return false;
+    }
+    triggerSuccessBadge(key);
+    return true;
+  };
+
   const handleToggleActive = async (config: AppConfigSetting) => {
     const val = getEditedValue(config);
-    await updateAppConfig(config.config_key, val, !config.is_active);
-    triggerSuccessBadge(config.config_key);
+    await applyAppConfigUpdate(config.config_key, val, !config.is_active);
   };
 
   const handleSaveConfig = async (config: AppConfigSetting) => {
     const val = getEditedValue(config);
-    await updateAppConfig(config.config_key, val, config.is_active);
-    triggerSuccessBadge(config.config_key);
-  };
-
-  const triggerSuccessBadge = (key: string) => {
-    setSaveStatus(prev => ({ ...prev, [key]: true }));
-    setTimeout(() => {
-      setSaveStatus(prev => ({ ...prev, [key]: false }));
-    }, 2500);
+    await applyAppConfigUpdate(config.config_key, val, config.is_active);
   };
 
   const handleCreateNew = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newKey.trim()) return;
 
-    await addAppConfig({
-      config_key: newKey.trim().toLowerCase().replace(/\s+/g, '_'),
+    setConfigError(null);
+    const normalizedKey = newKey.trim().toLowerCase().replace(/\s+/g, '_');
+    const res = await addAppConfig({
+      config_key: normalizedKey,
       config_value: newValue,
       is_active: newActive,
       description: newDesc
     });
 
+    if (!res.success) {
+      setConfigError(res.error || t('adminConfig.saveErrorFallback'));
+      return;
+    }
+
+    triggerSuccessBadge(normalizedKey);
     setNewKey('');
     setNewValue('');
     setNewDesc('');
@@ -258,25 +295,23 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
 
   const handleToggleAutoClose = async () => {
     const safeHours = isAutoCloseDraftValid ? parsedAutoCloseDraft : autoCloseConfig.delayHours;
-    await updateAppConfig(
+    await applyAppConfigUpdate(
       CLASS_AUTO_CLOSE_CONFIG_KEY,
       String(safeHours),
       !autoCloseConfig.enabled,
       'Horas de espera tras finalizar una clase para su cierre automático (solo lectura)'
     );
-    triggerSuccessBadge(CLASS_AUTO_CLOSE_CONFIG_KEY);
   };
 
   const handleSaveAutoCloseHours = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!isAutoCloseDraftValid) return;
-    await updateAppConfig(
+    await applyAppConfigUpdate(
       CLASS_AUTO_CLOSE_CONFIG_KEY,
       String(parsedAutoCloseDraft),
       autoCloseConfig.enabled,
       'Horas de espera tras finalizar una clase para su cierre automático (solo lectura)'
     );
-    triggerSuccessBadge(CLASS_AUTO_CLOSE_CONFIG_KEY);
   };
 
   const annualFeeConfig = parseSocioAnnualFeeConfig(appConfigs);
@@ -301,25 +336,23 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
     const safeAmount = isAnnualFeeDraftValid
       ? parsedAnnualFeeDraft
       : annualFeeConfig.defaultAmount;
-    await updateAppConfig(
+    await applyAppConfigUpdate(
       ANNUAL_FEE_CONFIG_KEY,
       String(safeAmount),
       !annualFeeConfig.enabled,
       'Importe anual estándar (€) aplicable exclusivamente a socios activos (solo Administrador)'
     );
-    triggerSuccessBadge(ANNUAL_FEE_CONFIG_KEY);
   };
 
   const handleSaveAnnualFeeAmount = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!isAnnualFeeDraftValid) return;
-    await updateAppConfig(
+    await applyAppConfigUpdate(
       ANNUAL_FEE_CONFIG_KEY,
       String(parsedAnnualFeeDraft),
       annualFeeConfig.enabled,
       'Importe anual estándar (€) aplicable exclusivamente a socios activos (solo Administrador)'
     );
-    triggerSuccessBadge(ANNUAL_FEE_CONFIG_KEY);
   };
 
   // Bizum Oficial de la Asociación (app_config.bizum_general)
@@ -342,35 +375,32 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
     const safePhone = isOfficialBizumDraftValid
       ? trimmedOfficialBizumDraft
       : officialBizumConfig.phone;
-    await updateAppConfig(
+    await applyAppConfigUpdate(
       BIZUM_GENERAL_CONFIG_KEY,
       safePhone,
       !officialBizumConfig.enabled,
       t('adminConfig.bizumSettings.configDescription')
     );
-    triggerSuccessBadge(BIZUM_GENERAL_CONFIG_KEY);
   };
 
   const handleSaveOfficialBizum = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!isOfficialBizumDraftValid) return;
-    await updateAppConfig(
+    await applyAppConfigUpdate(
       BIZUM_GENERAL_CONFIG_KEY,
       trimmedOfficialBizumDraft,
       officialBizumConfig.enabled,
       t('adminConfig.bizumSettings.configDescription')
     );
-    triggerSuccessBadge(BIZUM_GENERAL_CONFIG_KEY);
   };
 
   const handleToggleFeedbackMaster = async () => {
-    await updateAppConfig(
+    await applyAppConfigUpdate(
       FEEDBACK_CONFIG_KEY,
       serializeFeedbackRolesValue(feedbackConfig.roles),
       !feedbackConfig.masterEnabled,
       'Control maestro y por tipo de acceso para el botón flotante de feedback e incidencias'
     );
-    triggerSuccessBadge(FEEDBACK_CONFIG_KEY);
   };
 
   const handleToggleFeedbackRole = async (role: UserRole) => {
@@ -378,13 +408,12 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
       ...feedbackConfig.roles,
       [role]: !feedbackConfig.roles[role]
     };
-    await updateAppConfig(
+    await applyAppConfigUpdate(
       FEEDBACK_CONFIG_KEY,
       serializeFeedbackRolesValue(nextRoles),
       feedbackConfig.masterEnabled,
       'Control maestro y por tipo de acceso para el botón flotante de feedback e incidencias'
     );
-    triggerSuccessBadge(FEEDBACK_CONFIG_KEY);
   };
 
   // Control de Inactividad (Sesión en minutos & Inicio de sesión en meses)
@@ -429,50 +458,46 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
     const safeMinutes = isSessionMinutesValid
       ? parsedSessionMinutes
       : sessionInactivityConfig.minutes;
-    await updateAppConfig(
+    await applyAppConfigUpdate(
       SESSION_INACTIVITY_CONFIG_KEY,
       String(safeMinutes),
       !sessionInactivityConfig.enabled,
       'Minutos de inactividad máxima antes de cerrar automáticamente la sesión actual'
     );
-    triggerSuccessBadge(SESSION_INACTIVITY_CONFIG_KEY);
   };
 
   const handleSaveSessionMinutes = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!isSessionMinutesValid) return;
-    await updateAppConfig(
+    await applyAppConfigUpdate(
       SESSION_INACTIVITY_CONFIG_KEY,
       String(parsedSessionMinutes),
       sessionInactivityConfig.enabled,
       'Minutos de inactividad máxima antes de cerrar automáticamente la sesión actual'
     );
-    triggerSuccessBadge(SESSION_INACTIVITY_CONFIG_KEY);
   };
 
   const handleToggleLoginInactivity = async () => {
     const safeMonths = isLoginMonthsValid
       ? parsedLoginMonths
       : loginInactivityConfig.months;
-    await updateAppConfig(
+    await applyAppConfigUpdate(
       LOGIN_INACTIVITY_CONFIG_KEY,
       String(safeMonths),
       !loginInactivityConfig.enabled,
       'Meses sin iniciar sesión para proponer en Usuarios/Socios la baja del acceso a la app (no baja de la asociación)'
     );
-    triggerSuccessBadge(LOGIN_INACTIVITY_CONFIG_KEY);
   };
 
   const handleSaveLoginMonths = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!isLoginMonthsValid) return;
-    await updateAppConfig(
+    await applyAppConfigUpdate(
       LOGIN_INACTIVITY_CONFIG_KEY,
       String(parsedLoginMonths),
       loginInactivityConfig.enabled,
       'Meses sin iniciar sesión para proponer en Usuarios/Socios la baja del acceso a la app (no baja de la asociación)'
     );
-    triggerSuccessBadge(LOGIN_INACTIVITY_CONFIG_KEY);
   };
 
   // Gestión automática de Notas asociadas a Talleres Finalizados
@@ -506,25 +531,23 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
     const safeHours = isNewsGraceHoursValid
       ? parsedNewsGraceHours
       : newsGraceConfig.graceHours;
-    await updateAppConfig(
+    await applyAppConfigUpdate(
       NEWS_WORKSHOP_GRACE_CONFIG_KEY,
       serializeNewsFinishedWorkshopGraceConfig(safeHours, newsGraceActionDraft),
       !newsGraceConfig.enabled,
       'Margen de horas tras finalizar un taller en curso para eliminar o marcar como leídas sus notas asignadas'
     );
-    triggerSuccessBadge(NEWS_WORKSHOP_GRACE_CONFIG_KEY);
   };
 
   const handleSaveNewsGrace = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!isNewsGraceHoursValid) return;
-    await updateAppConfig(
+    await applyAppConfigUpdate(
       NEWS_WORKSHOP_GRACE_CONFIG_KEY,
       serializeNewsFinishedWorkshopGraceConfig(parsedNewsGraceHours, newsGraceActionDraft),
       newsGraceConfig.enabled,
       'Margen de horas tras finalizar un taller en curso para eliminar o marcar como leídas sus notas asignadas'
     );
-    triggerSuccessBadge(NEWS_WORKSHOP_GRACE_CONFIG_KEY);
   };
 
   return (
@@ -554,6 +577,22 @@ export const AdminConfigView: React.FC<AdminConfigViewProps> = ({ onOpenSupabase
           <span>{t('adminConfig.newParamButton')}</span>
         </button>
       </div>
+
+      {configError && (
+        <div className="rounded-2xl border border-rose-300 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-xs font-semibold text-rose-800 dark:text-rose-200 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <ShieldAlert className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0" />
+            <span>{configError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setConfigError(null)}
+            className="rounded-lg p-1 hover:bg-rose-200/50 dark:hover:bg-rose-900/50 shrink-0"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Acordeón Control Maestro y por Rol del Sistema de Feedback (replegado por defecto) */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
