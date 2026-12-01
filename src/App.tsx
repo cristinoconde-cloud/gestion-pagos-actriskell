@@ -124,11 +124,15 @@ const MainAppContent: React.FC = () => {
       }
     }
     setCurrentPath(normalized);
-    window.scrollTo(0, 0);
+    if (document.documentElement.dataset.modalScrollLocked !== '1') {
+      window.scrollTo(0, 0);
+    }
   }, []);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (document.documentElement.dataset.modalScrollLocked !== '1') {
+      window.scrollTo(0, 0);
+    }
   }, [currentTab, currentPath]);
 
   // Refrescar datos desde Supabase al cambiar de pestaña o ruta
@@ -748,6 +752,128 @@ const MainAppContent: React.FC = () => {
 };
 
 export default function App() {
+  useEffect(() => {
+    let isLocked = false;
+    let savedScrollY = 0;
+    let prevStyles: {
+      htmlOverflow: string;
+      htmlOverscroll: string;
+      bodyOverflow: string;
+      bodyOverscroll: string;
+      bodyPosition: string;
+      bodyTop: string;
+      bodyLeft: string;
+      bodyRight: string;
+      bodyWidth: string;
+      bodyPaddingRight: string;
+    } | null = null;
+
+    const hasOpenModal = (): boolean => {
+      const candidates = document.querySelectorAll<HTMLElement>(
+        '.fixed.inset-0, [role="dialog"], [aria-modal="true"]'
+      );
+      for (const el of candidates) {
+        if (el.classList.contains('pointer-events-none')) continue;
+        if (
+          el.classList.contains('z-40') &&
+          !el.matches('[role="dialog"], [aria-modal="true"]')
+        ) {
+          continue;
+        }
+        const computed = window.getComputedStyle(el);
+        if (computed.display === 'none' || computed.visibility === 'hidden') {
+          continue;
+        }
+        return true;
+      }
+      return false;
+    };
+
+    const lockScroll = () => {
+      if (isLocked) return;
+      isLocked = true;
+      savedScrollY =
+        window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+      const scrollbarWidth = Math.max(
+        0,
+        window.innerWidth - document.documentElement.clientWidth
+      );
+      const htmlEl = document.documentElement;
+      const bodyEl = document.body;
+      prevStyles = {
+        htmlOverflow: htmlEl.style.overflow,
+        htmlOverscroll: htmlEl.style.overscrollBehavior,
+        bodyOverflow: bodyEl.style.overflow,
+        bodyOverscroll: bodyEl.style.overscrollBehavior,
+        bodyPosition: bodyEl.style.position,
+        bodyTop: bodyEl.style.top,
+        bodyLeft: bodyEl.style.left,
+        bodyRight: bodyEl.style.right,
+        bodyWidth: bodyEl.style.width,
+        bodyPaddingRight: bodyEl.style.paddingRight
+      };
+      htmlEl.style.overflow = 'hidden';
+      htmlEl.style.overscrollBehavior = 'none';
+      bodyEl.style.overflow = 'hidden';
+      bodyEl.style.overscrollBehavior = 'none';
+      bodyEl.style.position = 'fixed';
+      bodyEl.style.top = `-${savedScrollY}px`;
+      bodyEl.style.left = '0';
+      bodyEl.style.right = '0';
+      bodyEl.style.width = '100%';
+      if (scrollbarWidth > 0) {
+        bodyEl.style.paddingRight = `${scrollbarWidth}px`;
+      }
+      htmlEl.dataset.modalScrollLocked = '1';
+    };
+
+    const unlockScroll = () => {
+      if (!isLocked) return;
+      isLocked = false;
+      const htmlEl = document.documentElement;
+      const bodyEl = document.body;
+      if (prevStyles) {
+        htmlEl.style.overflow = prevStyles.htmlOverflow;
+        htmlEl.style.overscrollBehavior = prevStyles.htmlOverscroll;
+        bodyEl.style.overflow = prevStyles.bodyOverflow;
+        bodyEl.style.overscrollBehavior = prevStyles.bodyOverscroll;
+        bodyEl.style.position = prevStyles.bodyPosition;
+        bodyEl.style.top = prevStyles.bodyTop;
+        bodyEl.style.left = prevStyles.bodyLeft;
+        bodyEl.style.right = prevStyles.bodyRight;
+        bodyEl.style.width = prevStyles.bodyWidth;
+        bodyEl.style.paddingRight = prevStyles.bodyPaddingRight;
+        prevStyles = null;
+      }
+      delete htmlEl.dataset.modalScrollLocked;
+      window.scrollTo({ top: savedScrollY, behavior: 'auto' });
+    };
+
+    const syncLock = () => {
+      if (hasOpenModal()) {
+        lockScroll();
+      } else {
+        unlockScroll();
+      }
+    };
+
+    syncLock();
+    const observer = new MutationObserver(() => {
+      syncLock();
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style', 'hidden', 'aria-hidden']
+    });
+
+    return () => {
+      observer.disconnect();
+      unlockScroll();
+    };
+  }, []);
+
   return (
     <AuthProvider>
       <AcademyDataProvider>

@@ -5531,9 +5531,9 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
 
       {/* Modal de Edición de Perfil Auth & Vínculos */}
       {editingProfile && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 p-0 sm:p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md max-h-[92dvh] sm:max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 shrink-0">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                   {t('adminUsers.editModal.title')}
@@ -5543,13 +5543,13 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
               <button
                 type="button"
                 onClick={() => setEditingProfile(null)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveEditedProfile} className="p-5 space-y-3.5 text-xs">
+            <form onSubmit={handleSaveEditedProfile} className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-3.5 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
                   {t('adminUsers.editModal.displayNameLabel')}
