@@ -149,7 +149,9 @@ export const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
       } else {
         setActionFeedback({
           type: 'error',
-          message: res.error || t('studentPortal.unenrollError')
+          message:
+            res.error ||
+            t('studentPortal.unenrollError', { activity: activity.name })
         });
       }
     } finally {
@@ -171,7 +173,9 @@ export const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
       } else {
         setActionFeedback({
           type: 'error',
-          message: res.error || t('studentPortal.unenrollError')
+          message:
+            res.error ||
+            t('studentPortal.unenrollError', { activity: activity.name })
         });
       }
     } finally {

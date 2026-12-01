@@ -6083,7 +6083,9 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
                                       isSessionChangesDirtyRef.current = true;
                                       setSessionRoomOverride(e.target.value);
                                     }}
-                                    placeholder={t('teacherPortal.classControl.roomOverridePlaceholder')}
+                                    placeholder={t('teacherPortal.classControl.roomOverridePlaceholder', {
+                                      room: activeClassActivity?.room || t('studentPortal.noRoom')
+                                    })}
                                     className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-indigo-500 min-h-[40px] disabled:opacity-65 disabled:cursor-not-allowed"
                                   />
                                 </div>
