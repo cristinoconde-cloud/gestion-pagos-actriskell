@@ -1401,7 +1401,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
                             <button
                               type="button"
                               onClick={() => handleOpenPaymentFromActivity(act.id)}
-                              aria-label={t('studentPortal.payFeeActionAria', { activity: act.name })}
+                              aria-label={t('studentPortal.payFeeActionAria', { name: act.name })}
                               className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold shrink-0 whitespace-nowrap min-h-[36px] sm:min-h-[28px] hover:brightness-95 active:scale-95 transition cursor-pointer ${paymentBadge.className}`}
                             >
                               {badgeIcon}

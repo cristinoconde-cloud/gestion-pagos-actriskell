@@ -605,7 +605,9 @@ export const QuickSessionModal: React.FC<QuickSessionModalProps> = ({
                 disabled={isClosed || isSubmitting}
                 value={roomOverride}
                 onChange={e => setRoomOverride(e.target.value)}
-                placeholder={t('teacherPortal.classControl.roomOverridePlaceholder')}
+                placeholder={t('teacherPortal.classControl.roomOverridePlaceholder', {
+                  room: activity.room || t('studentPortal.noRoom')
+                })}
                 className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-base sm:text-xs text-slate-900 dark:text-white disabled:opacity-60"
               />
             </div>
