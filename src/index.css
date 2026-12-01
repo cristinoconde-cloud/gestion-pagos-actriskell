@@ -10,6 +10,21 @@
   }
 }
 
+/* Evitar que el scroll en modales o listas internas arrastre la página de fondo */
+.fixed.inset-0:not(.z-40),
+[role="dialog"],
+[aria-modal="true"],
+.overflow-y-auto,
+.overflow-auto {
+  overscroll-behavior: contain;
+}
+
+.fixed.inset-0.z-50:not(.pointer-events-none),
+.fixed.inset-0[class*="z-["]:not(.pointer-events-none) {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
